@@ -1,6 +1,6 @@
 {
   "name": "aldeckot-app",
-  "version": "2.2.8",
+  "version": "2.2.9",
   "private": true,
   "description": "ALDECKOT — Sistema corporativo de gestão de equipamentos e operações.",
   "engines": {

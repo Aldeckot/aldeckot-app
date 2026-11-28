@@ -2,7 +2,7 @@
 begin;
 
 create or replace function app.inventory_default_sectors()
-returns table(name text, position integer)
+returns table(name text, sort_order integer)
 language sql stable set search_path = public as $$
   values
     ('Frente de Loja'::text, 100), ('Doca', 101), ('Escritório', 102),
@@ -14,7 +14,7 @@ create or replace function app.provision_inventory_sectors(p_table_id uuid)
 returns void language plpgsql security definer set search_path = public, app as $$
 begin
   insert into public.inventory_branches(table_id, name, position)
-  select t.id, s.name, s.position
+  select t.id, s.name, s.sort_order
   from public.module_tables t
   cross join app.inventory_default_sectors() s
   where t.id = p_table_id and t.module = 'inventory'
