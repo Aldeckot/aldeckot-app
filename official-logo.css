@@ -42,9 +42,9 @@ body.theme-light .pdf-export-icon{filter:brightness(.61) saturate(1.35)}
 
 .system-header-brand-mark {
   display: block;
-  flex: 0 0 56px;
-  width: 56px;
-  height: 52px;
+  flex: 0 0 60px;
+  width: 60px;
+  height: 54px;
   overflow: hidden;
 }
 
@@ -62,16 +62,20 @@ body.theme-light .pdf-export-icon{filter:brightness(.61) saturate(1.35)}
 
 .system-header-brand-copy b {
   display: block;
-  background: linear-gradient(90deg, #27d6ef, #726aff);
-  background-size: 180% auto;
+  background: linear-gradient(105deg, #39dffc, #9687ff 47%, #e8d4ff 70%, #39dffc);
+  background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: 18px;
+  font-size: clamp(19px, 1.8vw, 25px);
   font-weight: 850;
   letter-spacing: .015em;
   white-space: nowrap;
-  animation: aldeckot-header-gradient 5.5s ease-in-out infinite;
+  animation: aldeckot-header-gradient 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-header-brand-copy b { animation: none; }
 }
 
 .system-header-brand:focus-visible {

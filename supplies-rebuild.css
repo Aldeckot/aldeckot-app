@@ -50,7 +50,8 @@ body.supplies-open .sp-catalog{display:grid;gap:23px;padding-top:7px}
 body.supplies-open .sp-catalog-section{min-width:0}
 body.supplies-open .sp-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:41px;margin:0 0 9px}
 body.supplies-open .sp-catalog-heading h2{display:flex;align-items:center;gap:11px;margin:0;color:#f7fbff;font-size:22px;font-weight:750;white-space:nowrap}
-body.supplies-open .sp-section-symbol{color:#c6eaff;font-size:27px;font-weight:400}
+body.supplies-open .sp-section-symbol{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #46caff8c;border-radius:10px;background:linear-gradient(145deg,#0d4b72a8,#081d38);box-shadow:inset 0 1px #b9ecff3b,0 0 13px #148deb45;color:#5adfff;font-size:27px;font-weight:400}
+body.supplies-open .sp-catalog-section:nth-of-type(2) .sp-section-symbol{border-color:#9f89ff85;background:linear-gradient(145deg,#2a285bab,#0b203d);color:#b8a5ff}
 body.supplies-open .sp-catalog-heading small{margin-left:10px;padding:6px 13px;border-radius:99px;background:#062e2c;color:#2bebad;font-size:14px;letter-spacing:0}
 body.supplies-open .sp-catalog-heading button{border:0;background:none;color:#b9e7ff;font-size:14px;white-space:nowrap;cursor:pointer}
 body.supplies-open .sp-catalog-heading button span{margin-left:8px;font-size:22px;color:#39acff}
@@ -286,7 +287,7 @@ body.supplies-open .sp-header-tools>div{position:absolute;right:0;top:40px;z-ind
 body.supplies-open .sp-header-tools>div button{display:flex;justify-content:flex-start;gap:8px;width:100%;height:36px;padding:5px 9px;border:0;background:transparent;color:#e3f5ff;font-size:13px;text-align:left;white-space:nowrap}
 body.supplies-open .sp-header-tools>div button:hover{background:#16446a}
 body.supplies-open .sp-module-icon svg,body.supplies-open .sp-header-notifications svg{display:block;width:26px;height:26px}
-body.supplies-open .sp-section-symbol svg{display:block;width:28px;height:28px}
+body.supplies-open .sp-section-symbol svg{display:block;width:23px;height:23px;stroke-width:1.9}
 body.supplies-open .sp-chart-panel h2 svg{display:inline-block;width:22px;height:22px;vertical-align:middle}
 body.supplies-open .sp-type-icon svg{display:block;width:25px;height:25px}
 body.supplies-open .sp-hero-kicker svg,body.supplies-open .sp-hero-stock svg,body.supplies-open .sp-hero-stats svg{display:block;width:28px;height:28px}

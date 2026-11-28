@@ -73,6 +73,7 @@
     page: 1, pageSize: 25, dashboard: null, listing: null,
     report: null, reportFilters: { maintenanceMode: 'all' },
     busy: false, error: '', legacy: false };
+  let controlOperationalVisible = false;
   let controlCaseDetailUnavailable = false;
   let controlOperationalSequence = 0;
   let controlOperationalSearchTimer;
@@ -99,7 +100,7 @@
     const previous = { ...state };
     Object.assign(state, { active: null, overview: true, sidebarOpen: false, branchId: null,
       page: 1, query: '', status: '', situation: '', tableActionMenu: false });
-    if (controlMode) controlOperational.tab = 'overview';
+    if (controlMode) { controlOperational.tab = 'overview'; controlOperationalVisible = false; }
     if (!controlMode && !fluxMode) {
       try {
         if (!await reloadGlobal()) { state = previous; return; }
@@ -110,7 +111,7 @@
       }
     }
     renderInventory();
-    if (controlMode) void refreshControlOperational();
+    if (controlMode && controlOperationalVisible) void refreshControlOperational();
   }
   const backendMessage = error => {
     const message = error?.message || 'Não foi possível comunicar com o Supabase.';
@@ -563,7 +564,7 @@
     });
     const background = slices.length ? `conic-gradient(${slices.join(',')})` : 'conic-gradient(#526b84 0% 100%)';
     const description = values.map(value => `${value}: ${Number(counts[value]) || 0}`).join(', ');
-    return `<section class="inventory-panel inventory-chart inventory-pie-chart"><h3>${title}</h3><div class="inventory-pie-layout"><div class="inventory-pie-visual" role="img" aria-label="${escape(`${title}. ${description}`)}" style="background:${background}"><span class="inventory-pie-sheen" aria-hidden="true"></span></div><div class="inventory-legend inventory-pie-legend">${values.map(value => `<span class="${prefix}${className(value)}" style="--chart-color:${colorFor(value)}"><i></i><em>${escape(value)}</em><b>${Number(counts[value]) || 0}</b></span>`).join('')}</div></div></section>`;
+    return `<section class="inventory-panel inventory-chart inventory-pie-chart"><h3>${title}</h3><div class="inventory-pie-layout"><div class="inventory-pie-visual" role="img" aria-label="${escape(`${title}. ${description}`)}" style="background:${background}"><span class="inventory-pie-center" aria-hidden="true"><b>${total}</b><small>Total</small></span></div><div class="inventory-legend inventory-pie-legend">${values.map(value => `<span class="${prefix}${className(value)}" style="--chart-color:${colorFor(value)}"><i></i><em>${escape(value)}</em><b>${Number(counts[value]) || 0}</b></span>`).join('')}</div></div></section>`;
   }
   function inventorySituationSummary(title, counts, values, colorFor) {
     const max = Math.max(1, ...values.map(value => Number(counts[value]) || 0));
@@ -823,14 +824,21 @@
   }
   function renderModuleHomeRows() {
     if (!(controlMode || fluxMode) || state.active) return;
-    if (controlMode) { renderControlOperational(); return; }
+    if (controlMode) {
+      if (controlOperationalVisible) { renderControlOperational(); return; }
+      const body = document.querySelector('.inventory-module-data tbody');
+      if (body) body.innerHTML = window.AldeckotModuleHome.rowsMarkup(data.tables, globalState, 'control');
+      const footer = document.querySelector('.inventory-module-pagination');
+      if (footer) footer.innerHTML = window.AldeckotModuleHome.paginationMarkup(data.tables, globalState, moduleConfig.name);
+      return;
+    }
     const list = document.querySelector('.flux-home-list');
     if (list) list.innerHTML = fluxHomeCardsMarkup();
     const footer = document.querySelector('.inventory-module-pagination');
     if (footer) footer.innerHTML = fluxHomePaginationMarkup();
   }
   function renderControlOperational() {
-    if (!controlMode || state.active) return;
+    if (!controlMode || state.active || !controlOperationalVisible) return;
     const workspace = document.querySelector('.inventory-global-workspace');
     if (!workspace) return;
     workspace.innerHTML = controlOperational.legacy
@@ -839,7 +847,7 @@
       : window.AldeckotControlOperational.markup(controlOperational);
   }
   async function refreshControlOperational() {
-    if (!controlMode || state.active || controlOperational.legacy) return;
+    if (!controlMode || state.active || !controlOperationalVisible || controlOperational.legacy) return;
     if (typeof moduleApi()?.operationalOverview !== 'function' ||
       typeof moduleApi()?.operationalCases !== 'function' ||
       typeof moduleApi()?.controlCaseReport !== 'function') {
@@ -1055,7 +1063,7 @@
     ensureFilterEmptyRow(table);
     setupInventoryAddMenu(table);
     window.AldeckotActionMenus?.enhance(document.querySelector('.inventory-shell'));
-    if (moduleHome && controlMode) {
+    if (moduleHome && controlMode && controlOperationalVisible) {
       document.querySelector('.inventory-layout')?.classList.add('control-operational-layout');
       renderControlOperational();
     }
@@ -1143,20 +1151,16 @@
 
   function inventoryScanScene() {
     return `<svg class="inventory-scan-art" viewBox="0 0 620 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs><radialGradient id="inventory-scan-halo"><stop stop-color="#39d6ff" stop-opacity=".27"/><stop offset="1" stop-color="#39d6ff" stop-opacity="0"/></radialGradient></defs>
-      <ellipse class="inventory-scan-halo" cx="306" cy="56" rx="125" ry="55" fill="url(#inventory-scan-halo)"/>
-      <g class="inventory-scan-route"><path d="M90 56h119m192 0h122M136 56l62-36h66M136 56l62 36h66M476 56l-60-36h-63M476 56l-60 36h-63"/></g>
-      <g class="inventory-scan-input"><rect x="39" y="35" width="54" height="42" rx="7"/><path d="M47 46h39M47 56h26M47 66h18"/><circle cx="81" cy="65" r="3"/></g>
-      <g class="inventory-scan-rack"><circle cx="306" cy="56" r="43"/><circle cx="306" cy="56" r="33"/><path d="m306 34 20 11v22l-20 11-20-11V45l20-11Zm-20 11 20 12 20-12m-20 12v21"/></g>
-      <g class="inventory-scan-sweep"><path d="M306 56V15"/><circle cx="306" cy="15" r="3"/></g>
-      <g class="inventory-scan-assets">
-        <g class="inventory-scan-asset a"><rect x="187" y="9" width="63" height="25" rx="5"/><path d="M195 17h34m-34 9h46"/><circle cx="240" cy="17" r="3"/></g>
-        <g class="inventory-scan-asset b"><rect x="187" y="78" width="63" height="25" rx="5"/><path d="M195 86h34m-34 9h46"/><circle cx="240" cy="86" r="3"/></g>
-        <g class="inventory-scan-asset c"><rect x="365" y="9" width="63" height="25" rx="5"/><path d="M373 17h34m-34 9h46"/><circle cx="418" cy="17" r="3"/></g>
-        <g class="inventory-scan-asset d"><rect x="365" y="78" width="63" height="25" rx="5"/><path d="M373 86h34m-34 9h46"/><circle cx="418" cy="86" r="3"/></g>
-      </g>
-      <g class="inventory-scan-location"><path d="M554 27c-14 0-24 10-24 24 0 16 24 39 24 39s24-23 24-39c0-14-10-24-24-24Z"/><circle cx="554" cy="51" r="8"/></g>
-      <g class="inventory-scan-signal"><circle cx="135" cy="56" r="3"/><circle cx="474" cy="56" r="3"/><circle cx="306" cy="56" r="4"/></g>
+      <defs><linearGradient id="inventory-flow-panel" x2="1" y2="1"><stop stop-color="#10507e"/><stop offset="1" stop-color="#0b173c"/></linearGradient></defs>
+      <path class="inventory-flow-line" d="M106 56H514"/>
+      <circle class="inventory-flow-particle" cx="106" cy="56" r="3"/>
+      <circle class="inventory-flow-particle second" cx="106" cy="56" r="3"/>
+      <g class="inventory-flow-end inventory-flow-source"><rect x="28" y="30" width="80" height="52" rx="10"/><path d="M43 44h42M43 54h29M43 64h37"/><circle cx="91" cy="67" r="4"/></g>
+      <g class="inventory-flow-card inventory-flow-card-one"><rect x="153" y="19" width="86" height="74" rx="12"/><path d="m196 35 15 9v17l-15 9-15-9V44l15-9Zm-15 9 15 9 15-9m-15 9v17"/><path d="M168 80h56"/></g>
+      <g class="inventory-flow-card inventory-flow-card-two"><rect x="267" y="12" width="86" height="88" rx="12"/><path d="M284 36h52M284 48h38M284 60h28"/><circle cx="325" cy="72" r="11"/><path d="m320 72 4 4 7-8"/></g>
+      <g class="inventory-flow-card inventory-flow-card-three"><rect x="381" y="19" width="86" height="74" rx="12"/><path d="M424 33c-10 0-17 7-17 17 0 11 17 29 17 29s17-18 17-29c0-10-7-17-17-17Z"/><circle cx="424" cy="50" r="6"/></g>
+      <g class="inventory-flow-end inventory-flow-destination"><rect x="514" y="30" width="80" height="52" rx="10"/><path d="m536 55 12 11 23-25"/></g>
+      <rect class="inventory-flow-scan" x="267" y="13" width="86" height="4" rx="2"/>
     </svg>`;
   }
 
@@ -1311,7 +1315,7 @@
     }).join(', ');
     const legend = (labels, counts, colors) => `<div class="flux-side-legend">${labels.map(label => `<span><i style="--legend-color:${colors[label]}"></i>${escape(label)}<b>${counts[label] || 0}</b></span>`).join('')}</div>`;
     const actions = [
-      ['flux-new-send', 'plane', 'Novo Envio'], ['flux-return', 'return', 'Registrar Retorno'],
+      ['flux-new-send', 'plane', 'Nova Transferência'], ['flux-return', 'return', 'Registrar Retorno'],
       ['flux-delivery', 'entry', 'Confirmar Entrega'], ['flux-replace', 'swap', 'Substituição'],
       ['flux-history', 'history', 'Histórico Geral']
     ];
@@ -1336,7 +1340,7 @@
     const filters = tableControls.filters({
       name: 'Inventário', table, tables: data.tables, state, statuses, situations, byCategory: true,
       placeholder: 'Buscar equipamento, TAG, modelo, marca...',
-      actions: '<div class="inventory-toolbar-create"><button class="inventory-add" type="button" data-inv-action="add-item">＋ Adicionar</button></div>' + tableToolbarActions()
+      actions: ''
     });
     return `${filters}
       <section class="inventory-panel inventory-data-wrap"><table class="inventory-data" data-inv-standard-columns="true"><thead><tr><th>EQUIPAMENTO</th><th>TAG</th><th>MODELO</th><th>MARCA</th><th>SETOR</th><th>LOCAL</th><th>STATUS</th><th>SITUAÇÃO</th><th>LIMPEZA</th><th>ÚLTIMA ALTERAÇÃO</th></tr></thead><tbody>${initial.length ? initial.map(item => inventoryRowMarkup(table, item)).join('') : '<tr><td colspan="10" class="inventory-empty-row">Nenhum equipamento nesta categoria.</td></tr>'}</tbody></table></section>`;
@@ -1353,9 +1357,7 @@
   }
 
   function modal(content, dialogClass = '', statusColor = '') {
-    // Alguns fluxos atualizam o conteúdo do mesmo equipamento (por exemplo,
-    // ao abrir o menu Ação). O modal anterior precisa sair antes de montar o
-    // próximo, ou os controles ficam empilhados e parecem exigir dois cliques.
+    // Trocas reais de formulário substituem o modal; menus internos não o remontam.
     const editingHost = unifiedEditingHost;
     unifiedEditingHost = null;
     if (!editingHost) removeOpenModals();
@@ -1482,9 +1484,9 @@
     }
     if (activeTable()?.branches?.length) {
       const branchField = document.createElement('label');
-      const selectedId = value.branchId || branchModel.branchFor(activeTable(), value)?.id || state.branchId || '';
+      const selectedId = value.branchId || (!entry ? state.branchId : '') || '';
       branchField.className = 'inv-choice-field';
-      branchField.innerHTML = `<span>Categoria / Ramificação *</span><div class="inv-choice-select"><select name="branchId" required><option value="" disabled ${selectedId ? '' : 'selected'}>Selecione a ramificação</option>${activeTable().branches.map(branch => `<option value="${branch.id}" ${branch.id === selectedId ? 'selected' : ''}>${escape(branch.name)}</option>`).join('')}</select></div>`;
+      branchField.innerHTML = `<span>Setor da tabela</span><div class="inv-choice-select"><select name="branchId"><option value="" ${selectedId ? '' : 'selected'}>Sem setor selecionado</option>${activeTable().branches.map(branch => `<option value="${branch.id}" ${branch.id === selectedId ? 'selected' : ''}>${escape(branch.name)}</option>`).join('')}</select></div>`;
       notesField?.before(branchField);
     }
     node.dataset.itemId = entry?.id || '';
@@ -2501,6 +2503,22 @@
       } catch (error) {
         window.AldeckotMessage.show(backendMessage(error));
       } finally { delete form.dataset.busy; button.disabled = false; await finish?.(); }
+    });
+  }
+
+  function fluxTransferChoice() {
+    const periods = tableControls.periods(data.tables);
+    const node = modal(`<div class="inv-dialog-head"><h2>Nova Transferência</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div><p class="inv-log-intro">Escolha o tipo de movimentação do equipamento.</p><label class="inv-choice-field"><span>Mês do envio</span><select data-flux-transfer-table ${periods.length ? '' : 'disabled'}>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label><div class="inv-actions"><button type="button" class="inv-primary" data-flux-transfer-kind="send" ${periods.length ? '' : 'disabled'}>Envio de equipamento</button><button type="button" class="inv-ghost" data-flux-transfer-kind="receive">Recebimento</button></div>`, 'equipment-dialog flux-dialog');
+    node.addEventListener('click', event => {
+      const choice = event.target.closest('[data-flux-transfer-kind]');
+      if (!choice) return;
+      if (choice.dataset.fluxTransferKind === 'send') {
+        state.active = node.querySelector('[data-flux-transfer-table]')?.value || null;
+        if (!state.active) return;
+        renderInventory();
+        itemForm();
+      }
+      else fluxReturnWizard();
     });
   }
 
@@ -3801,8 +3819,11 @@
     const controlHomeAction = event.target.closest('[data-control-home-action]');
     if (controlHomeAction) {
       const type = controlHomeAction.dataset.controlHomeAction;
-      if (type === 'refresh') void refreshControlOperational();
-      else document.querySelector(`[data-control-tab="${type}"]`)?.click();
+      if (type === 'refresh') { void reloadInventory().then(() => renderInventory()); return; }
+      controlOperationalVisible = true;
+      controlOperational.tab = type === 'reports' ? 'reports' : type === 'active' ? 'active' : 'all';
+      renderInventory();
+      void refreshControlOperational();
       return;
     }
     const nav = event.target.closest('#nav button');
@@ -3967,7 +3988,7 @@
         controlActivityForm(type === 'control-part' ? 'part' : 'preventive');
         return;
       }
-      if (fluxMode && type === 'flux-new-send') { itemForm(); return; }
+      if (fluxMode && type === 'flux-new-send') { fluxTransferChoice(); return; }
       if (fluxMode && type === 'flux-delivery') { fluxDeliveryWizard(); return; }
       if (fluxMode && type === 'flux-return') { fluxReturnWizard(); return; }
       if (fluxMode && type === 'flux-history') { fluxHistoryModal(); return; }
@@ -4003,8 +4024,11 @@
       }
       if (type === 'toggle-item-actions') {
         const item = activeTable()?.items.find(entry => entry.id === document.querySelector('.inv-modal')?.dataset.itemId);
+        if (!item) return;
+        const wrap = action.closest('.inv-item-action-menu-wrap');
+        if (!wrap) return;
         state.itemActionMenu = !state.itemActionMenu;
-        if (item) details(item);
+        wrap.outerHTML = itemActionMenu(item);
         return;
       }
       if (type === 'add-log') { const item = activeTable()?.items.find(entry => entry.id === action.dataset.invLogItem); if (item) { closeModal(); logForm(item); } }

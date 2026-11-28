@@ -29,9 +29,10 @@ test('Inventário e Flux removem a barra lateral de tabelas após criar a tela',
 
 test('cabeçalho do Inventário representa rastreamento de patrimônio', () => {
   assert.match(view, /function inventoryScanScene\(\)/);
-  for (const element of ['inventory-scan-rack', 'inventory-scan-asset', 'inventory-scan-location', 'inventory-scan-sweep']) {
+  for (const element of ['inventory-flow-source', 'inventory-flow-card-one', 'inventory-flow-card-two', 'inventory-flow-card-three', 'inventory-flow-destination', 'inventory-flow-scan']) {
     assert.match(view, new RegExp(element));
   }
+  assert.match(refreshStyles, /@keyframes inventory-flow-particle/);
   assert.match(refreshStyles, /prefers-reduced-motion: reduce/);
   assert.match(inventoryPage, /inventory-visual-refresh\.css/);
 });

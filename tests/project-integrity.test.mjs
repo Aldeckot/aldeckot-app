@@ -301,7 +301,8 @@ test('os controles do Inventário não acumulam modais em uma mesma ação', () 
   const inventory = readFileSync(resolve(root, 'inventory.js'), 'utf8');
 
   assert.match(inventory, /function removeOpenModals\(\) \{\s*document\.querySelectorAll\('\.inv-modal'\)\.forEach\(openModal => openModal\.remove\(\)\);/);
-  assert.match(inventory, /function modal\(content, dialogClass = '', statusColor = ''\) \{\s*\/\/ Alguns fluxos[\s\S]*?removeOpenModals\(\);/);
+  assert.match(inventory, /function modal\(content, dialogClass = '', statusColor = ''\) \{[\s\S]*?if \(!editingHost\) removeOpenModals\(\);/);
+  assert.match(inventory, /if \(type === 'toggle-item-actions'\) \{[\s\S]*?wrap\.outerHTML = itemActionMenu\(item\);/);
   assert.match(inventory, /function closeModal\(\) \{ state\.itemActionMenu = false; removeOpenModals\(\); \}/);
 });
 

@@ -11,6 +11,7 @@
 
   const pad = value => String(value).padStart(2, '0');
   const iso = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const holidayOn = date => window.AldeckotBrazilHolidays?.on(date) || null;
   let selectedDate = iso(today);
   const safe = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   let entries = [];
@@ -60,10 +61,11 @@
     for (let day = 1; day <= last; day++) {
       const key = iso(new Date(year, month, day));
       const hasEvents = sourceEvents.some(event => event.date === key);
-      const marked = hasEvents;
+      const holiday = holidayOn(key);
+      const marked = hasEvents || Boolean(holiday);
       cells.push('<td><button type="button" class="agenda-date ' + (key === iso(today) ? 'today ' : '') + (key === selectedDate ? 'is-selected' : '')
-        + '" data-date="' + key + '" aria-label="' + key + (marked ? ', com registros' : '') + '" aria-pressed="' + (key === selectedDate) + '">' + day
-        + (marked ? '<span class="agenda-indicators"><i class="agenda-dot event"></i></span>' : '') + '</button></td>');
+        + '" data-date="' + key + '" aria-label="' + key + (holiday ? ', feriado nacional: ' + safe(holiday.name) : '') + (hasEvents ? ', com registros' : '') + '" aria-pressed="' + (key === selectedDate) + '">' + day
+        + (marked ? '<span class="agenda-indicators"><i class="agenda-dot event' + (holiday ? ' holiday' : '') + '"></i></span>' : '') + '</button></td>');
     }
     while (cells.length % 7) cells.push('<td></td>');
     const weeks = [];
@@ -103,9 +105,10 @@
       const date = new Date(year, month, day);
       const dateIso = iso(date);
       const dayEvents = events.filter(event => event.date === dateIso);
-      const kinds = [...new Set(dayEvents.map(event => event.kind || 'event'))];
+      const holiday = holidayOn(dateIso);
+      const kinds = [...new Set([...dayEvents.map(event => event.kind || 'event'), ...(holiday ? ['event'] : [])])];
       const isToday = dateIso === iso(today);
-      dayCells.push(`<td><button class="agenda-date ${isToday ? 'today' : ''}" data-date="${dateIso}" title="Adicionar ou ver lembretes">${day}${kinds.length ? `<span class="agenda-indicators">${kinds.map(kind => `<i class="agenda-dot ${kind === 'task' ? 'task' : 'event'}"></i>`).join('')}</span>` : ''}</button></td>`);
+      dayCells.push(`<td><button class="agenda-date ${isToday ? 'today' : ''}" data-date="${dateIso}" title="Adicionar ou ver lembretes">${day}${kinds.length ? `<span class="agenda-indicators">${kinds.map(kind => `<i class="agenda-dot ${kind === 'task' ? 'task' : 'event'}${holiday && kind === 'event' ? ' holiday' : ''}"></i>`).join('')}</span>` : ''}</button></td>`);
     }
     while (dayCells.length % 7) dayCells.push('<td></td>');
     const weeks = [];
@@ -254,6 +257,7 @@
 
   function openOperationalDay(date) {
     const agendaEntries = read().filter(item => item.kind !== 'note' && item.date === date);
+    const holiday = holidayOn(date);
     const external = window.AldeckotHomeDashboard.calendarEntries(date);
     const kinds = [['appointments', 'Compromissos', agendaUnavailable ? null : agendaEntries.length],
       ['maintenance', 'Manutenções', external.maintenance?.length],
@@ -265,6 +269,7 @@
     dialog.className = 'agenda-modal';
     dialog.innerHTML = '<section class="agenda-dialog" role="dialog" aria-modal="true" aria-label="Registros do dia"><div class="agenda-dialog-head"><h2>Registros · ' + safe(readable)
       + '</h2><button class="agenda-close" data-agenda-close aria-label="Fechar">×</button></div><div class="agenda-list home-day-categories">'
+      + (holiday ? '<div class="agenda-holiday"><small>' + safe(holiday.type) + '</small><b>' + safe(holiday.name) + '</b></div>' : '')
       + kinds.map(([kind, label, total]) => '<button type="button" data-home-calendar-kind="' + kind + '"' + (total === null ? ' disabled' : '')
         + '><b>' + label + '</b><small>' + (total === null ? 'Consulta indisponível' : total + ' registro(s)') + '</small></button>').join('')
       + '</div></section>';
@@ -272,17 +277,18 @@
   }
 
   function openDay(date) {
+    const holiday = holidayOn(date);
     const events = read()
       .filter(item => item.date === date)
       .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-    if (!events.length) {
+    if (!events.length && !holiday) {
       openForm(date);
       return;
     }
     const readable = new Date(`${date}T12:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
     const dialog = document.createElement('div');
     dialog.className = 'agenda-modal';
-    dialog.innerHTML = `<div class="agenda-dialog" role="dialog" aria-modal="true" aria-label="Agenda do dia"><div class="agenda-dialog-head"><h2>Agenda · ${readable}</h2><div class="agenda-dialog-head-actions"><button class="agenda-add" data-agenda-new-date="${date}" title="Novo lembrete">+</button><button class="agenda-close" data-agenda-close aria-label="Fechar">×</button></div></div><div class="agenda-list">${events.map(item => `<button data-agenda-open-id="${item.id}"><b>${safe(item.title)}</b><small>${safe(formatShort(item))}</small></button>`).join('')}</div></div>`;
+    dialog.innerHTML = `<div class="agenda-dialog" role="dialog" aria-modal="true" aria-label="Agenda do dia"><div class="agenda-dialog-head"><h2>Agenda · ${readable}</h2><div class="agenda-dialog-head-actions"><button class="agenda-add" data-agenda-new-date="${date}" title="Novo lembrete">+</button><button class="agenda-close" data-agenda-close aria-label="Fechar">×</button></div></div><div class="agenda-list">${holiday ? `<div class="agenda-holiday"><small>${safe(holiday.type)}</small><b>${safe(holiday.name)}</b></div>` : ''}${events.map(item => `<button data-agenda-open-id="${item.id}"><b>${safe(item.title)}</b><small>${safe(formatShort(item))}</small></button>`).join('')}</div></div>`;
     document.body.appendChild(dialog);
   }
 
@@ -346,6 +352,11 @@
     if (day) {
       selectedDate = day.dataset.date;
       renderAll();
+      if (holidayOn(day.dataset.date)) {
+        if (window.AldeckotHomeDashboard) openOperationalDay(day.dataset.date);
+        else openDay(day.dataset.date);
+        return;
+      }
       if (!requestCreationChoice(day.dataset.date)) openDay(day.dataset.date);
       return;
     }

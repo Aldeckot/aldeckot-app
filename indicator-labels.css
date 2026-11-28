@@ -51,22 +51,24 @@ body:not(.theme-light) :is(.inventory-status.inativo,.inventory-status.descartad
 [data-kind="cleaning"][data-tone="red"],
 .management-field select[name="cleaning"]:has(option[value="Não realizada" i]:checked) { --cleaning-tone: var(--cleaning-missed); }
 .cleaning-pill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
-  padding: 5px 6px;
+  padding: 3px 5px;
   border: 1px solid var(--cleaning-tone, #8195a6);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--cleaning-tone, #8195a6) 14%, #051020);
-  box-shadow: inset 0 0 8px color-mix(in srgb, var(--cleaning-tone, #8195a6) 32%, transparent),
-    0 0 5px color-mix(in srgb, var(--cleaning-tone, #8195a6) 42%, transparent);
-  color: #f5fbff;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cleaning-tone, #aabbd2);
   text-align: center;
-  font-size: 10.5px;
-  line-height: 1.1;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
 }
 .theme-light .cleaning-pill {
-  background: color-mix(in srgb, var(--cleaning-tone, #8195a6) 14%, #fff);
-  color: #17304a;
+  background: transparent;
+  color: color-mix(in srgb, var(--cleaning-tone, #8195a6) 78%, #14314c);
 }
 .inv-choice-field[data-kind="cleaning"][data-tone] .inv-choice-select i {
   color: var(--cleaning-tone);

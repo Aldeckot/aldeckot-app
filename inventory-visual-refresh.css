@@ -19,16 +19,26 @@ body.inventory-open .inventory-pie-visual {
   position: relative;
   width: 88px;
   aspect-ratio: 1;
-  border: 2px solid #9bdfff80;
+  border: 2px solid #7bd8ff9e;
   border-radius: 50%;
-  box-shadow: 0 0 10px #40c5ff5e, 0 0 23px #1f8ec548, inset 0 0 15px #0614269c;
+  box-shadow: 0 0 0 4px #0a446d69, 0 0 16px #40c5ff69;
+  animation: inventory-pie-enter .65s cubic-bezier(.2,.8,.2,1) both;
 }
-body.inventory-open .inventory-pie-sheen {
+body.inventory-open .inventory-pie-center {
   position: absolute;
-  inset: 2px;
-  border-radius: inherit;
-  background: linear-gradient(145deg, #ffffff36, transparent 42%, #0613294a);
+  inset: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #65cfff8c;
+  border-radius: 50%;
+  background: #061b32;
+  box-shadow: inset 0 0 12px #1477a87a;
+  color: #f5fbff;
 }
+body.inventory-open .inventory-pie-center b { font-size: 20px; line-height: 1; }
+body.inventory-open .inventory-pie-center small { margin-top: 3px; color: #a6d9ef; font-size: 8px; }
 body.inventory-open .inventory-pie-legend {
   display: grid;
   gap: 4px;
@@ -38,15 +48,16 @@ body.inventory-open .inventory-pie-legend {
 body.inventory-open .inventory-pie-legend span {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
 body.inventory-open .inventory-pie-legend i { flex: 0 0 7px; width: 7px !important; height: 7px !important; margin: 0; }
-body.inventory-open .inventory-pie-legend em { overflow: hidden; flex: 1; font-size: 9px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-body.inventory-open .inventory-pie-legend b { flex: 0 0 auto; font-size: 9px; font-weight: 700; }
+body.inventory-open .inventory-pie-legend em { overflow: hidden; flex: 1; color: #d6e9f6; font-size: 9px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+body.inventory-open .inventory-pie-legend b { flex: 0 0 auto; color: #fff; font-size: 10px; font-weight: 800; }
+@keyframes inventory-pie-enter { from { opacity: .3; transform: scale(.82) rotate(-30deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 
 body.inventory-open .inventory-header-tracking-scene {
   background: radial-gradient(ellipse at 50% 50%, #134b7670, transparent 62%);
@@ -85,6 +96,8 @@ body.inventory-open .inventory-tracking-art {
 
 body.theme-light.inventory-open .inventory-header-tracking-scene { background: radial-gradient(ellipse at 50% 50%, #6bc8f345, transparent 62%); }
 body.theme-light.inventory-open .inventory-pie-visual { border-color: #2c82b483; box-shadow: 0 0 12px #3c91be52; }
+body.theme-light.inventory-open .inventory-pie-center { background: #eaf8ff; color: #173a57; }
+body.theme-light.inventory-open .inventory-pie-legend :is(em,b) { color: #244860; }
 @media (max-width: 1000px) {
   body.inventory-open .inventory-layout.inventory-no-sidebar,
   body.inventory-open .inventory-layout.inventory-no-sidebar.tables-open { grid-template-columns: minmax(0, 1fr); }
@@ -95,6 +108,7 @@ body.theme-light.inventory-open .inventory-pie-visual { border-color: #2c82b483;
   body.inventory-open .inventory-tracking-art { height: 82px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  body.inventory-open .inventory-pie-visual { animation: none; }
   .inventory-tracking-route,.inventory-tracking-node,.inventory-tracking-package,.inventory-tracking-pin,
   .inventory-tracking-tag,.inventory-tracking-scan,.inventory-tracking-spark,.inventory-tracking-packet { animation: none !important; }
   .inventory-tracking-packet { display: none; }
@@ -138,3 +152,26 @@ body.inventory-open .inventory-scan-art { width: min(100%,600px); height: 106px;
 @keyframes inventory-scan-blink { 0%,100% { opacity: .3; } 50% { opacity: 1; } }
 @media (max-width:700px) { body.inventory-open .inventory-scan-art { height: 82px; } }
 @media (prefers-reduced-motion:reduce) { .inventory-scan-halo,.inventory-scan-route,.inventory-scan-sweep,.inventory-scan-asset,.inventory-scan-location,.inventory-scan-signal,.inventory-scan-input circle { animation: none; } }
+
+/* Fluxo visual de identificação, registro e localização do patrimônio. */
+body.inventory-open .inventory-scan-art { filter: drop-shadow(0 0 8px #16bdff7a); }
+.inventory-flow-line { fill: none; stroke: #3cbbf1; stroke-width: 2; stroke-dasharray: 5 7; opacity: .85; animation: inventory-flow-line 9s linear infinite; }
+.inventory-flow-particle { fill: #7cfff0; filter: drop-shadow(0 0 6px #69fff0); animation: inventory-flow-particle 6s ease-in-out infinite; }
+.inventory-flow-particle.second { fill: #bb8dff; animation-delay: -3s; }
+.inventory-flow-end rect { fill: #0b3157d9; stroke: #59bfe9; stroke-width: 2; }
+.inventory-flow-end path { fill: none; stroke: #8fddf6; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inventory-flow-end circle { fill: #42efba; }
+.inventory-flow-destination path { stroke: #55f2ba; stroke-width: 4; }
+.inventory-flow-card rect { fill: url(#inventory-flow-panel); stroke: #6dd7fc; stroke-width: 2; }
+.inventory-flow-card path,.inventory-flow-card circle { fill: none; stroke: #8be5f7; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inventory-flow-card-two rect { stroke: #84f4de; }
+.inventory-flow-card-three rect { stroke: #ae93ff; }
+.inventory-flow-card { filter: drop-shadow(0 0 5px #18baff7a); animation: inventory-flow-card 5.4s ease-in-out infinite; }
+.inventory-flow-card-two { animation-delay: -1.8s; }
+.inventory-flow-card-three { animation-delay: -3.6s; }
+.inventory-flow-scan { fill: #8dfff2; filter: drop-shadow(0 0 7px #4af9e9); animation: inventory-flow-scan 4.5s ease-in-out infinite; }
+@keyframes inventory-flow-line { to { stroke-dashoffset: -120; } }
+@keyframes inventory-flow-particle { 0% { opacity: 0; transform: translateX(0); } 12%,88% { opacity: 1; } 100% { opacity: 0; transform: translateX(408px); } }
+@keyframes inventory-flow-card { 0%,100% { opacity: .8; transform: translateY(1px); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes inventory-flow-scan { 0%,100% { opacity: .15; transform: translateY(0); } 50% { opacity: .9; transform: translateY(79px); } }
+@media (prefers-reduced-motion:reduce) { .inventory-flow-line,.inventory-flow-particle,.inventory-flow-card,.inventory-flow-scan { animation: none; } .inventory-flow-particle { display: none; } }

@@ -1,0 +1,168 @@
+/* Readable surfaces and labels when the shared light theme is active. */
+body.theme-light .system-header-brand-copy b {
+  background-image: linear-gradient(105deg,#075b91,#2357a2 47%,#583da0 70%,#075b91) !important;
+}
+body.home-operational.theme-light .home-center-metrics :is(.home-summary-legend button,.home-operations-legend button) {
+  color: #153a55 !important;
+  text-shadow: none !important;
+  background: #f4faffc9;
+  border-radius: 5px;
+  padding: 3px 5px;
+}
+body.home-operational.theme-light .home-center-metrics :is(.home-summary-legend small,.home-operations-legend small) {
+  color: #466780 !important;
+}
+body.home-operational.theme-light .home-center-metrics .home-panel-head h2 {
+  color: #133851 !important;
+  text-shadow: 0 1px 2px #fff !important;
+}
+
+body.theme-light.management-open .management-area.management-area {
+  background: linear-gradient(145deg,#f9fdfff0,#e5f2fae8) !important;
+  border-color: #80a9c2 !important;
+  box-shadow: 0 8px 25px #244c662a !important;
+}
+body.theme-light.management-open .management-area-head h2,
+body.theme-light.management-open .mini-computer-label {
+  color: #163951 !important;
+  text-shadow: none !important;
+}
+body.theme-light.management-open .management-area-add {
+  background: #edf8ff;
+  color: #126188;
+  border-color: #7eb5cc;
+}
+body.theme-light.management-open .mini-computer {
+  background: linear-gradient(180deg,#f8fcfff5,#e3f0f7ee) !important;
+  border-color: #78a1b9 !important;
+  box-shadow: 0 5px 13px #24455d29 !important;
+}
+body.theme-light.management-open .mini-computer:hover,
+body.theme-light.management-open .mini-computer:focus-visible {
+  background: linear-gradient(180deg,#fff,#d9eef9) !important;
+}
+body.theme-light.management-open .mini-computer .mini-chassis {
+  background: linear-gradient(180deg,#31668b,#183c5b) !important;
+  border-color: #286687 !important;
+}
+body.theme-light.management-open .mini-computer .mini-tag-readout {
+  color: #f4fbff !important;
+  text-shadow: none !important;
+}
+
+body.theme-light.inventory-open[data-module="flux"] .inventory-charts .inventory-panel {
+  background: linear-gradient(145deg,#f8fcfff0,#e6f3fbe9) !important;
+  border-color: #7faac5 !important;
+}
+body.theme-light.inventory-open[data-module="flux"] :is(.inventory-legend span,.flux-side-legend span) {
+  color: #1c4762 !important;
+  text-shadow: none !important;
+}
+body.theme-light.inventory-open[data-module="flux"] :is(.inventory-legend b,.flux-side-legend b) {
+  color: #163951 !important;
+}
+
+body.theme-light.supplies-open .sp-catalog-heading h2 {
+  color: #153a55 !important;
+  text-shadow: 0 1px 2px #fff;
+}
+body.theme-light.supplies-open .sp-catalog-heading small {
+  background: #d9f8ef;
+  color: #08664d;
+}
+body.theme-light.supplies-open .sp-product-card {
+  background: linear-gradient(160deg,#f8fcfff4,#e2f1faed) !important;
+  border-color: #77a7c3 !important;
+  color: #173c56 !important;
+  box-shadow: 0 6px 19px #1c425d2c !important;
+}
+body.theme-light.supplies-open .sp-product-card:hover {
+  background: #fff !important;
+  border-color: #1689c2 !important;
+}
+body.theme-light.supplies-open .sp-product-card>span:not(.sp-product-image) {
+  color: #416780 !important;
+}
+body.theme-light.supplies-open .sp-home-sidebar .sp-chart-panel {
+  background: linear-gradient(145deg,#f9fdfff2,#e1f1faeb) !important;
+  border-color: #77a9c4 !important;
+  box-shadow: 0 6px 20px #1d45612a !important;
+}
+body.theme-light.supplies-open .sp-home-sidebar .sp-chart-panel h2,
+body.theme-light.supplies-open :is(.sp-compact-legend>div,.sp-chart-legend>div,.sp-type-row>div>span) {
+  color: #173d58 !important;
+}
+body.theme-light.supplies-open .sp-chart-donut>div,
+body.theme-light.supplies-open .sp-situation-ring>div,
+body.theme-light.supplies-open .sp-status-chart .sp-chart-donut>div {
+  background: #f4faff !important;
+  color: #173d58 !important;
+}
+body.theme-light.supplies-open :is(.sp-chart-donut small,.sp-situation-ring small,.sp-chart-legend small) {
+  color: #486e87 !important;
+}
+body.theme-light.supplies-open .sp-quick-actions .sp-action-grid button {
+  background: linear-gradient(140deg,#f8fcff,#dceefa) !important;
+  color: #173d58 !important;
+  border-color: #78a9c5 !important;
+  box-shadow: inset 0 1px #fff,0 3px 9px #1f49601f !important;
+}
+body.theme-light.supplies-open .sp-quick-actions .sp-action-grid button:hover {
+  background: #fff !important;
+  border-color: #1689c2 !important;
+}
+body.theme-light.supplies-open .sp-activity-chart>div {
+  color: #3d6680 !important;
+}
+
+body.theme-light.nfe-open .nfe-metric.nfe-metric {
+  background: linear-gradient(145deg,#f9fdfff2,#e4f2faeb) !important;
+  border-color: #7ea9c4 !important;
+}
+body.theme-light.nfe-open .nfe-metric :is(small,span) {
+  color: #345b75 !important;
+}
+body.theme-light.nfe-open .nfe-metric b {
+  color: #143a55 !important;
+}
+body.theme-light.nfe-open .nfe-metric footer span {
+  color: #087b60 !important;
+}
+body.theme-light.nfe-open :is(.nfe-toolbar.nfe-toolbar,.nfe-table-panel.nfe-table-panel,.nfe-side-panel.nfe-side-panel) {
+  background: linear-gradient(145deg,#f9fdfff0,#e5f2fae9) !important;
+  border-color: #83abc3 !important;
+}
+body.theme-light.nfe-open .nfe-table :is(td,time),
+body.theme-light.nfe-open .nfe-row-name :is(b,small) {
+  color: #214862 !important;
+}
+body.theme-light.nfe-open .nfe-date-cell b {
+  color: #214862 !important;
+}
+body.theme-light.nfe-open .nfe-date-cell small {
+  color: #486d85 !important;
+}
+
+body.settings-page.theme-light .settings-panel-card {
+  background: #f3faffeb !important;
+  border-color: #97b9cd !important;
+}
+body.settings-page.theme-light .settings-detail {
+  background: #f8fcfff2 !important;
+  border-color: #a1c1d3 !important;
+  color: #183d57 !important;
+}
+body.settings-page.theme-light .settings-detail span {
+  color: #24678e !important;
+}
+body.settings-page.theme-light .settings-detail b {
+  color: #173c56 !important;
+  text-shadow: none !important;
+}
+body.settings-page.theme-light .settings-detail small {
+  color: #4b6e84 !important;
+}
+body.settings-page.theme-light .online-indicator {
+  color: #176348 !important;
+  text-shadow: none !important;
+}

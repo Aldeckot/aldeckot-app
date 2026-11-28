@@ -209,6 +209,14 @@
   font: inherit;
   box-shadow: inset 0 0 10px #49b8ff2b;
 }
+.module-home-select select :is(option,optgroup),
+.module-table-picker-field select :is(option,optgroup) {
+  background: #071b2e;
+  color: #f3f8ff;
+  color-scheme: dark;
+}
+.module-home-select select optgroup,
+.module-table-picker-field select optgroup { font-weight: 800; }
 .module-home-select select:focus-visible { outline: 2px solid #90ddff; outline-offset: 2px; }
 .inventory-layout.module-home-layout.global-selected {
   grid-template-columns: minmax(0,1fr) clamp(220px,20.5vw,280px) !important;
@@ -257,6 +265,12 @@ body[data-module="control"] .inventory-layout.module-home-layout.global-selected
 .flux-home-empty { padding: 30px; text-align: center; color: #bad4e6; }
 .theme-light .module-home-heading > svg, .theme-light .module-home-select select,
 .theme-light .module-home-layout .inventory-global-search .inventory-search { background: #edf7fd; border-color: #78a9c8; color: #163850; color-scheme: light; }
+.theme-light .module-home-select select :is(option,optgroup),
+.theme-light .module-table-picker-field select :is(option,optgroup) {
+  background: #f7fcff;
+  color: #163850;
+  color-scheme: light;
+}
 .theme-light .module-home-heading small, .theme-light .module-home-select { color: #45667c; }
 @media (max-width: 850px) {
   .inventory-layout.module-home-layout.global-selected { grid-template-columns: minmax(0,1fr) !important; }
