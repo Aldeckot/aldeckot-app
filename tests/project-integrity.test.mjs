@@ -49,7 +49,8 @@ test('os artefatos operacionais essenciais estão presentes', () => {
 
 test('a política de conteúdo permite apenas as bibliotecas externas usadas pelo sistema', () => {
   const config = JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8'));
-  const csp = config.headers[0].headers.find(header => header.key === 'Content-Security-Policy').value;
+  const csp = config.headers.flatMap(rule => rule.headers)
+    .find(header => header.key === 'Content-Security-Policy').value;
   assert.match(csp, /https:\/\/cdn\.jsdelivr\.net/);
   assert.match(csp, /https:\/\/cdnjs\.cloudflare\.com/);
   assert.match(csp, /connect-src 'self' https:\/\/\*\.supabase\.co wss:\/\/\*\.supabase\.co/);

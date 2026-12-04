@@ -67,17 +67,22 @@
       if (!reused) await cleanup(db, path);
       throw error;
     }
-    if (expectedPath && expectedPath !== path) await cleanup(db, expectedPath);
+    // O caminho anterior fica no histórico do equipamento e continua restaurável.
     announce({ module, id, path });
     return path;
+  }
+  async function saveEdited(module, id, editedFile, originalFile, expectedPath = null) {
+    let previous = expectedPath;
+    if (originalFile) previous = await save(module, id, originalFile, previous);
+    return save(module, id, editedFile, previous);
   }
   async function remove(module, id, expectedPath) {
     if (!expectedPath) return;
     const db = await client();
     check(await db.rpc('equipment_photo_set', { ...args(module, id), p_path: null,
       p_expected_path: expectedPath }));
-    await cleanup(db, expectedPath);
+    // A foto removida visualmente permanece no Storage para recuperação pelo histórico.
     announce({ module, id, path: '' });
   }
-  return { get, url, save, remove, officialPath };
+  return { get, url, save, saveEdited, remove, officialPath };
 });

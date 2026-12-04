@@ -43,10 +43,10 @@ test('substituição preserva foto antiga quando uma variação ainda a utiliza'
   assert.deepEqual(removed, []);
 });
 
-test('substituição remove foto anterior somente sem referências e preserva em falha de consulta', async () => {
+test('substituição preserva a foto anterior para restauração, mesmo sem outras referências', async () => {
   const unshared = setup(false);
   await unshared.api.uploadImage('supply', 'parent', new Blob(['imagem nova'], { type: 'image/png' }), 'old.webp');
-  assert.deepEqual(unshared.removed, ['old.webp']);
+  assert.deepEqual(unshared.removed, []);
   const unavailable = setup(false, true);
   await unavailable.api.uploadImage('supply', 'parent', new Blob(['imagem nova'], { type: 'image/png' }), 'old.webp');
   assert.deepEqual(unavailable.removed, []);
@@ -69,6 +69,17 @@ test('upload reduz dimensões e envia apenas a versão WebP menor', async () => 
   assert.equal(uploaded[0].blob.size, 100);
   assert.equal(uploaded[0].options.contentType, 'image/webp');
   assert.match(path, /\.webp$/);
+});
+
+test('original escolhido é armazenado sem recompressão antes da imagem editada', async () => {
+  const original = new Blob([new Uint8Array(2000)], { type: 'image/png' });
+  const { api, uploaded } = setup(false, false, {
+    createImageBitmap: async () => { throw new Error('O original não deve ser reprocessado.'); }
+  });
+  await api.uploadImage('supply', 'parent', original, null, { preserveOriginal: true });
+  assert.equal(uploaded.length, 1);
+  assert.equal(uploaded[0].blob, original);
+  assert.equal(uploaded[0].options.contentType, 'image/png');
 });
 
 test('arquivo ilegível é recusado sem upload', async () => {

@@ -51,6 +51,7 @@
       timeZone: 'America/Sao_Paulo' }) : '—';
   const fluxLocalDay = instant => window.AldeckotFluxCycles.localDay(instant);
   let data = { tables: [] };
+  let fluxHomeYear = null;
   let backupMeta = { availability: 'loading', last: null, lastAt: null, lastSource: null, automatic: false, frequencyDays: 7, history: [] };
   let pendingRestore = null;
   let backupBusy = false;
@@ -990,13 +991,22 @@
 
   function moduleHomeNavigationMarkup() {
     const byCategory = !controlMode && !fluxMode;
-    const tables = byCategory ? data.tables : tableControls.periods(data.tables);
+    const availableYears = fluxMode ? tableControls.periodYears(data.tables) : [];
+    const currentYear = new Date().getFullYear();
+    const yearChoices = fluxMode ? [...new Set([...availableYears, currentYear, currentYear + 1])].sort((a, b) => b - a) : [];
+    if (fluxMode && !yearChoices.includes(fluxHomeYear)) {
+      fluxHomeYear = availableYears.includes(currentYear) ? currentYear : availableYears[0] ?? currentYear;
+    }
+    const tables = byCategory ? data.tables : fluxMode
+      ? tableControls.periodsForYear(data.tables, fluxHomeYear)
+      : tableControls.periods(data.tables);
     const options = byCategory
       ? tables.map(table => `<option value="${escape(table.id)}">${escape(table.name)}</option>`).join('')
       : tableControls.periodOptions(tables, '');
+    const yearSelect = fluxMode ? `<label class="module-home-select module-home-year">Ano<select data-flux-home-year aria-label="Escolher ano">${yearChoices.map(year => `<option value="${year}"${year === fluxHomeYear ? ' selected' : ''}>${year}</option>`).join('')}</select></label>` : '';
     return `<nav class="module-home-navigation" aria-label="Início do ${moduleConfig.name}">
       <button type="button" class="module-home-heading" ${byCategory ? 'data-inv-global-home' : 'data-inv-module-home'} aria-label="Atualizar visão geral do ${escape(moduleConfig.name)}" title="Atualizar visão geral"><span class="module-home-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9m-9 11v-6h4v6"/></svg></span><span class="module-home-heading-copy"><small>INÍCIO DO MÓDULO</small><b>Visão geral</b><em>${escape(moduleConfig.name)} · ${byCategory ? 'categorias' : 'períodos'}</em></span></button>
-      <label class="module-home-select">Abrir ${byCategory ? 'categoria' : 'mês'}<select data-module-home-table-select aria-label="Abrir ${byCategory ? 'categoria' : 'mês'}" ${tables.length ? '' : 'disabled'}><option value="">Selecione ${byCategory ? 'uma categoria' : 'um mês'}</option>${options}</select></label>
+      <div class="module-home-navigation-fields">${yearSelect}<label class="module-home-select">Abrir ${byCategory ? 'categoria' : 'mês'}<select data-module-home-table-select aria-label="Abrir ${byCategory ? 'categoria' : 'mês'}" ${tables.length ? '' : 'disabled'}><option value="">${fluxMode && !tables.length ? `Nenhum mês em ${fluxHomeYear}` : `Selecione ${byCategory ? 'uma categoria' : 'um mês'}`}</option>${options}</select></label></div>
     </nav>`;
   }
 
@@ -2108,6 +2118,8 @@
       node.dataset.eqdPhotoKnown = path === null || path === undefined ? 'false' : 'true';
       const remove = node.querySelector('[data-eqd-photo-remove]');
       if (remove) remove.hidden = !path;
+      const editPhoto = node.querySelector('[data-eqd-photo-edit]');
+      if (editPhoto) editPhoto.hidden = !path;
       if (path) {
         const url = await service.url(path);
         if (!photo.isConnected) return;
@@ -2124,18 +2136,27 @@
     const input = node.querySelector('[data-eqd-photo-input]');
     const choose = node.querySelector('[data-eqd-photo-choose]');
     choose?.addEventListener('click', () => input.click());
-    input?.addEventListener('change', async () => {
-      const file = input.files?.[0];
-      if (!file) return;
+    const editImage = async (file, currentUrl = '') => {
       choose.disabled = true;
       try {
-        await service.save(moduleConfig.key, item.id, file,
+        const result = await window.AldeckotImageWorkbench.open({ file, currentUrl, name: item.equipment });
+        if (!result) return;
+        await service.saveEdited(moduleConfig.key, item.id, result.file, result.originalFile,
           node.dataset.eqdPhotoKnown === 'true' ? node.dataset.eqdPhotoPath : null);
         await loadUnifiedPhoto(node, item);
         await loadUnifiedHistory(node, item);
         window.AldeckotMessage.show('Fotografia do equipamento atualizada.');
       } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
-      finally { choose.disabled = false; input.value = ''; }
+      finally { choose.disabled = false; if (input) input.value = ''; }
+    };
+    input?.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      await editImage(file);
+    });
+    node.querySelector('[data-eqd-photo-edit]')?.addEventListener('click', () => {
+      if (photo.hidden || !photo.currentSrc) return;
+      void editImage(null, photo.currentSrc);
     });
     node.querySelector('[data-eqd-photo-remove]')?.addEventListener('click', async () => {
       if (!node.dataset.eqdPhotoPath) return;
@@ -4316,6 +4337,12 @@
     }
     if (event.target.matches('[data-module-home-table-select]')) {
       if (event.target.value) void selectModuleTable(event.target.value);
+      return;
+    }
+    if (fluxMode && event.target.matches('[data-flux-home-year]')) {
+      fluxHomeYear = Number(event.target.value);
+      const navigation = document.querySelector('.module-home-navigation');
+      if (navigation) navigation.outerHTML = moduleHomeNavigationMarkup();
       return;
     }
     if (event.target.matches('[data-inv-status-choice]')) event.target.closest('[data-inv-choice-field]')?.setAttribute('data-tone', choiceTone('status', event.target.value));

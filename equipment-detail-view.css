@@ -51,3 +51,5 @@ body.inventory-open .inv-dialog.eqd-dialog.inv-status-glow{border-color:#6dcfff!
 .eqd-modal.eqd-editing [data-eqd-screen="detail"] .eqd-footer,
 .eqd-modal.eqd-editing .eqd-hero-actions{display:none}
 .eqd-modal.eqd-editing .eqd-hero{margin-bottom:0}
+.eqd-photo img{box-sizing:border-box;display:block;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.eqd-photo img[hidden]{display:none}

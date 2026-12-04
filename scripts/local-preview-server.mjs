@@ -27,6 +27,9 @@ const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
   '.json': 'application/json; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
   '.png': 'image/png',
@@ -37,7 +40,7 @@ const contentTypes = {
   '.woff2': 'font/woff2'
 };
 const publicPageTypes = new Set(['.html', '.css', '.js']);
-const publicAssetTypes = new Set(['.css', '.js', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.woff2']);
+const publicAssetTypes = new Set(['.css', '.js', '.mjs', '.wasm', '.onnx', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.woff2']);
 
 const send = (response, status, body, headers = {}) => {
   response.writeHead(status, { 'Cache-Control': 'no-store', ...headers });

@@ -233,11 +233,11 @@
     console.warn('Imagem anterior permaneceu no Storage após duas tentativas de limpeza.');
     return false;
   };
-  const uploadImage = async (target, id, file, previousPath) => {
+  const uploadImage = async (target, id, file, previousPath, { preserveOriginal = false } = {}) => {
     if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 5242880)
       throw new Error('Selecione PNG, JPG ou WebP de até 5 MB.');
     const db = await client();
-    const optimized = await optimizedImage(file);
+    const optimized = preserveOriginal ? file : await optimizedImage(file);
     const extension = optimized.type === 'image/png' ? 'png' : optimized.type === 'image/webp' ? 'webp' : 'jpg';
     const digest = await crypto.subtle.digest('SHA-256', await optimized.arrayBuffer());
     const hash = [...new Uint8Array(digest)].slice(0, 16).map(value => value.toString(16).padStart(2, '0')).join('');
@@ -252,12 +252,12 @@
       if (!reused) await cleanupImage(db, path);
       throw error;
     }
-    if (previousPath && previousPath !== path) await cleanupImage(db, previousPath);
+    // O histórico registra o caminho anterior; preservá-lo permite restaurar a imagem original.
     return path;
   };
   const removeImage = async (target, id, previousPath) => {
     await rpc('supply_set_image', { p_target: target, p_id: id, p_path: null });
-    if (previousPath) await cleanupImage(await client(), previousPath);
+    // Remoção visual não apaga os bytes da foto histórica.
   };
   const installedFor = async (source, id) => {
     const db = await client();

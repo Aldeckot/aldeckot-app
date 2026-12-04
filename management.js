@@ -539,7 +539,7 @@
     if (!firstSection) return;
     const photo = document.createElement('section');
     photo.className = 'management-form-section management-computer-photo-editor';
-    photo.innerHTML = `<h3>Imagem do computador</h3><div class="management-computer-photo"><div class="management-computer-photo-frame"><span class="management-computer-photo-placeholder">${workstationArt()}</span><img alt="Foto do computador ${escape(item.equipment)}" hidden></div><div class="management-computer-photo-copy"><small>${item.imagePath ? 'Foto vinculada ao PC deste terminal.' : 'Nenhuma foto cadastrada para este PC.'}</small><input type="file" accept="image/png,image/jpeg,image/webp" data-management-computer-image hidden><button type="button" data-management-action="choose-computer-image" ${imageUploadBusy ? 'disabled' : ''}>${item.imagePath ? 'Trocar imagem' : 'Adicionar imagem'}</button><button type="button" data-management-action="remove-computer-image" hidden>Remover fotografia</button></div></div>`;
+    photo.innerHTML = `<h3>Imagem do computador</h3><div class="management-computer-photo"><div class="management-computer-photo-frame"><span class="management-computer-photo-placeholder">${workstationArt()}</span><img alt="Foto do computador ${escape(item.equipment)}" hidden></div><div class="management-computer-photo-copy"><small>${item.imagePath ? 'Foto vinculada ao PC deste terminal.' : 'Nenhuma foto cadastrada para este PC.'}</small><input type="file" accept="image/png,image/jpeg,image/webp" data-management-computer-image hidden><button type="button" data-management-action="choose-computer-image" ${imageUploadBusy ? 'disabled' : ''}>${item.imagePath ? 'Trocar imagem' : 'Adicionar imagem'}</button><button type="button" data-management-action="edit-computer-image" hidden>Editar imagem atual</button><button type="button" data-management-action="remove-computer-image" hidden>Remover fotografia</button></div></div>`;
     firstSection.after(photo);
     loadComputerPhoto(photo, item);
   }
@@ -552,6 +552,8 @@
     photo.dataset.officialPath = officialPath || '';
     const remove = photo.querySelector('[data-management-action="remove-computer-image"]');
     if (remove) remove.hidden = !officialPath;
+    const edit = photo.querySelector('[data-management-action="edit-computer-image"]');
+    if (edit) edit.hidden = !path;
     const copy = photo.querySelector('.management-computer-photo-copy small');
     if (copy) copy.textContent = officialPath ? 'Foto oficial compartilhada com os módulos vinculados.'
       : path ? 'Imagem anterior do computador.' : 'Nenhuma foto cadastrada para este PC.';
@@ -567,6 +569,35 @@
       if (image.complete && image.naturalWidth) image.onload();
     }).catch(error => console.warn('Imagem do computador indisponível:', error));
     return path;
+  }
+
+  async function editComputerPhoto(item, file, currentUrl = '') {
+    try {
+      const result = await window.AldeckotImageWorkbench.open({ file, currentUrl, name: item.equipment });
+      if (!result || state.modal?.type !== 'edit' || activeItem()?.id !== item.id) return;
+      const draft = [...new FormData(modalNode.querySelector('[data-management-form]')).entries()];
+      imageUploadBusy = true;
+      const finishSave = window.AldeckotLoading?.beginSave?.('Enviando imagem do computador…');
+      try {
+        const previousPath = await window.AldeckotEquipmentPhoto.get('management', item.id);
+        await window.AldeckotEquipmentPhoto.saveEdited('management', item.id,
+          result.file, result.originalFile, previousPath);
+        notify('Fotografia oficial compartilhada com os módulos vinculados.');
+      } catch (error) { notify(error.message || 'Não foi possível enviar a imagem.'); }
+      finally {
+        imageUploadBusy = false;
+        await finishSave?.();
+        if (state.modal?.type === 'edit' && activeItem()?.id === item.id) {
+          renderModal();
+          const form = modalNode.querySelector('[data-management-form]');
+          for (const [name, value] of draft) {
+            const field = [...form.elements].find(element => element.name === name);
+            if (field) field.value = value;
+          }
+          form.querySelector('[data-management-priority-choice]')?.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    } catch (error) { notify(error.message || 'Não foi possível abrir o editor.'); }
   }
 
   const isOperationalPdv = item => /^PDV\s+[0-9]+$/i.test(terminalName(item));
@@ -1418,7 +1449,7 @@
     const actionNode = event.target.closest('[data-management-action]');
     const action = actionNode?.dataset.managementAction;
     if (!action) return;
-    const restrictedActions = new Set(['add-area', 'toggle-actions', 'transfer', 'select-transfer-mode', 'select-transfer-destination', 'transfer-back', 'edit', 'record-cleaning', 'delete', 'confirm-delete', 'add-log', 'edit-log', 'delete-log', 'confirm-delete-log', 'regularize-local', 'choose-computer-image', 'remove-computer-image', 'backup', 'create-backup', 'restore-backup', 'backup-network-create', 'backup-local-create', 'backup-local-restore', 'backup-network-restore', 'toggle-backup-automatic', 'prepare-network-restore', 'confirm-backup-restore']);
+    const restrictedActions = new Set(['add-area', 'toggle-actions', 'transfer', 'select-transfer-mode', 'select-transfer-destination', 'transfer-back', 'edit', 'record-cleaning', 'delete', 'confirm-delete', 'add-log', 'edit-log', 'delete-log', 'confirm-delete-log', 'regularize-local', 'choose-computer-image', 'edit-computer-image', 'remove-computer-image', 'backup', 'create-backup', 'restore-backup', 'backup-network-create', 'backup-local-create', 'backup-local-restore', 'backup-network-restore', 'toggle-backup-automatic', 'prepare-network-restore', 'confirm-backup-restore']);
     if (restrictedActions.has(action) && !canManage()) { event.preventDefault(); return; }
     if (action === 'add-area') { state.modal = { type: 'add', area: actionNode.dataset.managementArea || 'Escritório' }; state.actionMenu = false; renderModal(); }
     if (state.transferBusy && state.modal?.type === 'transfer' && (action === 'close' || action === 'details')) return;
@@ -1438,6 +1469,11 @@
     }
     if (action === 'toggle-actions' && activeItem()) { state.actionMenu = !state.actionMenu; renderModal(); }
     if (action === 'choose-computer-image' && activeItem() && !imageUploadBusy) modalNode.querySelector('[data-management-computer-image]')?.click();
+    if (action === 'edit-computer-image' && activeItem() && !imageUploadBusy) {
+      const url = modalNode.querySelector('.management-computer-photo-editor img')?.currentSrc;
+      if (url) void editComputerPhoto(activeItem(), null, url);
+      return;
+    }
     if (action === 'remove-computer-image' && activeItem() && !imageUploadBusy) {
       const item = activeItem();
       const path = modalNode.querySelector('.management-computer-photo-editor')?.dataset.officialPath;
@@ -1578,27 +1614,8 @@
       const file = event.target.files?.[0];
       const item = activeItem();
       if (!file || !item || !canManage() || imageUploadBusy) return;
-      const draft = [...new FormData(modalNode.querySelector('[data-management-form]')).entries()];
-      imageUploadBusy = true;
-      const finishSave = window.AldeckotLoading?.beginSave?.('Enviando imagem do computador…');
-      try {
-        const previousPath = await window.AldeckotEquipmentPhoto.get('management', item.id);
-        await window.AldeckotEquipmentPhoto.save('management', item.id, file, previousPath);
-        notify('Fotografia oficial compartilhada com os módulos vinculados.');
-      } catch (error) { notify(error.message || 'Não foi possível enviar a imagem.'); }
-      finally {
-        imageUploadBusy = false;
-        await finishSave?.();
-        if (state.modal?.type === 'edit' && activeItem()?.id === item.id) {
-          renderModal();
-          const form = modalNode.querySelector('[data-management-form]');
-          for (const [name, value] of draft) {
-            const field = [...form.elements].find(element => element.name === name);
-            if (field) field.value = value;
-          }
-          form.querySelector('[data-management-priority-choice]')?.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
+      event.target.value = '';
+      await editComputerPhoto(item, file);
       return;
     }
     if (event.target.matches('[data-management-backup-frequency]')) updateBackupFrequency(event.target);

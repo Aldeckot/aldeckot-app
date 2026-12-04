@@ -349,12 +349,13 @@
     if (!equipmentPhoto || !canEdit()) return;
     const path = await equipmentPhoto.get(module, id);
     const imageUrl = path ? await equipmentPhoto.url(path) : '';
-    showDialog('Fotografia do equipamento', `<div class="sp-image-editor"><p class="sp-muted">Fotografia oficial desta unidade, compartilhada com os módulos vinculados.</p>${imageUrl ? `<img class="sp-unit-photo-preview" src="${safe(imageUrl)}" alt="Fotografia atual">` : '<p>Sem fotografia cadastrada.</p>'}<label>Adicionar ou substituir<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>${path ? '<label><input type="checkbox" name="remove_image" value="1"> Remover fotografia atual</label>' : ''}<small>PNG, JPG ou WebP até 5 MB.</small></div>`, async form => {
-      const file = form.querySelector('[name="image"]')?.files?.[0];
+    showDialog('Fotografia do equipamento', `<div class="sp-image-editor"><p class="sp-muted">Fotografia oficial desta unidade, compartilhada com os módulos vinculados.</p>${imageUrl ? `<img class="sp-unit-photo-preview" src="${safe(imageUrl)}" alt="Fotografia atual"><button type="button" data-sp-edit-image>Editar imagem atual</button>` : '<p>Sem fotografia cadastrada.</p>'}<label>Adicionar ou substituir<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>${path ? '<label><input type="checkbox" name="remove_image" value="1"> Remover fotografia atual</label>' : ''}<div data-sp-preview></div><small>PNG, JPG ou WebP até 5 MB.</small></div>`, async form => {
+      const input = form.querySelector('[name="image"]');
+      const file = input?.files?.[0];
       const remove = new FormData(form).get('remove_image') === '1';
       if (file && remove) throw new Error('Escolha entre substituir ou remover a fotografia.');
       if (!file && !remove) throw new Error('Selecione uma imagem ou marque a remoção.');
-      if (file) await equipmentPhoto.save(module, id, file, path);
+      if (file) await equipmentPhoto.saveEdited(module, id, file, input.aldeckotOriginalFile, path);
       else await equipmentPhoto.remove(module, id, path);
       notify('Fotografia oficial atualizada.');
     });
@@ -514,12 +515,18 @@
       notify('Relação inativada; histórico preservado.');
     });
   };
-  const imageFields = row => `<div class="sp-image-editor"><span>Imagem${row.supply_id && !row.image_path ? ' herdada do item principal' : ''}</span>${img(row.image_path || (row.supply_id ? active()?.image_path : null),'sp-edit-image')}<label>Adicionar ou substituir<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>${row.image_path ? '<label><input type="checkbox" name="remove_image" value="1"> Remover imagem atual</label>' : ''}<div data-sp-preview></div><small>PNG, JPG ou WebP até 5 MB. As variações herdam a imagem principal.</small></div>`;
+  const imageFields = row => `<div class="sp-image-editor"><span>Imagem${row.supply_id && !row.image_path ? ' herdada do item principal' : ''}</span>${img(row.image_path || (row.supply_id ? active()?.image_path : null),'sp-edit-image')}${row.image_path || row.supply_id && active()?.image_path ? '<button type="button" data-sp-edit-image>Editar imagem atual</button>' : ''}<label>Adicionar ou substituir<input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>${row.image_path ? '<label><input type="checkbox" name="remove_image" value="1"> Remover imagem atual</label>' : ''}<div data-sp-preview></div><small>PNG, JPG ou WebP até 5 MB. As variações herdam a imagem principal.</small></div>`;
   const saveEditedImage = async (form, target, id, previousPath) => {
-    const image = form.querySelector('[name=image]')?.files?.[0];
+    const input = form.querySelector('[name=image]');
+    const image = input?.files?.[0];
     const remove = new FormData(form).get('remove_image') === '1';
     if (image && remove) throw new Error('Escolha entre substituir ou remover a imagem.');
-    if (image) { await api.uploadImage(target, id, image, previousPath); state.images.delete(previousPath); }
+    if (image) {
+      let prior = previousPath;
+      if (input.aldeckotOriginalFile) prior = await api.uploadImage(target, id, input.aldeckotOriginalFile, prior, { preserveOriginal: true });
+      await api.uploadImage(target, id, image, prior);
+      state.images.delete(previousPath);
+    }
     else if (remove && previousPath) { await api.removeImage(target, id, previousPath); state.images.delete(previousPath); }
     return Boolean(image || remove);
   };
@@ -1082,7 +1089,36 @@
       submit.disabled = false;
     } finally { state.busy = false; submit.classList.remove('aldeckot-loading-button'); submit.removeAttribute('aria-busy'); }
   });
+  const prepareDialogImage = async (input, file = null, currentUrl = '') => {
+    const form = input.closest('form');
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      const result = await window.AldeckotImageWorkbench.open({ file, currentUrl,
+        name: active()?.name || 'suprimento' });
+      if (!result || !input.isConnected) { if (file) input.value = ''; return; }
+      const transfer = new DataTransfer();
+      transfer.items.add(result.file);
+      input.files = transfer.files;
+      input.aldeckotOriginalFile = result.originalFile;
+      input.aldeckotPrepared = true;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      const remove = form.querySelector('[name=remove_image]');
+      if (remove) remove.checked = false;
+    } catch (error) {
+      if (file) input.value = '';
+      form.querySelector('.sp-error').textContent = error.message || 'Não foi possível preparar a imagem.';
+    } finally { if (submit.isConnected) submit.disabled = false; }
+  };
   dialogLayer.addEventListener('click', event => {
+    const editImage = event.target.closest('[data-sp-edit-image]');
+    if (editImage) {
+      const container = editImage.closest('.sp-image-editor');
+      const url = container.querySelector('.sp-edit-image img, .sp-unit-photo-preview')?.currentSrc;
+      if (url) void prepareDialogImage(container.querySelector('[name=image]'), null, url);
+      else container.closest('form').querySelector('.sp-error').textContent = 'Aguarde o carregamento da imagem atual.';
+      return;
+    }
     if (event.target.closest('[data-sp-unit-prepare]')) {
       try { prepareUnitRows(event.target.closest('form')); }
       catch (error) { event.target.closest('form').querySelector('.sp-error').textContent = error.message; }
@@ -1126,6 +1162,12 @@
       if (target) target.hidden = event.target.value !== 'Instalado';
     }
     if (event.target.matches('[name=image]')) {
+      if (!event.target.aldeckotPrepared) {
+        const selected = event.target.files?.[0];
+        if (selected) void prepareDialogImage(event.target, selected);
+        return;
+      }
+      event.target.aldeckotPrepared = false;
       const preview = dialogLayer.querySelector('[data-sp-preview]');
       const file = event.target.files?.[0];
       if (!preview || !file) return;

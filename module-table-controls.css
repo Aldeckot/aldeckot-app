@@ -196,6 +196,7 @@
 .module-home-heading span { display: grid; gap: 2px; }
 .module-home-heading b { font-size: 15px; }
 .module-home-heading small { color: #a9c9dd; font-size: 11px; }
+.module-home-navigation-fields { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
 .module-home-select { display: flex; align-items: center; gap: 10px; color: #b6d8e9; font-size: 12px; font-weight: 650; }
 .module-home-select select {
   min-width: 195px;
@@ -209,6 +210,7 @@
   font: inherit;
   box-shadow: inset 0 0 10px #49b8ff2b;
 }
+.module-home-year select { min-width: 94px; }
 .module-home-select select :is(option,optgroup),
 .module-table-picker-field select :is(option,optgroup) {
   background: #071b2e;
@@ -278,8 +280,9 @@ body[data-module="control"] .inventory-layout.module-home-layout.global-selected
 }
 @media (max-width: 540px) {
   .module-home-navigation { align-items: stretch; flex-direction: column; }
+  .module-home-navigation-fields { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
   .module-home-select { align-items: stretch; flex-direction: column; gap: 4px; }
-  .module-home-select select { width: 100%; }
+  .module-home-select select { width: 100%; min-width: 0; }
 }
 @media (max-width: 790px) {
   .module-table-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }

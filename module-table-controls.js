@@ -21,6 +21,13 @@
     return index >= 0 && /^\d{4}$/.test(year) ? Number(year) * 12 + index : 0;
   }
   const periods = tables => [...tables].sort((a, b) => monthKey(b) - monthKey(a));
+  const periodYear = table => {
+    const key = monthKey(table);
+    return key ? Math.floor(key / 12) : null;
+  };
+  const periodYears = tables => [...new Set(tables.map(periodYear).filter(year => year !== null))]
+    .sort((a, b) => b - a);
+  const periodsForYear = (tables, year) => periods(tables).filter(table => periodYear(table) === Number(year));
   function periodLabel(table) {
     const parts = String(table.name ?? '').trim().match(/^([\p{L}]+)\s*\/?\s*(\d{4})$/u);
     if (!parts) return table.name;
@@ -88,7 +95,7 @@
     </section>`;
   }
 
-  const api = { homeButton, periods, periodLabel, periodOptions, filters };
+  const api = { homeButton, periods, periodYear, periodYears, periodsForYear, periodLabel, periodOptions, filters };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotModuleTableControls = api;
 })();
