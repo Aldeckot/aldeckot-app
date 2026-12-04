@@ -224,6 +224,7 @@
           { id: 'new', icon: 'plus', label: 'Nova NF-e', disabled: !canManage },
           { id: 'search', icon: 'search', label: 'Buscar ocorrência' },
           { id: 'export', icon: 'report', label: 'Exportar PDF' },
+          { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage },
           { id: 'history', icon: 'history', label: 'Histórico de investigações' }
         ], 'data-nfe-home-action'));
     }
@@ -244,11 +245,13 @@
   }
 
   function bindEvents() {
+    root.querySelectorAll('.nfe-header-actions [data-nfe-backup], .nfe-header-actions [data-nfe-export="pdf"]').forEach(button => button.remove());
     root.querySelectorAll('[data-nfe-home-action]').forEach(button => button.addEventListener('click', () => {
       const action = button.dataset.nfeHomeAction;
       if (action === 'new' && isAdmin()) openForm();
       if (action === 'search') root.querySelector('[data-nfe-query]')?.focus();
       if (action === 'export') exportPdf();
+      if (action === 'backup' && isAdmin()) void openBackup();
       if (action === 'history') openInvestigationHistory();
     }));
     root.querySelectorAll('[data-nfe-home]').forEach(button => button.addEventListener('click', () => go('index.html')));

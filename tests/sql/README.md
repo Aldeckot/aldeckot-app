@@ -10,4 +10,6 @@ O comando exige o WSL `podman-uosserver` e a imagem `docker.io/library/postgres:
 
 `local-supabase-bootstrap.sql` reproduz somente os contratos PostgreSQL de Auth e Storage necessários às migrações; não substitui os serviços completos do Supabase. As migrações 084–087 e 093 contêm correções ou contagens vinculadas a equipamentos reais. O executor confere os hashes dos arquivos antes de aplicar somente suas partes estruturais; a 085 é inteiramente uma reconciliação histórica de dados e é omitida. Portanto, este teste valida o esquema resultante e a migração 095 com dados fictícios, **não** valida a correção de dados reais dessas etapas históricas.
 
-O resultado esperado termina com `PASS: offline migrations, fictional backfill, case transitions and rollback.`. Nenhum teste local autoriza aplicar migrações ao projeto de produção sem uma revisão e um backup separados.
+O resultado esperado termina com uma linha `PASS: offline migrations...`. O teste local não substitui a conferência separada do esquema e dos dados do ambiente de destino.
+
+O executor também exercita o recebimento independente da migração 134 com dados fictícios e rollback: novo equipamento, equipamento existente, confirmação repetida, token reutilizado com outros dados e eventos compartilhados.

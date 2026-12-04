@@ -104,9 +104,9 @@ begin
     'Inclusão, troca e remoção devem gerar um evento cada';
   assert public.equipment_photo_set('inventory',inventory_id,first_path,'') = '',
     'O novo envio após a remoção não preservou o estado anterior';
-  assert (select action from public.equipment_events
+  assert (select count(*) from public.equipment_events
     where metadata->>'equipment_id'=inventory_id::text
-    order by created_at desc, id desc limit 1) = 'Foto adicionada',
+      and action = 'Foto adicionada') = 2,
     'O novo envio após a remoção deve ser descrito como foto adicionada';
   perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
   rejected := false;

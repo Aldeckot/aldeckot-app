@@ -73,7 +73,7 @@
 .sp-detail-top{grid-template-columns:138px minmax(0,1fr);gap:14px}
 .sp-detail-top>div:first-child{padding-top:8px}
 .sp-main-image{height:150px;border-radius:6px;background:#102a43}
-.sp-main-image:has(img){background:#f7f8fa}
+.sp-main-image:has(img){background:transparent}
 .sp-main-image img,.sp-thumb img{object-fit:contain}
 .sp-image-actions{margin-top:6px}
 .sp-image-actions button{min-height:31px;font-size:10px}

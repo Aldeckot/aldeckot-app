@@ -1648,6 +1648,17 @@
         .eq('module', 'inventory').order('name', { ascending: true }));
     },
 
+    async registerIndependentReceipt(requestId, fluxTableId, inventoryTableId, inventoryItemId, values) {
+      await init();
+      return check(await client.rpc('flux_register_independent_receipt', {
+        p_request_id: requestId,
+        p_flux_table_id: fluxTableId,
+        p_inventory_table_id: inventoryTableId || null,
+        p_inventory_item_id: inventoryItemId || null,
+        p_values: values
+      }));
+    },
+
     async acquisitionIntent(itemId) {
       await init();
       const extended = await client.from('flux_acquisition_intents')

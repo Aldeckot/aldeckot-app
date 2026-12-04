@@ -240,6 +240,10 @@ A cadeia de migrações, incluindo a 131, passou no PostgreSQL local isolado. A 
 
 ## Dados sensíveis
 
+### Identidade e recebimento independente (133–134)
+
+Em 04/12/2026, as migrações 133 e 134 foram aplicadas no projeto Supabase principal após confirmar as migrações 131 e 132. A conferência anterior encontrou zero TAGs reais duplicadas e zero números de série reais duplicados em 182 itens do Inventário. A primeira tentativa da 133 foi revertida pelo controle de compatibilidade de formatação do editor SQL; a versão ajustada passou na cadeia PostgreSQL isolada e foi aplicada com sucesso. Após a 134, o projeto principal confirmou a função de identidade, o índice único de série, o RPC de recebimento e os mesmos 182 itens. O ensaio isolado de recebimento novo e existente, idempotência e eventos compartilhados passou com rollback. Nenhum cadastro fictício foi criado no projeto principal.
+
 Nunca registre no Git, em prints ou em mensagens:
 
 - `SUPABASE_SERVICE_ROLE_KEY`

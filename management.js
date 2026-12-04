@@ -280,6 +280,7 @@
     const grouped = configuredAreas().map(area => [area, payload.items.filter(item => item.area === area)]);
     const computers = payload.items.filter(hasInstalledComputer);
     app.innerHTML = `${headerMarkup()}${toolbarMarkup()}<div class="management-layout"><section class="management-areas">${grouped.map(([area, items]) => areaMarkup(area, items)).join('')}</section><aside class="management-charts module-home-sidebar" aria-label="Gráficos e ações da Gestão TI">${chartMarkup('Distribuição por Status', computers, 'status', configuredStatuses(), statusColors)}${chartMarkup('Distribuição por Situação', computers, 'situation', situations, situationColors)}${chartMarkup('Distribuição por Limpeza', computers, 'cleaning', cleanings, cleaningColors)}${window.AldeckotModulePanels.actions([{ id: 'add-area', icon: 'plus', label: 'Adicionar computador', disabled: !canManage() }, { id: 'search', icon: 'search', label: 'Buscar computador' }, { id: 'export', icon: 'report', label: 'Exportar PDF' }, { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }], 'data-management-home-action')}</aside></div>`;
+    app.querySelectorAll('.management-header-actions [data-management-action="export"], .management-header-actions [data-management-action="backup"]').forEach(button => button.remove());
     const managementHeader = app.querySelector('.management-header');
     const previousHeading = managementHeader?.querySelector('.management-heading');
     if (previousHeading && !previousHeading.classList.contains('module-header-summary')) previousHeading.outerHTML = managementHeaderSummaryMarkup();
@@ -1439,6 +1440,8 @@
       const type = homeAction.dataset.managementHomeAction;
       if (type === 'search') app.querySelector('[data-management-query]')?.focus();
       else if (type === 'add-area') app.querySelector('[data-management-action="add-area"]')?.click();
+      else if (type === 'export') exportSummary();
+      else if (type === 'backup') void openBackup();
       else app.querySelector(`.management-header [data-management-action="${type}"]`)?.click();
       return;
     }

@@ -1,8 +1,10 @@
 /* Suprimentos usa a mesma moldura e identidade visual dos módulos operacionais. */
 body.supplies-open {
   isolation: isolate;
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #030916;
 }
 
@@ -29,11 +31,11 @@ body.supplies-open .supplies-app {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100dvh;
-  min-height: 0;
+  height: auto;
+  min-height: 100dvh;
   max-width: 1540px;
   padding: 10px clamp(10px, 1.3vw, 18px) 14px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 body.supplies-open .sp-header {
@@ -165,20 +167,19 @@ body.supplies-open .sp-header-action:hover svg { transform: scale(1.12); }
 body.supplies-open .sp-header-actions .system-header-brand { margin-left: 12px; }
 
 body.supplies-open .sp-layout {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   grid-template-columns: minmax(0, 1fr) minmax(365px, 36.8%);
   align-items: stretch;
   min-height: 0;
   margin-top: 12px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 body.supplies-open .sp-main,
 body.supplies-open .sp-detail {
   min-height: 0;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  height: auto;
+  overflow: visible;
 }
 
 body.supplies-open .sp-main { padding-right: 3px; }

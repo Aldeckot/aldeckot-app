@@ -105,7 +105,8 @@ test('composição visual preserva painel, variações e formulário sem dados f
   assert.match(ui, /sp-variant-form/);
   assert.match(ui, /spInlineVariantForm/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\) minmax\(410px,36\.8%\)/);
-  assert.match(systemCss, /\.sp-main,\s*body\.supplies-open \.sp-detail\s*\{[^}]*overflow-y: auto/s);
+  assert.match(systemCss, /body\.supplies-open\s*\{[^}]*overflow-y: auto/s);
+  assert.match(systemCss, /body\.supplies-open \.supplies-app\s*\{[^}]*overflow: visible/s);
   assert.match(systemCss, /background-dark\.png/);
   assert.match(systemCss, /background-light-v2\.png/);
   assert.match(systemCss, /\.sp-header-action\s*\{[^}]*width: 42px;[^}]*min-width: 42px;/s);

@@ -20,7 +20,7 @@
     return { key: '', inventoryId: '' };
   }
 
-  const unknown = new Set(['', '-', '—', '***', 'N/A', 'S/N', 'SEM TAG', 'SEM SÉRIE', 'NÃO INFORMADO', 'NÃO INFORMADA']);
+  const unknown = new Set(['', '-', '#', '##', '*', '—', '***', 'N/A', 'S/N', 'SEM TAG', 'SEM SÉRIE', 'NÃO INFORMADO', 'NÃO INFORMADA']);
   function legacySignature(row) {
     const tag = normalize(row.tag);
     const serial = normalize(row.serial);
@@ -74,7 +74,7 @@
     const tagCounts = new Map();
     for (const row of results) {
       const tag = normalize(row.tag);
-      if (tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      if (tag && !unknown.has(tag)) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
     }
     return results.map(row => ({ ...row, duplicateTag: (tagCounts.get(normalize(row.tag)) || 0) > 1 }));
   }

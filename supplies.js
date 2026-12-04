@@ -283,6 +283,7 @@
     const mainScroll = app.querySelector('.sp-main')?.scrollTop || 0;
     const detailScroll = app.querySelector('.sp-detail')?.scrollTop || 0;
     app.innerHTML = `${renderHeader()}${state.error ? `<div class="sp-alert" role="alert">${safe(state.error)}</div>` : ''}${state.bootSyncing ? '<div class="sp-alert" role="status">Sincronizando catálogo… A edição ficará disponível em instantes.</div>' : ''}${state.integrationReady === false ? '<div class="sp-alert" role="status">A integração estrutural aguarda a migração 061 no Supabase. As novas ações de inativação de variação e exclusão ficam indisponíveis até a ativação.</div>' : ''}${state.variantMetadataAvailable === false ? '<div class="sp-alert" role="status">A edição individual dos modelos do Inventário aguarda a migração 064 no Supabase.</div>' : ''}<div class="sp-layout"><section class="sp-main" tabindex="0" aria-label="Lista de suprimentos">${renderTable()}</section>${renderDetail()}</div>`;
+    app.querySelectorAll('.sp-header-actions [data-sp-action="export"], .sp-header-actions [data-sp-action="backup"]').forEach(button => button.remove());
     window.AldeckotActionMenus?.enhance(app);
     const statusFilter = app.querySelector('[data-sp-filter="status"]');
     if (statusFilter) statusFilter.value = state.status;

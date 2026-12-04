@@ -595,8 +595,8 @@
       + panels.actions([
         { id: 'search', icon: 'search', label: 'Buscar equipamento' },
         { id: 'category', icon: 'folder', label: 'Abrir categoria' },
-        { id: 'add-table', icon: 'plus', label: 'Nova tabela', disabled: !canManage() },
-        { id: 'export-pdf', icon: 'report', label: 'Exportar PDF' }
+        { id: 'export-pdf', icon: 'report', label: 'Exportar PDF' },
+        { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }
       ], 'data-inv-home-action');
   }
   function inventoryTableActions() {
@@ -604,7 +604,8 @@
       { id: 'search-table', icon: 'search', label: 'Buscar nesta tabela' },
       { id: 'add-item', icon: 'plus', label: 'Novo equipamento', disabled: !canManage() },
       { id: 'new-branch', icon: 'folder', label: 'Nova ramificação', disabled: !canManage() },
-      { id: 'export-pdf', icon: 'report', label: 'Exportar tabela em PDF' }
+      { id: 'export-pdf', icon: 'report', label: 'Exportar tabela em PDF' },
+      { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }
     ], 'data-inv-action');
   }
   function controlHomeSidebar() {
@@ -617,7 +618,9 @@
         { id: 'all', icon: 'folder', label: 'Todos os chamados' },
         { id: 'active', icon: 'alert', label: 'Em andamento' },
         { id: 'reports', icon: 'report', label: 'Relatórios' },
-        { id: 'refresh', icon: 'history', label: 'Atualizar indicadores' }
+        { id: 'refresh', icon: 'history', label: 'Atualizar indicadores' },
+        { id: 'export-pdf', icon: 'report', label: 'Exportar PDF' },
+        { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }
       ], 'data-control-home-action');
   }
 
@@ -951,6 +954,7 @@
   }
 
   function applyHeaderPresentation() {
+    document.querySelectorAll('.inventory-header-actions [data-inv-action="export-pdf"], .inventory-header-actions [data-inv-action="backup"], .inventory-header-actions [data-inv-action="add-table"]').forEach(button => button.remove());
     const actions = {
       'export-pdf': { label: 'Exportar PDF', className: 'inventory-pdf-action' },
       backup: { label: 'Backup', className: 'inventory-backup-action', icon: '<ellipse cx="10.5" cy="5" rx="5.5" ry="2.5"/><path d="M5 5v10c0 1.4 2.5 2.5 5.5 2.5 1.1 0 2.1-.1 3-.4M16 5v5M5 10c0 1.4 2.5 2.5 5.5 2.5S16 11.4 16 10M16.2 17.5l1.8 1.8 3.4-4"/>' },
@@ -958,7 +962,7 @@
       home: { label: 'Home', className: 'inventory-home-action', icon: '<path d="m4 10 8-6 8 6v9H4v-9Zm5 9v-5h6v5"/>' }
     };
     Object.entries(actions).forEach(([action, config]) => {
-      const button = document.querySelector(`[data-inv-action="${action}"]`);
+      const button = document.querySelector(`.inventory-header-actions [data-inv-action="${action}"]`);
       if (!button) return;
       button.title = config.label;
       button.setAttribute('aria-label', config.label);
@@ -1231,7 +1235,9 @@
       plane: '<path d="M21 3 3 10l8 4 4 7 6-18Zm0 0L11 14"/>',
       return: '<path d="M9 5 4 10l5 5m-5-5h10a6 6 0 0 1 0 12H7"/>',
       swap: '<path d="M3 7h17m-5-5 5 5-5 5M21 17H4m5-5-5 5 5 5"/>',
-      history: '<path d="M4 12a8 8 0 1 1 2 5m-3-6 1 3 3-1m5-6v6l3 2"/>'
+      history: '<path d="M4 12a8 8 0 1 1 2 5m-3-6 1 3 3-1m5-6v6l3 2"/>',
+      report: '<path d="M5 2h10l4 4v16H5zM14 2v5h5M8 11h8M8 15h8M8 19h5"/>',
+      backup: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3m8-10v7M4 12v7c0 1.7 3.6 3 8 3m8-10v4m-3 2 2 2 3-4"/>'
     };
     return `<svg viewBox="${name === 'connector' ? '0 5 30 14' : '0 0 24 24'}" aria-hidden="true" focusable="false">${paths[name]}</svg>`;
   };
@@ -1327,7 +1333,8 @@
     const actions = [
       ['flux-new-send', 'plane', 'Nova Transferência'], ['flux-return', 'return', 'Registrar Retorno'],
       ['flux-delivery', 'entry', 'Confirmar Entrega'], ['flux-replace', 'swap', 'Substituição'],
-      ['flux-history', 'history', 'Histórico Geral']
+      ['flux-history', 'history', 'Histórico Geral'],
+      ['export-pdf', 'report', 'Exportar PDF'], ['backup', 'backup', 'Backup']
     ];
     return `<section class="inventory-panel flux-side-panel"><h3>Distribuição por Status</h3>
       <div class="flux-status-bars" role="img" aria-label="Distribuição de ${total} movimentações por status">${statuses.map(status => `<span style="--bar-height:${Math.max(4, Math.round((statusCounts[status] || 0) / max * 64))}px;--bar-color:${statusColors[status]}" title="${escape(status)}: ${statusCounts[status] || 0}"></span>`).join('')}</div>
@@ -2527,6 +2534,113 @@
     });
   }
 
+  async function fluxIndependentReceiptWizard() {
+    const periods = tableControls.periods(data.tables);
+    if (!periods.length) { window.AldeckotMessage.show('Crie primeiro uma tabela mensal no Flux.'); return; }
+    let categories;
+    try { categories = await moduleApi().inventoryCategories(); }
+    catch (error) { window.AldeckotMessage.show(backendMessage(error)); return; }
+    const sectorNames = window.AldeckotSectors?.names || [];
+    const sectorField = sectorNames.length
+      ? `<select name="sector" required><option value="">Selecione um setor</option>${sectorNames.map(name => `<option value="${escape(name)}">${escape(name)}</option>`).join('')}</select>`
+      : '<input name="sector" required maxlength="160">';
+    const node = modal(`<div class="inv-dialog-head"><h2>Recebimento independente</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <p class="inv-log-intro">Registre uma entrada sem envio anterior. Registrar Retorno e Confirmar Entrega continuam operações separadas.</p>
+      <form data-flux-independent-receipt><div class="inv-fields equipment-fields">
+        <label><span>Movimentação</span><input value="Recebimento" readonly></label>
+        <label><span>Mês do recebimento *</span><select name="fluxTableId" required>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label>
+        <label><span>Equipamento *</span><select name="kind" data-flux-receipt-kind><option value="existing">Já cadastrado no Inventário</option><option value="new">Novo equipamento</option></select></label>
+        <div class="inv-full" data-flux-receipt-existing><label><span>Buscar equipamento existente por nome, TAG ou série *</span><input type="search" data-flux-receipt-search autocomplete="off" placeholder="Digite ao menos 2 caracteres"></label><div class="flux-equipment-search-results" data-flux-receipt-results role="listbox" hidden></div><p class="flux-equipment-selection" data-flux-receipt-selected role="status">Selecione explicitamente o equipamento correto.</p></div>
+        <fieldset class="inv-full" data-flux-receipt-new disabled hidden><legend>Novo equipamento no Inventário</legend><div class="inv-fields equipment-fields">
+          <label><span>Categoria *</span><select name="inventoryTableId" required><option value="">Selecione uma categoria</option>${categories.map(table => `<option value="${escape(table.id)}">${escape(table.name)}</option>`).join('')}</select></label>
+          <label><span>Equipamento *</span><input name="equipment" required maxlength="160"></label>
+          <label><span>Modelo *</span><input name="model" required maxlength="160"></label>
+          <label><span>Marca *</span><input name="brand" required maxlength="160"></label>
+          <label><span>TAG *</span><input name="tag" required maxlength="160" placeholder="Use -, #, ## ou * se não houver"></label>
+          <label><span>Nº de série *</span><input name="serial" required maxlength="160" placeholder="Use -, #, ## ou * se não houver"></label>
+        </div></fieldset>
+        <label><span>Origem *</span><input name="origin" required maxlength="160"></label>
+        <label><span>Destino *</span><input name="destination" required maxlength="160"></label>
+        <label><span>Quem enviou</span><input name="sentBy" maxlength="160"></label>
+        <label><span>Quem recebeu *</span><input name="receivedBy" required maxlength="160"></label>
+        <label><span>Data do recebimento *</span><input name="receivedDate" type="date" required value="${new Date().toLocaleDateString('en-CA')}"></label>
+        <label><span>Motivo *</span><select name="reason" required>${situations.map(value => `<option>${escape(value)}</option>`).join('')}</select></label>
+        <label><span>Status físico final *</span><select name="status" required>${['Ativo','Reserva','Manutenção','Inativo','Defeito','Atenção'].map(value => `<option>${value}</option>`).join('')}</select></label>
+        <label><span>Situação final *</span><select name="situation" required>${['Normal','Atenção','Substituído','Verificando'].map(value => `<option>${value}</option>`).join('')}</select></label>
+        <label><span>Setor final *</span>${sectorField}</label>
+        <label><span>Local final *</span><input name="location" required maxlength="160"></label>
+        <label class="inv-full"><span>Observações</span><textarea name="notes" maxlength="2000"></textarea></label>
+      </div><div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="submit" class="inv-primary">Revisar recebimento</button></div></form>`, 'equipment-dialog flux-dialog');
+    const form = node.querySelector('[data-flux-independent-receipt]');
+    const newFields = form.querySelector('[data-flux-receipt-new]');
+    const existingFields = form.querySelector('[data-flux-receipt-existing]');
+    let selected = null;
+    let results = [];
+    let sequence = 0;
+    form.querySelector('[data-flux-receipt-kind]').addEventListener('change', event => {
+      const isNew = event.target.value === 'new';
+      newFields.hidden = !isNew; newFields.disabled = !isNew;
+      existingFields.hidden = isNew;
+      if (isNew) selected = null;
+    });
+    const searchInput = form.querySelector('[data-flux-receipt-search]');
+    const resultList = form.querySelector('[data-flux-receipt-results]');
+    searchInput.addEventListener('input', async () => {
+      const request = ++sequence;
+      const term = searchInput.value.trim();
+      selected = null; resultList.hidden = true;
+      form.querySelector('[data-flux-receipt-selected]').textContent = 'Selecione explicitamente o equipamento correto.';
+      if (term.length < 2) return;
+      try {
+        const rows = await backend().central.search(term);
+        if (request !== sequence || !node.isConnected) return;
+        results = rows.filter(row => row.module === 'inventory');
+        resultList.innerHTML = results.map((row, index) => `<button type="button" class="flux-equipment-result" role="option" data-flux-receipt-result="${index}"><b>${escape(row.equipment)}</b><small>TAG ${escape(row.tag || '—')} · Série ${escape(row.serial || '—')}</small><em>${escape(row.model || '')} · ${escape(row.sector || '')} / ${escape(row.location || '')}</em></button>`).join('');
+        resultList.hidden = !results.length;
+        if (!results.length) form.querySelector('[data-flux-receipt-selected]').textContent = 'Nenhum equipamento do Inventário encontrado. Refine a busca ou cadastre um novo.';
+      } catch (error) {
+        form.querySelector('[data-flux-receipt-selected]').textContent = backendMessage(error);
+      }
+    });
+    resultList.addEventListener('click', event => {
+      const button = event.target.closest('[data-flux-receipt-result]');
+      if (!button) return;
+      selected = results[Number(button.dataset.fluxReceiptResult)] || null;
+      if (!selected) return;
+      resultList.hidden = true;
+      form.querySelector('[data-flux-receipt-selected]').textContent = `Selecionado: ${selected.equipment} · TAG ${selected.tag || '—'} · Série ${selected.serial || '—'}`;
+      form.elements.sector.value = selected.sector || '';
+      form.elements.location.value = selected.location || '';
+      form.elements.status.value = ['Ativo','Reserva','Manutenção','Inativo','Defeito','Atenção'].includes(selected.status) ? selected.status : 'Reserva';
+      form.elements.situation.value = ['Normal','Atenção','Substituído','Verificando'].includes(selected.situation) ? selected.situation : 'Normal';
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const values = Object.fromEntries(new FormData(form));
+      const isNew = values.kind === 'new';
+      if (!isNew && !selected?.id) { window.AldeckotMessage.show('Selecione um equipamento existente na busca.'); return; }
+      const approved = await window.AldeckotMessage.confirm(`Confirmar recebimento independente de ${isNew ? values.equipment : selected.equipment} em ${values.location}? O Inventário e o Flux serão atualizados juntos.`, { title: 'Revisar recebimento', confirmText: 'Confirmar' });
+      if (!approved) return;
+      form.dataset.busy = 'true';
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        form.dataset.requestId ||= crypto.randomUUID();
+        const saved = await moduleApi().registerIndependentReceipt(form.dataset.requestId,
+          values.fluxTableId, isNew ? values.inventoryTableId : null, isNew ? null : selected.id, values);
+        closeModal();
+        state.active = values.fluxTableId;
+        await reloadInventory();
+        renderInventory();
+        const updated = activeTable()?.items.find(row => row.id === saved.id);
+        if (updated) details(updated);
+        window.AldeckotMessage.show('Recebimento registrado e vinculado ao Inventário.');
+      } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+      finally { delete form.dataset.busy; submit.disabled = false; }
+    });
+  }
+
   function fluxTransferChoice() {
     const periods = tableControls.periods(data.tables);
     const node = modal(`<div class="inv-dialog-head"><h2>Nova Transferência</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div><p class="inv-log-intro">Escolha o tipo de movimentação do equipamento.</p><label class="inv-choice-field"><span>Mês do envio</span><select data-flux-transfer-table ${periods.length ? '' : 'disabled'}>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label><div class="inv-actions"><button type="button" class="inv-primary" data-flux-transfer-kind="send" ${periods.length ? '' : 'disabled'}>Envio de equipamento</button><button type="button" class="inv-ghost" data-flux-transfer-kind="receive">Recebimento</button></div>`, 'equipment-dialog flux-dialog');
@@ -2539,7 +2653,7 @@
         renderInventory();
         itemForm();
       }
-      else fluxReturnWizard();
+      else void fluxIndependentReceiptWizard();
     });
   }
 
@@ -3877,6 +3991,8 @@
       const type = inventoryHomeAction.dataset.invHomeAction;
       if (type === 'search') document.querySelector('[data-inv-global-search]')?.focus();
       else if (type === 'category') document.querySelector('[data-module-home-table-select]')?.focus();
+      else if (type === 'export-pdf') void showInventoryPdfSelection().catch(error => window.AldeckotMessage.show(backendMessage(error)));
+      else if (type === 'backup') { backupModal(); void refreshModuleBackupMeta(); }
       else document.querySelector(`.inventory-header [data-inv-action="${type}"]`)?.click();
       return;
     }
@@ -3884,6 +4000,8 @@
     if (controlHomeAction) {
       const type = controlHomeAction.dataset.controlHomeAction;
       if (type === 'refresh') { void reloadInventory().then(() => renderInventory()); return; }
+      if (type === 'export-pdf') { showControlPdf(); return; }
+      if (type === 'backup') { backupModal(); void refreshModuleBackupMeta(); return; }
       controlOperationalVisible = true;
       controlOperational.tab = type === 'reports' ? 'reports' : type === 'active' ? 'active' : 'all';
       renderInventory();
