@@ -3481,6 +3481,55 @@
     dialog.showModal();
   }
 
+  async function showInventoryPdfSelection() {
+    const current = activeTable();
+    if (!current) { window.AldeckotMessage.show('Selecione uma tabela para exportá-la em PDF.'); return; }
+    const pdf = window.AldeckotInventoryPdf;
+    const items = await pdf.loadAllItems((page, pageSize) => moduleApi().categoryPage({ category: current.id, page, pageSize, order: 'recent' }));
+    if (activeTable()?.id !== current.id) return;
+    const types = pdf.equipmentTypes(items);
+    const node = modal(`<div class="inv-dialog-head"><h2 id="inventory-pdf-title">Exportar PDF</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <p class="inventory-pdf-table">Tabela atual <strong>${escape(current.name)}</strong></p>
+      <fieldset class="inventory-pdf-choices"><legend>Tipos de equipamentos</legend>
+        <label class="inventory-pdf-choice inventory-pdf-all"><input type="checkbox" data-pdf-all ${types.length ? 'checked' : 'disabled'}><span>Selecionar todos</span><b>${items.length}</b></label>
+        <div class="inventory-pdf-type-list">${types.map((type, index) => `<label class="inventory-pdf-choice"><input type="checkbox" data-pdf-type="${index}" checked><span>${escape(type.name)}</span><b>${type.count}</b></label>`).join('') || '<p>Nenhum equipamento cadastrado nesta tabela.</p>'}</div>
+      </fieldset><p class="inventory-pdf-count" aria-live="polite"></p>
+      <div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="button" class="inv-primary" data-pdf-export>Exportar PDF</button></div>`, 'inventory-pdf-dialog');
+    node.querySelector('.inv-dialog').setAttribute('role', 'dialog');
+    node.querySelector('.inv-dialog').setAttribute('aria-modal', 'true');
+    node.querySelector('.inv-dialog').setAttribute('aria-labelledby', 'inventory-pdf-title');
+    const boxes = [...node.querySelectorAll('[data-pdf-type]')];
+    const all = node.querySelector('[data-pdf-all]');
+    const submit = node.querySelector('[data-pdf-export]');
+    const refresh = () => {
+      const selection = boxes.filter(box => box.checked).map(box => types[Number(box.dataset.pdfType)].id);
+      const count = pdf.selectedItems(items, selection).length;
+      all.checked = boxes.length > 0 && boxes.every(box => box.checked);
+      all.indeterminate = boxes.some(box => box.checked) && !all.checked;
+      submit.disabled = count === 0;
+      node.querySelector('.inventory-pdf-count').textContent = `${count} ${count === 1 ? 'equipamento selecionado' : 'equipamentos selecionados'}`;
+      return selection;
+    };
+    all.addEventListener('change', () => { boxes.forEach(box => { box.checked = all.checked; }); refresh(); });
+    boxes.forEach(box => box.addEventListener('change', refresh));
+    submit.addEventListener('click', () => {
+      const selection = refresh();
+      if (!selection.length) return;
+      const popup = window.open('', '_blank', 'width=1000,height=860');
+      if (!popup) { window.AldeckotMessage.show('Permita a abertura da janela de impressão para gerar o PDF.'); return; }
+      const selected = pdf.selectedItems(items, selection);
+      const brand = new URL('assets/aldeckot-symbol.png?v=2.0.73', location.href).href;
+      popup.document.open();
+      popup.document.write(pdf.documentHtml(current.name, selected, formattedNow(), brand, window.AldeckotSystemVersion?.label || ''));
+      popup.document.close();
+      Promise.all([...popup.document.images].map(image => image.decode?.().catch(() => image.remove()) || Promise.resolve()))
+        .then(() => { if (!popup.closed) { popup.focus(); popup.print(); } });
+      closeModal();
+    });
+    refresh();
+    all.focus();
+  }
+
   function exportPdf(popupWindow = null) {
     const table = activeTable();
     if (!table) { window.AldeckotMessage.show('Selecione uma tabela para exportá-la em PDF.'); return; }
@@ -3494,12 +3543,6 @@
       popup.document.close();
       return;
     }
-    const rows = table.items.map(item => `<tr><td>${escape(item.equipment)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.serial)}</td><td>${escape(item.tag)}</td><td>${escape(item.status)}</td><td>${escape(item.situation)}</td><td>${escape(item.cleaning || 'Não realizada')}</td><td>${escape(item.date || '—')}</td><td>${escape(item.notes || '—')}</td></tr>`).join('') || '<tr><td colspan="10" class="empty">Nenhum equipamento cadastrado nesta tabela.</td></tr>';
-    const popup = popupWindow || window.open('', '_blank', 'width=1280,height=860');
-    if (!popup) { window.AldeckotMessage.show('Permita a abertura da janela de impressão para gerar o PDF.'); return; }
-    popup.document.open();
-    popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>ALDECKOT — ${escape(table.name)}</title><style>@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17202d;font-size:9px;margin:0}header{border-bottom:2px solid #2596e7;margin-bottom:14px;padding-bottom:10px}h1{font-size:20px;margin:0 0 4px;color:#10203a}p{margin:0;color:#516070}table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#13223c;color:#fff;font-size:8px;letter-spacing:.2px;padding:8px 5px;text-align:left}td{border-bottom:1px solid #d5dce4;vertical-align:top;overflow-wrap:anywhere;padding:7px 5px}tbody tr:nth-child(even){background:#f4f7fa}.empty{text-align:center;padding:28px;color:#617084}footer{position:fixed;bottom:0;font-size:8px;color:#647386}@media print{footer{position:fixed}}.print-brand{display:block;width:54px;height:36px;object-fit:contain;margin-bottom:3px}</style></head><body><header><img class="print-brand" src="${printBrand}" alt=""><h1>ALDECKOT · INVENTÁRIO</h1><p>Tabela: <strong>${escape(table.name)}</strong> · ${table.items.length} item(ns) · Exportado em ${formattedNow()}</p></header><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Marca</th><th>Nº Série</th><th>TAG</th><th>Status</th><th>Situação</th><th>Limpeza</th><th>Data</th><th>Observações</th></tr></thead><tbody>${rows}</tbody></table><footer>ALDECKOT — Controle de Equipamentos</footer><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);
-    popup.document.close();
   }
 
   const backupIcon = name => ({
@@ -4077,11 +4120,9 @@
       }
       if (type === 'export-pdf') {
         if (controlMode) showControlPdf();
-        else if (!fluxMode && activeTable()) {
-          const popup = window.open('', '_blank', 'width=1280,height=860');
-          if (!popup) { window.AldeckotMessage.show('Permita a abertura da janela de impressão para gerar o PDF.'); return; }
-          try { await ensureFullActiveTable(); exportPdf(popup); }
-          catch (error) { popup.close(); window.AldeckotMessage.show(backendMessage(error)); }
+        else if (!fluxMode) {
+          try { await showInventoryPdfSelection(); }
+          catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
         } else exportPdf();
       }
       if (type === 'backup') {
