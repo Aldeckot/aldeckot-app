@@ -23,8 +23,8 @@ test('categoria aparece nos detalhes do equipamento, mas não nas tabelas', () =
 
 test('um equipamento compartilhado usa o mesmo ID e estado nas duas ramificações', () => {
   const table = { name: 'Balanças', branches: [
-    { id: 'principal', name: 'Checkout' },
-    { id: 'extra', name: 'Setor' }
+    { id: 'principal', name: 'Checkout', classificationKey: 'Balanças de Checkout' },
+    { id: 'extra', name: 'Setor', classificationKey: 'Balanças de Setor' }
   ] };
   const item = { id: 'BAL05', branchId: 'principal', sharedBranchIds: ['extra', 'extra'],
     status: 'Manutenção' };

@@ -6,7 +6,7 @@
   gap: 4px;
   border: 1px solid currentColor !important;
   border-radius: 5px !important;
-  background: transparent !important;
+  background: #051726 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -15,6 +15,18 @@
   line-height: 1.25;
   vertical-align: middle;
 }
+.theme-light :where(.inventory-status,.inventory-situation,.inventory-movement,.inventory-shipping,.mini-status,.management-badge,.management-asset-status,.sp-badge,.detail-status,.central-severity-badge,.central-overall-badge) {
+  background: #f5fbff !important;
+}
+:where(.control-board-pill,.flux-card-status,.flux-card-pill) {
+  border: 1px solid currentColor !important;
+  border-radius: 5px !important;
+  background: #051726 !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+.control-board-pill { color: var(--tone) !important; }
+.theme-light :where(.control-board-pill,.flux-card-status,.flux-card-pill) { background: #f5fbff !important; }
 :where(.inventory-status,.inventory-situation,.inventory-movement,.inventory-shipping,.management-badge,.sp-badge) {
   padding: 3px 5px !important;
   font-size: 9px !important;

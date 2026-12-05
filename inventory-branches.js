@@ -24,18 +24,29 @@
     return table?.name;
   };
   const proposalForTable = (table, item) => proposal(categoryForTable(table), item?.equipment);
+  const isSectorBranch = branch => Boolean(branch && !branch.classificationKey);
+  const sectorBranch = (table, item) => (table?.branches || []).find(branch =>
+    isSectorBranch(branch) && normalize(branch.name) === normalize(item?.sector) && normalize(item?.sector)) || null;
   const branchFor = (table, item) => {
     const branches = table?.branches || [];
-    if (item?.branchId) return branches.find(branch => branch.id === item.branchId) || null;
+    const physical = sectorBranch(table, item);
+    if (physical) return physical;
+    if (item?.branchId) return branches.find(branch => branch.id === item.branchId && !isSectorBranch(branch)) || null;
     const suggested = proposalForTable(table, item);
     return suggested ? branches.find(branch => normalize(branch.classificationKey || branch.name) === normalize(suggested)) || null : null;
   };
   const branchesFor = (table, item) => {
     const primary = branchFor(table, item);
-    const ids = new Set([primary?.id, ...(item?.sharedBranchIds || [])].filter(Boolean));
+    const ids = new Set([primary?.id, ...(item?.sharedBranchIds || []).filter(id =>
+      !isSectorBranch((table?.branches || []).find(branch => branch.id === id)))].filter(Boolean));
     return (table?.branches || []).filter(branch => ids.has(branch.id));
   };
-  const inBranch = (table, item, branchId) => branchesFor(table, item).some(branch => branch.id === branchId);
+  const inBranch = (table, item, branchId) => {
+    const branch = (table?.branches || []).find(entry => entry.id === branchId);
+    return isSectorBranch(branch) ? Boolean(branch && normalize(item?.sector) &&
+      normalize(item.sector) === normalize(branch.name))
+      : branchesFor(table, item).some(entry => entry.id === branchId);
+  };
   const lastChangedAt = item => {
     const times = [item?.updatedAt, ...(item?.logs || []).map(entry => entry.createdAt)]
       .map(value => Date.parse(value || '')).filter(Number.isFinite);
@@ -68,7 +79,7 @@
     }
     return { total: rows.length, counts, pending: rows.filter(row => row.review), rows };
   };
-  const api = { normalize, namesFor, categoryForTable, proposal, proposalForTable, branchFor, branchesFor, inBranch, lastChangedAt, latestEquipment, simulation };
+  const api = { normalize, namesFor, categoryForTable, proposal, proposalForTable, isSectorBranch, branchFor, branchesFor, inBranch, lastChangedAt, latestEquipment, simulation };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotInventoryBranches = api;
 })();

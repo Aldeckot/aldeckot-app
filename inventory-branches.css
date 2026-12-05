@@ -21,7 +21,7 @@
 @media(prefers-reduced-motion:reduce){.inventory-branch-card{transition:none}.inventory-branch-card:hover,.inventory-branch-card:focus-visible{transform:none}}
 
 /* A categoria e suas ramificações usam a própria área superior da tabela. */
-.inventory-branch-nav{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 10px;overflow:hidden}
+.inventory-branch-nav{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 10px;overflow:visible}
 .inventory-branch-tabs{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
 .inventory-branch-nav .inventory-branch-tab{flex:none;max-width:230px;margin:0;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:8px;background:#173351a1}
 .inventory-branch-nav .inventory-branch-tab:first-child{margin-right:0}

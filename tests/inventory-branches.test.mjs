@@ -25,7 +25,8 @@ test('não classifica categorias fora do escopo nem nomes vazios', () => {
 
 test('escolha manual prevalece e contagens não duplicam IDs', () => {
   const table = { name: 'Balanças', branches: [
-    { id: 'checkout', name: 'Balanças de Checkout' }, { id: 'setor', name: 'Balanças de Setor' }
+    { id: 'checkout', name: 'Balanças de Checkout', classificationKey: 'Balanças de Checkout' },
+    { id: 'setor', name: 'Balanças de Setor', classificationKey: 'Balanças de Setor' }
   ], items: [
     { id: '1', tag: 'BAL001', equipment: 'Balança PDV', branchId: null },
     { id: '2', tag: 'BAL002', equipment: 'Balança PDV', branchId: 'setor' }
@@ -42,6 +43,22 @@ test('escolha manual prevalece e contagens não duplicam IDs', () => {
   const report = branches.simulation([table]);
   assert.equal(report.total, 2);
   assert.equal(report.rows[1].current, 'Balanças de Setor');
+});
+
+test('ramificação de setor acompanha edição física, pesquisa e estado vazio', () => {
+  const table = { name: 'Busca Preços', branches: [
+    { id: 'salao', name: 'Salão', classificationKey: null },
+    { id: 'acougue', name: 'Açougue', classificationKey: null }
+  ] };
+  const item = { id: '1', equipment: 'Busca Preço', sector: 'Salão', branchId: 'acougue', sharedBranchIds: ['acougue'] };
+  assert.equal(branches.inBranch(table, item, 'salao'), true);
+  assert.equal(branches.inBranch(table, item, 'acougue'), false);
+  item.sector = 'Açougue';
+  assert.equal(branches.inBranch(table, item, 'salao'), false);
+  assert.equal(branches.inBranch(table, item, 'acougue'), true);
+  item.sector = '';
+  assert.equal(branches.inBranch(table, item, 'salao'), false);
+  assert.equal(branches.inBranch(table, item, 'acougue'), false);
 });
 
 test('migração prepara vínculo sem atualizar equipamentos existentes', () => {

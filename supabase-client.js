@@ -1179,6 +1179,19 @@
   });
 
   const cleaning = {
+    async summary(itemId) {
+      await init();
+      const response = await client.rpc('inventory_cleaning_summary', { p_item: itemId });
+      if (response.error?.code === 'PGRST202') return null;
+      return check(response);
+    },
+    async recordOnDate({ item, type, performedOn, id }) {
+      await init();
+      return check(await client.rpc('record_inventory_cleaning_on_date', {
+        p_source: item.id, p_expected_updated_at: item.updatedAt,
+        p_type: type, p_performed_on: performedOn || null, p_request_id: id
+      }));
+    },
     async peripherals(positionId) {
       await init();
       return this.requireMigration(await client.rpc('management_cleaning_peripherals', { p_position: positionId }));

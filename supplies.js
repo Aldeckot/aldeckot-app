@@ -146,11 +146,16 @@
     const inventory = isInventory(item);
     const available = quantityAvailable(item);
     const minimum = Number(item.minimum_stock || 0);
+    const variantCount = inventory ? item.inventory_group?.variants?.length || 0 : (item.variation_rows || []).length;
+    const lastMovement = (inventory ? state.detail?.inventoryLogs : state.detail?.movements || [])
+      ?.map(row => row.created_at || row.updated_at).filter(Boolean)
+      .sort((a, b) => String(b).localeCompare(String(a)))[0];
     const values = [
       ['Categoria', item.category], ['Origem', inventory ? 'Inventário' : 'Suprimentos'],
       ['Marca', item.brand || '—'], ['Modelo', item.model || '—'],
       ['Tipo de controle', inventory ? 'Unidades do Inventário' : item.tracking_type === 'unit' ? 'Unidades rastreáveis' : 'Por quantidade'],
-      ['Unidades cadastradas', inventory || item.tracking_type === 'unit' ? item.total_units : '—']
+      ['Unidades cadastradas', inventory || item.tracking_type === 'unit' ? item.total_units : '—'],
+      ['Variações cadastradas', variantCount], ['Última movimentação', lastMovement ? fmtDate(lastMovement) : 'Sem registro']
     ];
     const progress = available / Math.max(1, available + minimum) * 100;
     return `<div class="sp-general-layout"><section class="sp-general-info sp-modal-panel"><h3><span aria-hidden="true">${uiIcons.file}</span> Informações do suprimento</h3><dl>${values.map(([label,value]) => `<div><dt>${label}</dt><dd>${safe(value)}</dd></div>`).join('')}</dl></section><div class="sp-general-side"><section class="sp-general-stock sp-modal-panel"><h3><span aria-hidden="true">${uiIcons.box}</span> Estoque</h3><div class="sp-stock-content"><div class="sp-stock-ring" style="--sp-ring:${progress.toFixed(1)}%" role="img" aria-label="${available} disponíveis; mínimo ${minimum}"><div><b>${available}</b><small>Disponíveis</small></div></div><div class="sp-stock-legend"><div><span class="sp-key green"></span>Disponível<b>${available}</b></div><div><span class="sp-key yellow"></span>Estoque mínimo<b>${minimum}</b></div><div><span class="sp-key muted"></span>Em uso / Reservado<b>${Number(item.active_count || 0)}</b></div></div></div></section><section class="sp-general-notes sp-modal-panel"><h3><span aria-hidden="true">${uiIcons.note}</span> Observações</h3><p>${safe(item.notes || '—')}</p></section></div></div><footer class="sp-detail-footer">${canEdit() && !inventory && item.tracking_type === 'quantity' && !item.inactive ? '<button class="sp-btn primary sp-move-button" type="button" data-sp-action="adjust">⇄ &nbsp; Movimentar estoque <span aria-hidden="true">⌄</span></button>' : inventory ? '<button class="sp-btn primary sp-move-button" type="button" data-sp-tab="units">▣ &nbsp; Ver unidades</button>' : ''}${canEdit() ? '<button class="sp-btn sp-edit-button" type="button" data-sp-action="edit">✎ &nbsp; Editar</button>' : ''}</footer>`;
@@ -272,7 +277,7 @@
     const wide = state.activeTab === 'variants';
     const itemLabel = safe(chosen ? `${item.name} · ${chosen.name}` : item.name);
     const detailMenu = canEdit() ? `<details class="sp-variant-menu sp-detail-menu"><summary aria-label="Ações de ${itemLabel}">•••</summary><div class="sp-variant-menu-list"><button data-sp-action="${chosen && !chosen.base ? 'variant-edit' : 'edit'}" ${chosen && !chosen.base ? `data-id="${safe(chosen.id)}"` : ''}>Editar</button>${chosen || inventory ? '' : `<button data-sp-action="active">${item.inactive ? 'Reativar' : 'Inativar'} suprimento</button>${state.integrationReady ? '<button data-sp-action="delete">Excluir</button>' : ''}`}</div></details>` : '';
-    const heroStats = `<div class="sp-hero-stats"><div><span>${uiIcons.box}</span><small>Disponível</small><b>${quantityAvailable(item)}</b></div><div><span>${uiIcons.layers}</span><small>Estoque mínimo</small><b>${Number(item.minimum_stock || 0)}</b></div><div><span>${uiIcons.pin}</span><small>Local padrão</small><b>${safe(item.default_location || '—')}</b></div><div><span>${uiIcons.pulse}</span><small>Status</small><b>${item.inactive ? 'Inativo' : 'Ativo'}</b></div></div>`;
+    const heroStats = `<div class="sp-hero-stats"><div><span>${uiIcons.box}</span><small>Disponível</small><b>${chosen ? Number(chosen.reserve || 0) : quantityAvailable(item)}</b></div><div><span>${uiIcons.layers}</span><small>Estoque mínimo</small><b>${Number(chosen?.minimum_stock ?? item.minimum_stock ?? 0)}</b></div><div><span>${uiIcons.pin}</span><small>Local padrão</small><b>${safe(chosen?.location || item.default_location || '—')}</b></div><div><span>${uiIcons.pulse}</span><small>Status</small><b>${chosen?.inactive || item.inactive ? 'Inativo' : 'Ativo'}</b></div></div>`;
     return `<aside class="sp-detail sp-rebuild-modal ${wide ? 'sp-modal-wide' : 'sp-modal-general'}" tabindex="0" role="dialog" aria-modal="true" aria-label="Detalhes de ${safe(item.name)}"><header class="sp-product-hero">${img(chosen?.image_path || item.image_path, 'sp-main-image')}<div class="sp-hero-intro"><span class="sp-hero-kicker"><span aria-hidden="true">${uiIcons.layers}</span> Suprimentos</span><h2>${itemLabel}</h2>${situationBadge}<p>${safe(item.description || 'Sem descrição cadastrada.')}</p>${heroStats}</div><div class="sp-hero-watermark" aria-hidden="true">${uiIcons.drop}</div><div class="sp-modal-controls">${detailMenu}<button type="button" class="sp-icon-btn" data-sp-action="close" aria-label="Fechar painel">×</button></div></header>${overviewButton}<nav class="sp-detail-tabs" aria-label="Abas do suprimento">${tabs.map(([id,label]) => `<button data-sp-tab="${id}" class="${state.activeTab === id ? 'active' : ''}"><span aria-hidden="true">${({general:uiIcons.info,variants:uiIcons.layers,units:uiIcons.box,movements:uiIcons.movement,compatibility:uiIcons.link,logs:uiIcons.file})[id]}</span>${label}</button>`).join('')}</nav><div class="sp-detail-body">${state.detail ? body : state.detailError ? `<p class="sp-error" role="alert">${safe(state.detailError)}</p>` : '<p class="sp-muted aldeckot-inline-loading" role="status">Carregando detalhes…</p>'}</div></aside>`;
   };
   const renderHeader = () => `<header class="sp-header">
@@ -964,7 +969,8 @@
     if (tab) { state.activeTab = tab.dataset.spTab; state.variantFormOpen = false; render(); return; }
     const inventoryVariant = event.target.closest('[data-sp-variant]');
     if (inventoryVariant && !event.target.closest('[data-sp-action], .sp-variant-menu')) {
-      state.selectedVariantId = inventoryVariant.dataset.spVariant; state.unitStatus = ''; state.activeTab = 'variants'; render(); return;
+      state.selectedVariantId = inventoryVariant.dataset.spVariant; state.unitStatus = ''; state.activeTab = 'variants'; render();
+      app.querySelector('.sp-rebuild-modal')?.scrollTo({ top: 0, behavior: 'smooth' }); return;
     }
     const page = event.target.closest('[data-sp-page]');
     if (page && !page.disabled) { state.page = Number(page.dataset.spPage); render(); app.querySelector('.sp-main').scrollTop = 0; return; }
@@ -1029,11 +1035,12 @@
     } catch (error) { notify(error.message || 'Não foi possível abrir esta ação.', true); }
   });
   app.addEventListener('keydown', event => {
-    if (!['Enter', ' '].includes(event.key) || !event.target.matches('.sp-variant-card[data-sp-variant]')) return;
+    if (!['Enter', ' '].includes(event.key) || !event.target.matches('.sp-variation-tile[data-sp-variant]')) return;
     event.preventDefault();
     state.selectedVariantId = event.target.dataset.spVariant;
     state.activeTab = 'variants';
     render();
+    app.querySelector('.sp-rebuild-modal')?.scrollTo({ top: 0, behavior: 'smooth' });
   });
   app.addEventListener('input', event => {
     if (event.target.matches('[data-sp-variant-search]')) {

@@ -1115,7 +1115,7 @@
     const home = tableControls.homeButton('Início do Inventário', true);
     if (!table.branches?.length) return `<div class="module-table-nav">${home}</div>`;
     const current = selectedBranch(table);
-    return `<nav class="inventory-branch-nav module-table-nav" aria-label="Navegação da categoria">${home}<div class="inventory-branch-tabs"><button type="button" class="inventory-branch-tab ${current ? '' : 'active'}" data-inv-branch-home aria-current="${current ? 'false' : 'page'}">${escape(table.name)}</button>${table.branches.map(branch => `<button type="button" class="inventory-branch-tab ${current?.id === branch.id ? 'active' : ''}" data-inv-branch="${escape(branch.id)}" aria-current="${current?.id === branch.id ? 'page' : 'false'}">${escape(branch.name)}</button>`).join('')}</div>${current && canManage() ? `<div class="inventory-branch-admin"><button type="button" data-inv-branch-edit="${escape(current.id)}">Renomear</button><button type="button" data-inv-branch-delete="${escape(current.id)}">Excluir</button></div>` : ''}</nav>`;
+    return `<nav class="inventory-branch-nav module-table-nav" aria-label="Navegação da categoria">${home}<div class="inventory-branch-tabs"><button type="button" class="inventory-branch-tab ${current ? '' : 'active'}" data-inv-branch-home aria-current="${current ? 'false' : 'page'}">${escape(table.name)}</button>${table.branches.map(branch => `<button type="button" class="inventory-branch-tab ${current?.id === branch.id ? 'active' : ''}" data-inv-branch="${escape(branch.id)}" aria-current="${current?.id === branch.id ? 'page' : 'false'}">${escape(branch.name)}</button>`).join('')}</div>${current && canManage() ? `<details class="inventory-branch-admin aldeckot-more-menu"><summary aria-label="Ações da ramificação ${escape(current.name)}">•••</summary><div class="aldeckot-more-menu-list" role="menu"><button type="button" role="menuitem" data-inv-branch-edit="${escape(current.id)}">Renomear</button><button type="button" role="menuitem" class="danger" data-inv-branch-delete="${escape(current.id)}">Excluir</button></div></details>` : ''}</nav>`;
   }
 
   function setupInventoryAddMenu(table) {
@@ -1259,7 +1259,7 @@
     const inbound = cycle?.entry || (item.movement === 'Recebimento' ? item : null);
     const direction = item.movement === 'Recebimento' ? 'entry' : 'send';
     const sent = outbound?.sendDate ? dateValue(outbound.sendDate) : '—';
-    const sender = escape(outbound?.senderCompany || 'Origem não informada');
+    const sender = escape(outbound?.senderCompany || inbound?.senderCompany || item.senderCompany || 'Origem não informada');
     const destination = escape(inbound?.destinationCompany || outbound?.destinationCompany || 'Destino não informado');
     const arrivalDate = inbound?.receivedDate || outbound?.deliveredAt ||
       (['Entregue', 'Recebido'].includes(outbound?.status) ? outbound?.receivedDate : null);
@@ -1427,10 +1427,12 @@
     if (fluxMode) { fluxItemForm(entry); return; }
     if (!activeTable()) { tableForm(); return; }
     const value = entry || {};
+    const initialSector = value.sector || (!entry && branchModel.isSectorBranch(selectedBranch(activeTable()))
+      ? selectedBranch(activeTable())?.name : '');
     const status = statuses.includes(value.status) ? value.status : 'Ativo';
     const situation = situations.includes(value.situation) ? value.situation : 'Normal';
     const priority = priorities.includes(value.priority) ? value.priority : 'Estável';
-    const node = modal(`<div class="inv-dialog-head"><h2>${entry ? 'Editar Equipamento' : 'Adicionar Equipamento'}</h2><button class="inv-close" data-inv-close aria-label="Fechar">×</button></div><form data-inv-item-form><div class="inv-fields equipment-fields"><label><span>Equipamento *</span><input name="equipment" required value="${escape(value.equipment)}"></label><label><span>Modelo</span><input name="model" value="${escape(value.model)}"></label><label><span>Marca</span><input name="brand" value="${escape(value.brand)}"></label><label><span>Nº Série</span><input name="serial" value="${escape(value.serial)}"></label><label><span>TAG</span><input name="tag" value="${escape(value.tag)}"></label><label><span>Setor</span><input name="sector" value="${escape(value.sector)}"></label><label><span>Local</span><input name="location" value="${escape(value.location)}"></label><label class="inv-choice-field" data-inv-choice-field data-kind="status" data-tone="${choiceTone('status', status)}"><span>Status</span><div class="inv-choice-select"><i></i><select name="status" data-inv-status-choice>${statuses.map(option => `<option ${status === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-choice-field" data-inv-choice-field data-kind="priority" data-tone="${choiceTone('priority', priority)}"><span>Prioridade</span><div class="inv-choice-select"><i></i><select name="priority" data-inv-priority-choice>${priorities.map(option => `<option ${priority === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-choice-field" data-inv-choice-field data-kind="situation" data-tone="${choiceTone('situation', situation)}"><span>Situação</span><div class="inv-choice-select"><i></i><select name="situation" data-inv-situation-choice>${situations.map(option => `<option ${situation === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-full"><span>Observações</span><textarea name="notes">${escape(value.notes)}</textarea></label></div><div class="inv-footer equipment-footer">${entry ? `<button type="button" class="inv-ghost inv-danger" data-inv-delete-item="${entry.id}">Excluir</button>` : ''}<button class="inv-primary">Salvar</button><button type="button" class="inv-ghost" data-inv-close>Cancelar</button></div></form>`, 'equipment-dialog');
+    const node = modal(`<div class="inv-dialog-head"><h2>${entry ? 'Editar Equipamento' : 'Adicionar Equipamento'}</h2><button class="inv-close" data-inv-close aria-label="Fechar">×</button></div><form data-inv-item-form><div class="inv-fields equipment-fields"><label><span>Equipamento *</span><input name="equipment" required value="${escape(value.equipment)}"></label><label><span>Modelo</span><input name="model" value="${escape(value.model)}"></label><label><span>Marca</span><input name="brand" value="${escape(value.brand)}"></label><label><span>Nº Série</span><input name="serial" value="${escape(value.serial)}"></label><label><span>TAG</span><input name="tag" value="${escape(value.tag)}"></label><label><span>Setor</span><input name="sector" value="${escape(initialSector)}"></label><label><span>Local</span><input name="location" value="${escape(value.location)}"></label><label class="inv-choice-field" data-inv-choice-field data-kind="status" data-tone="${choiceTone('status', status)}"><span>Status</span><div class="inv-choice-select"><i></i><select name="status" data-inv-status-choice>${statuses.map(option => `<option ${status === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-choice-field" data-inv-choice-field data-kind="priority" data-tone="${choiceTone('priority', priority)}"><span>Prioridade</span><div class="inv-choice-select"><i></i><select name="priority" data-inv-priority-choice>${priorities.map(option => `<option ${priority === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-choice-field" data-inv-choice-field data-kind="situation" data-tone="${choiceTone('situation', situation)}"><span>Situação</span><div class="inv-choice-select"><i></i><select name="situation" data-inv-situation-choice>${situations.map(option => `<option ${situation === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label><label class="inv-full"><span>Observações</span><textarea name="notes">${escape(value.notes)}</textarea></label></div><div class="inv-footer equipment-footer">${entry ? `<button type="button" class="inv-ghost inv-danger" data-inv-delete-item="${entry.id}">Excluir</button>` : ''}<button class="inv-primary">Salvar</button><button type="button" class="inv-ghost" data-inv-close>Cancelar</button></div></form>`, 'equipment-dialog');
     const cleaning = cleanings.includes(value.cleaning) ? value.cleaning : 'Não realizada';
     const notesField = node.querySelector('textarea[name="notes"]')?.closest('label');
     if (entry) {
@@ -1477,33 +1479,58 @@
       field.innerHTML = '<span>Tipo de Limpeza</span><div class="inv-choice-select"><i></i><select name="cleaning" data-inv-cleaning-choice>' + cleanings.map(option => '<option' + (cleaning === option ? ' selected' : '') + '>' + escape(option) + '</option>').join('') + '</select></div>';
       if (entry && window.AldeckotEquipmentCleaning) {
         field.classList.add('equipment-cleaning-edit');
+        const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
         field.innerHTML = '<span>Limpeza atual</span>' + cleaningPill(cleaning) +
           '<input type="hidden" name="cleaning" value="' + escape(cleaning) + '">' +
+          '<span>Classificação da limpeza</span><div class="inv-choice-select"><select data-inv-cleaning-type>' +
+          cleanings.map(option => '<option' + (cleaning === option ? ' selected' : '') + '>' + escape(option) + '</option>').join('') +
+          '</select></div><span>Data em que foi realizada</span><input type="date" data-inv-cleaning-date max="' + today + '" value="' + today + '">' +
+          '<small data-inv-cleaning-last>Consultando última limpeza…</small>' +
           '<button type="button" class="inv-ghost" data-register-inventory-cleaning>Registrar limpeza</button>';
-        field.querySelector('button').onclick = () => window.AldeckotEquipmentCleaning.open({
-          module: 'inventory',
-          item: activeTable()?.items.find(item => item.id === entry.id) || entry,
-          onSaved: async () => {
-            if (!await reloadInventory()) throw new Error('Inventário indisponível.');
-            const current = activeTable()?.items.find(item => item.id === entry.id);
-            const label = field.querySelector('.cleaning-pill');
-            if (current?.cleaning && label) {
-              label.dataset.cleaning = current.cleaning;
-              label.textContent = current.cleaning;
-              field.querySelector('[name="cleaning"]').value = current.cleaning;
-            }
-            renderInventory();
-            window.AldeckotMessage.show('Limpeza registrada.');
+        const typeSelect = field.querySelector('[data-inv-cleaning-type]');
+        const dateInput = field.querySelector('[data-inv-cleaning-date]');
+        dateInput.addEventListener('change', () => { dateInput.dataset.changed = 'true'; });
+        const syncDate = () => { dateInput.disabled = typeSelect.value === 'Não realizada'; dateInput.required = !dateInput.disabled; };
+        typeSelect.addEventListener('change', syncDate);
+        syncDate();
+        Promise.resolve(window.AldeckotSupabase.cleaning?.summary?.(entry.id)).then(summary => {
+          if (field.isConnected) field.querySelector('[data-inv-cleaning-last]').textContent =
+            summary?.lastPerformedAt ? 'Última limpeza: ' + dateTimeValue(summary.lastPerformedAt) : 'Nenhuma limpeza concluída registrada.';
+        }).catch(() => { if (field.isConnected) field.querySelector('[data-inv-cleaning-last]').textContent = 'Histórico de limpeza indisponível.'; });
+        const initialValues = Object.fromEntries(new FormData(node.querySelector('[data-inv-item-form]')));
+        field.querySelector('button').onclick = async () => {
+          const form = field.closest('form');
+          const pending = Object.fromEntries(new FormData(form));
+          const otherChanges = ['equipment','model','brand','serial','tag','sector','location',
+            'status','priority','situation','notes'].some(name =>
+            String(pending[name] ?? '').trim() !== String(initialValues[name] ?? '').trim());
+          if (otherChanges) {
+            window.AldeckotMessage.show('Salve as outras alterações do equipamento antes de registrar a limpeza.');
+            return;
           }
-        });
+          const selectedType = typeSelect.value;
+          const performedOn = dateInput.disabled ? null : dateInput.value;
+          if (!performedOn && selectedType !== 'Não realizada') { dateInput.reportValidity(); return; }
+          const button = field.querySelector('button');
+          button.disabled = true;
+          try {
+            await window.AldeckotSupabase.cleaning.recordOnDate({ item: entry, type: selectedType,
+              performedOn, id: crypto.randomUUID() });
+            if (!await reloadInventory()) throw new Error('Inventário indisponível.');
+            closeModal();
+            renderInventory();
+            window.AldeckotMessage.show('Limpeza registrada com a data informada.');
+          } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+          finally { if (button.isConnected) button.disabled = false; }
+        };
       }
       notesField.before(field);
     }
-    if (activeTable()?.branches?.length) {
+    if (activeTable()?.branches?.some(branch => !branchModel.isSectorBranch(branch))) {
       const branchField = document.createElement('label');
       const selectedId = value.branchId || (!entry ? state.branchId : '') || '';
       branchField.className = 'inv-choice-field';
-      branchField.innerHTML = `<span>Setor da tabela</span><div class="inv-choice-select"><select name="branchId"><option value="" ${selectedId ? '' : 'selected'}>Sem setor selecionado</option>${activeTable().branches.map(branch => `<option value="${branch.id}" ${branch.id === selectedId ? 'selected' : ''}>${escape(branch.name)}</option>`).join('')}</select></div>`;
+      branchField.innerHTML = `<span>Classificação da tabela</span><div class="inv-choice-select"><select name="branchId"><option value="" ${selectedId ? '' : 'selected'}>Sem classificação</option>${activeTable().branches.filter(branch => !branchModel.isSectorBranch(branch)).map(branch => `<option value="${branch.id}" ${branch.id === selectedId ? 'selected' : ''}>${escape(branch.name)}</option>`).join('')}</select></div>`;
       notesField?.before(branchField);
     }
     node.dataset.itemId = entry?.id || '';
@@ -1947,7 +1974,9 @@
       selection.hidden=false;
       clear.hidden=false;
       list.hidden=true;
-      status.textContent=row.duplicateTag?'TAG repetida: confira série e setor antes de selecionar.':'Dados oficiais vinculados; identificação bloqueada neste módulo consumidor.';
+      wrapper.querySelector('label').hidden=true;
+      query.hidden=true;
+      status.hidden=true;
     };
     const existing=item.inventoryItemId||item.managementRecordId||item.supplyUnitId;
     if (existing) {
@@ -1956,9 +1985,11 @@
         if(control){control.disabled=true;hidden(name,item[name]||'');}
       }
       for (const name of linkFields) hidden(name,item[name]||'');
-      selection.textContent=`Origem oficial vinculada (${item.inventoryItemId?'Inventário':item.managementRecordId?'Gestão TI':'Suprimentos'}): ${item.equipment} · TAG ${item.tag||'não informada'} · Série ${item.serial||'não informada'} · Setor ${item.sector||'não informado'}. Corrija esses dados na fonte oficial.`;
+      selection.textContent=`Vínculo oficial: ${item.inventoryItemId?'Inventário':item.managementRecordId?'Gestão TI':'Suprimentos'} · ${item.equipment} · ${item.tag||item.serial||'sem identificador'}.`;
       selection.hidden=false;
-      status.textContent='Identificação e Setor oficiais bloqueados neste módulo consumidor.';
+      wrapper.querySelector('label').hidden=true;
+      query.hidden=true;
+      status.hidden=true;
       clear.remove();
       query.disabled=true;
       return;
@@ -1999,6 +2030,7 @@
     });
     clear.addEventListener('click',()=>{
       selected=null;releaseIdentity();selection.hidden=true;clear.hidden=true;
+      wrapper.querySelector('label').hidden=false;query.hidden=false;status.hidden=false;
       status.textContent='Vínculo removido. Os campos voltaram a ser editáveis; preencha apenas dados confirmados.';
     });
   }
@@ -2022,6 +2054,7 @@
       imageKey: imageKeyValue, actions: canManage() ? itemActionMenu(item) : '', canManage: canManage() });
     dialog.classList.add('eqd-dialog');
     node.classList.add('eqd-modal');
+    node.dataset.module = moduleConfig.key;
     node.dataset.itemId = item.id;
     node.querySelector('[data-eqd-legacy]').append(original);
     const originalActions = original.querySelector('.inv-actions');
@@ -2349,6 +2382,17 @@
     applyStatusModalGlow(node, item.status);
     void applySharedImages();
     unifyDetailModal(node, item);
+    const identification = node.querySelector('[data-eqd-screen="detail"] .eqd-card .eqd-fields');
+    if (identification) {
+      identification.insertAdjacentHTML('beforeend', '<div class="eqd-field"><span>Última limpeza realizada</span><b data-inv-last-cleaning>Consultando…</b></div>');
+      Promise.resolve(window.AldeckotSupabase.cleaning?.summary?.(item.id)).then(summary => {
+        const target = node.querySelector('[data-inv-last-cleaning]');
+        if (target) target.textContent = summary?.lastPerformedAt ? dateTimeValue(summary.lastPerformedAt) : 'Sem registro';
+      }).catch(() => {
+        const target = node.querySelector('[data-inv-last-cleaning]');
+        if (target) target.textContent = 'Indisponível';
+      });
+    }
   }
 
   function shareDialog(item) {
@@ -3364,6 +3408,12 @@
 
   async function saveItem(form) {
     if (fluxMode && form.dataset.fluxBusy === 'true') return;
+    if (!controlMode && !fluxMode && form.querySelector('[data-inv-cleaning-type]')?.value !== undefined
+      && (form.querySelector('[data-inv-cleaning-type]').value !== form.querySelector('[name="cleaning"]')?.value
+        || form.querySelector('[data-inv-cleaning-date]')?.dataset.changed === 'true')) {
+      window.AldeckotMessage.show('Use “Registrar limpeza” para gravar a classificação e a data no histórico.');
+      return;
+    }
     const table = activeTable(); const values = Object.fromEntries(new FormData(form)); const modalNode = form.closest('.inv-modal'); const id = modalNode.dataset.itemId; const old = id ? table.items.find(entry => entry.id === id) : null; let item = { ...values, id: id || `item-${Date.now()}`, date: old?.date || new Date().toISOString().slice(0, 10) };
     const verificationStart = !controlMode && !fluxMode && item.situation === 'Verificando'
       && old?.situation !== 'Verificando';

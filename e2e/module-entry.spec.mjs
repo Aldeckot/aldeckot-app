@@ -120,7 +120,7 @@ test('Flux abre a ficha unificada e navega pelo histórico sem perder o equipame
   await page.goto('/flux.html?table=flux-oct');
   await page.getByRole('button', { name: 'Abrir histórico de Impressora' }).click();
   const modal = page.locator('.eqd-modal');
-  await expect(modal.getByText('Detalhes do Equipamento')).toBeVisible();
+  await expect(modal.getByText('Detalhes da Movimentação')).toBeVisible();
   await expect(modal.locator('.eqd-hero-copy h2')).toHaveText('Impressora');
   await modal.getByRole('button', { name: 'Histórico', exact: true }).click();
   await expect(modal.getByRole('heading', { name: 'Histórico do equipamento' })).toBeVisible();

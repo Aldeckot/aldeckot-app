@@ -5,10 +5,12 @@
   const nativeSelectStyle = document.createElement('style');
   nativeSelectStyle.id = 'aldeckot-native-select-theme';
   nativeSelectStyle.textContent = `
-    html[data-theme="dark"] select { color-scheme: dark; }
-    html[data-theme="dark"] select option,
-    html[data-theme="dark"] select optgroup { background-color: #0a2037; color: #eef8ff; }
-    html[data-theme="dark"] select option:checked { background-color: #174e77; color: #fff; }
+    html:not([data-theme="light"]) { color-scheme: dark; }
+    html:not([data-theme="light"]) select { color-scheme: dark; }
+    html:not([data-theme="light"]) select option,
+    html:not([data-theme="light"]) select optgroup { background-color: #0a2037; color: #eef8ff; }
+    html:not([data-theme="light"]) select option:checked { background-color: #174e77; color: #fff; }
+    html[data-theme="light"] { color-scheme: light; }
     html[data-theme="light"] select { color-scheme: light; }
     html[data-theme="light"] select option,
     html[data-theme="light"] select optgroup { background-color: #fff; color: #10243a; }

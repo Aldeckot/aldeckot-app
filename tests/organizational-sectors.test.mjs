@@ -34,7 +34,7 @@ test('inventory and management forms use shared sector options', () => {
   assert.match(inventory, /select\.dataset\.invSectorChoice/);
   assert.match(inventory, /item\.inventoryItemId\|\|item\.managementRecordId\|\|item\.supplyUnitId/);
   assert.match(inventory, /field\.disabled = true/);
-  assert.match(inventory, /Corrija esses dados na fonte oficial/);
+  assert.match(inventory, /Vínculo oficial:/);
   assert.match(inventory, /Setor \$\{row\.sector \|\| 'não informado'\} · Local \$\{row\.location \|\| 'não informado'\}/);
   assert.match(management, /AldeckotSectors\?\.optionsFor\(current\.sector\)/);
 });

@@ -20,7 +20,7 @@ test('tabela móvel de Suprimentos separa miniatura e nome', () => {
   assert.match(css, /\.sp-table td:nth-child\(2\)\s*\{ padding-left: 8px; \}/);
 });
 
-test('indicadores dos módulos repetem o acabamento leve e as cores da Home', () => {
+test('indicadores dos módulos usam fundo escuro, contorno e cores do Inventário', () => {
   const css = read('indicator-labels.css');
   const version = JSON.parse(read('package.json')).version;
   assert.match(css, /border: 1px solid currentColor !important;/);
@@ -29,7 +29,8 @@ test('indicadores dos módulos repetem o acabamento leve e as cores da Home', ()
   assert.match(css, /font-size: 9px !important;/);
   assert.match(css, /\.inventory-status\.reserva[^}]+color: #ffc34a !important;/);
   assert.match(css, /\.inventory-situation\.normal[^}]+color: #35d8c8 !important;/);
-  assert.match(css, /background: transparent !important;/);
+  assert.match(css, /background: #051726 !important;/);
+  assert.match(css, /\.theme-light :where\([^}]+background: #f5fbff !important;/s);
   assert.match(css, /box-shadow: none !important;/);
   assert.doesNotMatch(css, /background: color-mix\(in srgb,currentColor/);
   for (const page of ['inventory.html', 'control.html', 'flux.html', 'management.html', 'supplies.html', 'nfe.html']) {
