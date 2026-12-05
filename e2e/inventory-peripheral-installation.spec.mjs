@@ -106,7 +106,7 @@ test('Inventário exige motivo e usa a abertura auditada ao marcar Verificando',
     id: '00000000-0000-4000-8000-000000000020',
     tableId: '00000000-0000-4000-8000-000000000010'
   }));
-  await page.locator('[data-inv-action="toggle-item-actions"]').click();
+  await page.locator('.inv-modal [data-inv-action="toggle-item-actions"]').first().click();
   await page.locator('[data-inv-edit-item]').click();
   const form = page.locator('[data-inv-item-form]');
   const reason = form.locator('[name="verificationReason"]');

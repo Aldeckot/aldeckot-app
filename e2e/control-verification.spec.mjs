@@ -106,7 +106,7 @@ test.beforeEach(async({page})=>{
 async function edit(page) {
   await page.goto('/control.html?table=10000000-0000-4000-8000-000000000010&item=10000000-0000-4000-8000-000000000101');
   await expect(page.locator('.inv-modal')).toBeVisible();
-  await page.locator('[data-inv-action="toggle-item-actions"]').click();
+  await page.locator('.inv-modal [data-inv-action="toggle-item-actions"]').first().click();
   await page.locator('[data-inv-edit-item]').click();
   const form=page.locator('[data-inv-item-form]');
   await expect(form).toBeVisible();
@@ -126,6 +126,15 @@ test('sem a migration 095 o detalhe legado continua utilizável',async({page})=>
   await expect(page.locator('.inv-modal')).toBeVisible();
   await expect(page.locator('.control-case-history')).toHaveCount(0);
   await expect(page.locator('.inv-log-head')).toContainText('Histórico');
+});
+test('Controle TI mostra a tabela mensal e retorna à visão geral',async({page})=>{
+  await page.goto('/control.html?table=10000000-0000-4000-8000-000000000010');
+  await expect(page.getByRole('combobox',{name:'Mês e ano'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Monitor Dell'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Distribuição por Status'})).toBeVisible();
+  await page.getByRole('button',{name:'Início do Controle TI'}).click();
+  await expect(page.locator('.inventory-global-workspace')).toBeVisible();
+  await expect(page.locator('.module-home-navigation')).toBeVisible();
 });
 test('chamado de origem Gestão TI abre sete abas e salva revisão sem exigir Inventário',async({page})=>{
   await page.addInitScript(()=>{window.__caseDetailEnabled=true;window.__managementOnly=true;});
@@ -148,7 +157,9 @@ test('chamado de origem Gestão TI abre sete abas e salva revisão sem exigir In
 test('sem a migration 098 o chamado retorna ao detalhe legado sem loop',async({page})=>{
   await page.addInitScript(()=>{window.__caseDetailEnabled=true;window.__caseDetailMissing=true;});
   await page.goto('/control.html?table=10000000-0000-4000-8000-000000000010&item=10000000-0000-4000-8000-000000000101&case=10000000-0000-4000-8000-000000000101');
-  await expect(page.locator('.control-case-history .control-case-focused')).toBeVisible();
+  await page.getByRole('button',{name:'Histórico',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Histórico do equipamento'})).toBeVisible();
+  await expect(page.locator('.control-case-history .control-case-focused')).toHaveCount(1);
   await expect(page.locator('.control-case-detail')).toHaveCount(0);
   await expect(page.locator('.inv-modal')).toHaveCount(1);
 });

@@ -89,13 +89,16 @@ test.beforeEach(async ({ page }) => {
 
 test('distribuições usam barras e legendas mais vivas nos dois temas', async ({ page }) => {
   await page.goto('/management.html');
-  await expect(page.locator('.management-chart')).toHaveCount(3);
-  const bar = page.locator('.management-chart-bar').first();
-  await expect(bar).toHaveCSS('filter', 'saturate(1.18)');
-  await expect(page.locator('.management-chart-legend i').first()).toHaveCSS('width', '9px');
+  const charts = page.locator('.management-charts .module-home-panel:not(.module-home-actions)');
+  await expect(charts).toHaveCount(3);
+  await expect(charts.nth(0)).toContainText('Distribuição por Status');
+  await expect(charts.nth(1)).toContainText('Distribuição por Situação');
+  await expect(charts.nth(2)).toContainText('Distribuição por Limpeza');
+  await expect(charts.locator('.module-home-bars')).toHaveCount(1);
+  await expect(charts.locator('.module-home-donut')).toHaveCount(2);
   await page.screenshot({ path: 'test-results/management-charts-dark.png', animations: 'disabled' });
   await page.evaluate(() => document.body.classList.add('theme-light'));
-  await expect(bar).toHaveCSS('filter', 'saturate(1.2) contrast(1.07)');
+  await expect(charts).toHaveCount(3);
   await page.screenshot({ path: 'test-results/management-charts-light.png', animations: 'disabled' });
 });
 

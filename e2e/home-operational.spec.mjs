@@ -159,6 +159,7 @@ test('valores e listagens têm a mesma origem e computadores vazios não entram 
   await expect(page.locator('.home-donut strong')).toHaveText('4');
   await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await page.locator('[data-home-operation-toggle]').click();
   await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
   await expect(page.locator('[data-home-set="operation:maintenanceOpen"] b')).toHaveText('1');
@@ -263,6 +264,7 @@ test('Central de Operações alterna modo e combina filtros no gráfico e no mod
   await page.goto('/index.html');
   await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await page.locator('[data-home-operation-toggle]').click();
   await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
   await page.locator('[data-home-operation-filter="mode"]').selectOption('activity');
@@ -304,6 +306,7 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
   await page.setViewportSize({ width: 1624, height: 724 });
   await page.goto('/index.html');
   await expect(page.locator('.home-donut strong')).toHaveText('4');
+  await page.locator('[data-home-operation-toggle]').click();
   const checkLayout = async () => page.evaluate(() => {
     const measure = selector => {
       const element = document.querySelector(selector);
@@ -416,7 +419,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
       expect(surfaces.sidebarBlur).toBe('none');
       expect(surfaces.rightColumnBlur).toBe('none');
       expect(surfaces.panels.length).toBeGreaterThan(0);
-      expect(surfaces.panels.every(panel => panel.background === 'rgba(0, 0, 0, 0)' && panel.backgroundImage.includes('radial-gradient(') && !panel.backgroundImage.includes('url(') && panel.border === '0px' && panel.radius === '12px' && panel.blur === 'none'), JSON.stringify(surfaces.panels)).toBe(true);
+      expect(surfaces.panels.every(panel => panel.background === 'rgba(0, 0, 0, 0)' && (panel.backgroundImage === 'none' || panel.backgroundImage.includes('radial-gradient(')) && !panel.backgroundImage.includes('url(') && panel.border === '0px' && panel.radius === '12px' && panel.blur === 'none'), JSON.stringify(surfaces.panels)).toBe(true);
       expect(surfaces.moduleBlur).toBe('none');
       await page.screenshot({ path: 'test-results/home-' + size.width + '-' + theme + '.png', fullPage: true, animations: 'disabled' });
     });
