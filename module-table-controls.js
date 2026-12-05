@@ -25,6 +25,11 @@
     const key = monthKey(table);
     return key ? Math.floor(key / 12) : null;
   };
+  const periodIso = table => {
+    const key = table ? monthKey(table) : 0;
+    if (!key) return null;
+    return `${Math.floor(key / 12)}-${String(key % 12 + 1).padStart(2, '0')}`;
+  };
   const periodYears = tables => [...new Set(tables.map(periodYear).filter(year => year !== null))]
     .sort((a, b) => b - a);
   const periodsForYear = (tables, year) => periods(tables).filter(table => periodYear(table) === Number(year));
@@ -95,7 +100,7 @@
     </section>`;
   }
 
-  const api = { homeButton, periods, periodYear, periodYears, periodsForYear, periodLabel, periodOptions, filters };
+  const api = { homeButton, periods, periodYear, periodIso, periodYears, periodsForYear, periodLabel, periodOptions, filters };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotModuleTableControls = api;
 })();

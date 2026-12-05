@@ -15,8 +15,11 @@ test('o símbolo oficial está nos cabeçalhos e nos formatos de exportação', 
   for (const file of ['index.html', 'login.html', 'settings.html', 'header-official-logo.js', 'supplies.js']) {
     assert.match(read(file).toString('utf8'), /assets\/aldeckot-symbol\.png\?v=2\.0\.\d+/);
   }
-  for (const file of ['inventory.js', 'management.js', 'supplies.js']) {
+  for (const file of ['management.js', 'supplies.js']) {
     assert.match(read(file).toString('utf8'), /class="print-brand" src="\$\{printBrand\}"/);
+  }
+  for (const file of ['inventory-pdf.js', 'flux-report.js']) {
+    assert.match(read(file).toString('utf8'), /<img src="\$\{escape\(brandUrl\)\}" alt="">/);
   }
   for (const file of ['central-equipment.js', 'nfe.js', 'settings.js']) {
     assert.match(read(file).toString('utf8'), /AldeckotBrand\.pdfDataUrl\(\)/);

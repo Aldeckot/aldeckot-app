@@ -1,4 +1,4 @@
-/* Imagens por identidade de origem; nunca associa registros apenas por nome ou TAG. */
+/* Imagens por origem ou identidade inequívoca de marca e modelo; nunca por nome ou TAG. */
 ((root, factory) => {
   const api = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -8,6 +8,9 @@
   const signedUrls = new Map();
   let catalogPromise = null;
   let catalogLoadedAt = 0;
+  const invalidateCatalog = () => { catalogPromise = null; catalogLoadedAt = 0; };
+  // Returning from Suprimentos refreshes the catalog on the next image lookup.
+  root?.addEventListener?.('focus', invalidateCatalog);
 
   const sourceOf = (item, module) => {
     if (!item) return null;
@@ -105,9 +108,14 @@
   }
   async function urlForItem(item, module) {
     const source = sourceOf(item, module);
-    if (!source) return '';
-    const path = await pathForSource(await client(), source);
+    if (!item || !['control', 'flux'].includes(module)) return '';
+    const db = await client();
+    let path = source ? await pathForSource(db, source) : null;
+    if (!path && item.brand && item.model) {
+      const catalog = await inventoryCatalog(db);
+      path = root.AldeckotInventoryImages?.pathForIdentity(catalog, item.brand, item.model) || null;
+    }
     return urlForPath(path);
   }
-  return { sourceOf, pathForSource, urlForPath, urlForItem };
+  return { sourceOf, pathForSource, urlForPath, urlForItem, invalidateCatalog };
 });

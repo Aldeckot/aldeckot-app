@@ -62,6 +62,52 @@ test('Controle TI e Flux resolvem a mesma foto do PC pela cadeia de IDs', async 
   assert.equal(await window.AldeckotEquipmentImages.urlForItem({ inventoryItemId: 'monitor' }, 'control'), 'signed:monitor.webp');
 });
 
+test('Flux e Controle TI usam apenas marca e modelo inequívocos sem vínculo', async () => {
+  const catalog = require(resolve(root, 'inventory-images.js'));
+  const supplies = [
+    { id: 'a', category: 'Máquinas de cartão', brand: 'Gertec', model: 'PPC 930', image_path: 'ppc.webp' },
+    { id: 'b', category: '', brand: 'APC', model: 'BX 600', image_path: 'apc.webp' }
+  ];
+  const db = {
+    from(table) {
+      return { select() { return this; }, not() { return this; }, order() { return this; },
+        async range(from, to) { return { data: (table === 'supplies' ? supplies : []).slice(from, to + 1), error: null }; } };
+    },
+    storage: { from() { return { async createSignedUrl(path) {
+      return { data: { signedUrl: `signed:${path}` }, error: null };
+    } }; } }
+  };
+  const window = { AldeckotSupabase: { async init() { return { client: db }; } },
+    AldeckotInventoryImages: catalog };
+  runInNewContext(source('equipment-images.js'), { window });
+  const service = window.AldeckotEquipmentImages;
+  assert.equal(await service.urlForItem({ brand: ' GERTEC ', model: 'PPC930' }, 'flux'), 'signed:ppc.webp');
+  assert.equal(await service.urlForItem({ brand: 'Gertec', model: 'PPC-930' }, 'control'), 'signed:ppc.webp');
+  assert.equal(await service.urlForItem({ brand: 'Gertec', model: 'unknown' }, 'control'), '');
+  assert.equal(await service.urlForItem({ brand: '', model: 'PPC 930' }, 'control'), '');
+  assert.equal(await service.urlForItem({ brand: 'APC', model: 'BX600' }, 'flux'), 'signed:apc.webp');
+  supplies[0].image_path = 'ppc-new.webp';
+  service.invalidateCatalog();
+  assert.equal(await service.urlForItem({ brand: 'Gertec', model: 'PPC 930' }, 'flux'), 'signed:ppc-new.webp');
+  supplies.push({ id: 'c', category: 'Máquinas de cartão', brand: 'Gertec', model: 'PPC930', image_path: 'other.webp' });
+  service.invalidateCatalog();
+  assert.equal(await service.urlForItem({ brand: 'Gertec', model: 'PPC930' }, 'flux'), '');
+});
+
+test('modais de equipamentos seguem os limites reais do modal de Suprimentos', () => {
+  const supplies = source('supplies-rebuild.css');
+  const equipment = source('equipment-detail-view.css');
+  const management = source('management-detail-dashboard.css');
+  for (const rule of ['width:min(1230px,calc(100vw - 36px))', 'height:min(940px,92vh)', 'max-height:92vh']) {
+    const compact = text => text.replaceAll(/\s/g, '');
+    assert.ok(compact(supplies).includes(compact(rule)));
+    assert.ok(compact(equipment).includes(compact(rule)));
+    assert.ok(compact(management).includes(compact(rule)));
+  }
+  assert.match(equipment, /overflow-y:auto/);
+  assert.match(management, /overflow-x: hidden/);
+});
+
 test('foto do PC permanece no payload do computador e não no terminal fixo', () => {
   const api = source('supabase-client.js');
   const transfer = source('supabase/049_fix_management_terminal_transfer_identity.sql');

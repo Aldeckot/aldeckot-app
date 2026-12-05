@@ -5,11 +5,12 @@ body.management-open .management-modal-dialog.management-asset-detail {
   --asset-border: #168ee189;
   --asset-muted: #a5c8e8;
   --asset-text: #edf7ff;
-  width: min(1450px, calc(100vw - 32px)) !important;
-  max-height: min(95dvh, 980px);
-  padding: 20px !important;
+  width: min(1230px, calc(100vw - 36px)) !important;
+  height: min(940px, 92vh);
+  max-height: 92vh;
+  padding: 35px 38px 32px !important;
   border: 1px solid #168ee1ba;
-  border-radius: 22px;
+  border-radius: 29px;
   background: linear-gradient(135deg, #05172ce9, #071c36e3) !important;
   color: var(--asset-text);
   box-shadow: 0 22px 80px #010714b5, inset 0 1px #ffffff17;
@@ -230,7 +231,7 @@ body.theme-light.management-open .management-asset-detail .management-asset-peri
   .management-asset-secondary .management-asset-section:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
-  body.management-open .management-modal-dialog.management-asset-detail { width: calc(100vw - 16px) !important; max-height: calc(100dvh - 16px); padding: 12px !important; border-radius: 15px; }
+  body.management-open .management-modal-dialog.management-asset-detail { width: calc(100vw - 12px) !important; height: 98vh; max-height: 98vh; padding: 16px !important; border-radius: 15px; }
   .management-asset-head { flex-direction: column; align-items: stretch; }
   .management-asset-hero-icon { flex-basis: 58px; width: 58px; height: 58px; }
   .management-asset-hero-icon svg { width: 31px; height: 31px; }

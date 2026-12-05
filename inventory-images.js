@@ -11,7 +11,9 @@
     .replace(/[^\p{L}\p{N}\s/-]/gu, ' '));
   const modelKey = (category, brand, model) =>
     [categoryKey(category), normalize(brand), normalize(model)].join('|');
-  const identityKey = (brand, model) => [normalize(brand), normalize(model)].join('|');
+  // Product identifiers often differ only in separators (PPC 930 / PPC930).
+  const identityPart = value => normalize(value).replace(/[^\p{L}\p{N}]/gu, '');
+  const identityKey = (brand, model) => [identityPart(brand), identityPart(model)].join('|');
 
   function build(supplies = [], variants = []) {
     const parents = new Map(supplies.map(row => [row.id, row]));
@@ -28,7 +30,6 @@
     for (const row of supplies) {
       if (!row.image_path) continue;
       const category = categoryKey(row.inventory_group_key || row.category || row.name);
-      if (!category) continue;
       registerModel(category, row.brand, row.model, row.image_path);
       if (row.inventory_group_key && !categories.has(category)) categories.set(category, row.image_path);
     }
@@ -40,12 +41,16 @@
       const [keyBrand, keyModel] = String(row.inventory_variant_key || '').split('\u001f');
       const brand = row.inventory_brand || keyBrand;
       const model = row.inventory_model || keyModel;
-      if (category) registerModel(category, brand, model, row.image_path);
+      registerModel(category, brand, model, row.image_path);
     }
     return { models, categories, identities };
   }
 
   const pathFor = (catalog, category, brand, model) => pathForKey(catalog, modelKey(category, brand, model));
+  const pathForIdentity = (catalog, brand, model) => {
+    if (!identityPart(brand) || !identityPart(model)) return null;
+    return catalog?.identities?.get(identityKey(brand, model)) || null;
+  };
   const pathForKey = (catalog, key) => {
     const [category, brand, model] = String(key || '').split('|');
     return catalog?.models?.get(key)
@@ -53,5 +58,5 @@
       || catalog?.categories?.get(category) || null;
   };
 
-  return { normalize, categoryKey, modelKey, build, pathFor, pathForKey };
+  return { normalize, categoryKey, modelKey, build, pathFor, pathForKey, pathForIdentity };
 });

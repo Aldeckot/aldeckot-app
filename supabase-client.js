@@ -1462,6 +1462,31 @@
       };
     },
 
+    async reportMovements(period, movement) {
+      await init();
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(period || '')) ||
+          !['Envio', 'Recebimento'].includes(movement)) fail('Selecione um mês e um tipo de movimentação válidos.');
+      const [year, month] = period.split('-').map(Number);
+      const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+      const dateColumn = movement === 'Envio' ? 'send_date' : 'received_date';
+      const fields = 'id,movement,equipment,brand,model,serial,sector,send_date,received_date,received_at,reason,return_of,return_reason,notes';
+      const rows = new Map();
+      for (let from = 0; ; from += 500) {
+        const page = check(await client.from('flux_items').select(fields)
+          .eq('movement', movement).gte(dateColumn, `${period}-01`).lt(dateColumn, nextMonth)
+          .order(dateColumn, { ascending: true }).order('id', { ascending: true }).range(from, from + 499));
+        for (const row of page || []) rows.set(row.id, {
+          id: row.id, movement: row.movement, equipment: row.equipment,
+          brand: row.brand, model: row.model, serial: row.serial, sector: row.sector,
+          sendDate: row.send_date, receivedDate: row.received_date, receivedAt: row.received_at,
+          reason: row.reason, returnOf: row.return_of, returnReason: row.return_reason,
+          notes: splitItemPriority(row.notes).notes
+        });
+        if (!page || page.length < 500) break;
+      }
+      return [...rows.values()];
+    },
+
     async createTable(values) {
       await init();
       const table = check(await client.from('module_tables').insert({

@@ -3111,7 +3111,7 @@
     top.className = 'inv-source-layout';
     const photo = document.createElement('section');
     photo.className = 'inv-source-photo';
-    photo.innerHTML = `<div class="inv-source-photo-frame"><span class="inv-source-photo-placeholder" aria-hidden="true">◇</span><img alt="Imagem de ${escape(item.equipment)}" hidden></div><small class="inv-source-photo-caption">Buscando imagem vinculada à origem…</small>`;
+    photo.innerHTML = `<div class="inv-source-photo-frame"><span class="inv-source-photo-placeholder" aria-hidden="true">◇</span><img alt="Imagem de ${escape(item.equipment)}" hidden></div><small class="inv-source-photo-caption">Buscando imagem do equipamento…</small>`;
     const summary = section('Identificação', fields.slice(0, 6));
     top.append(photo, summary);
     const lower = controlMode
@@ -3119,15 +3119,15 @@
       : [section('Movimentação', fields.slice(6, 14)), section('Estado atual', fields.slice(14, 17)), section('Informações complementares', fields.slice(17))];
     grid.replaceWith(top, ...lower);
     const caption = photo.querySelector('.inv-source-photo-caption');
-    if (!service?.sourceOf(item, moduleConfig.key)) {
-      caption.textContent = 'Nenhuma imagem vinculada a este equipamento.';
+    if (!service) {
+      caption.textContent = 'Imagem indisponível no momento.';
       return;
     }
     service.urlForItem(item, moduleConfig.key).then(url => {
       if (!photo.isConnected || node.dataset.itemId !== item.id) return;
       const image = photo.querySelector('img');
       const placeholder = photo.querySelector('.inv-source-photo-placeholder');
-      if (!url) { caption.textContent = 'Nenhuma imagem cadastrada na origem deste equipamento.'; return; }
+      if (!url) { caption.textContent = 'Nenhuma imagem encontrada para este equipamento.'; return; }
       image.onload = () => { image.hidden = false; placeholder.hidden = true; caption.hidden = true; };
       image.onerror = () => { image.hidden = true; placeholder.hidden = false; caption.textContent = 'Não foi possível exibir a imagem agora.'; };
       image.src = url;
@@ -3694,18 +3694,59 @@
     all.focus();
   }
 
-  function exportPdf(popupWindow = null) {
-    const table = activeTable();
-    if (!table) { window.AldeckotMessage.show('Selecione uma tabela para exportá-la em PDF.'); return; }
-    const printBrand = new URL('assets/aldeckot-symbol.png?v=2.0.73', location.href).href;
-    if (fluxMode) {
-      const rows = table.items.map(item => `<tr><td>${escape(item.movement)}</td><td>${escape(item.equipment)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.tag)}</td><td>${escape(item.serial)}</td><td>${escape(item.senderCompany)}</td><td>${escape(item.destinationCompany)}</td><td>${escape(item.senderResponsible)}</td><td>${escape(item.receiverResponsible)}</td><td>${dateValue(item.sendDate)}</td><td>${dateValue(item.receivedDate)}</td><td>${escape(item.shippingType)}</td><td>${escape(item.situation)}</td><td>${escape(item.status)}</td><td>${escape(item.notes || '—')}</td></tr>`).join('') || '<tr><td colspan="16" class="empty">Nenhuma movimentação cadastrada nesta tabela.</td></tr>';
-      const popup = popupWindow || window.open('', '_blank', 'width=1280,height=860');
+  async function showFluxPdfSelection() {
+    const current = activeTable();
+    const period = tableControls.periodIso(current);
+    if (!period) { window.AldeckotMessage.show('Selecione uma tabela mensal do Flux para exportar o PDF.'); return; }
+    const report = window.AldeckotFluxReport;
+    const node = modal(`<div class="inv-dialog-head"><h2 id="flux-pdf-title">Exportar PDF</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <p class="inventory-pdf-table">Período selecionado <strong>${escape(tableControls.periodLabel(current))}</strong></p>
+      <fieldset class="inventory-pdf-choices"><legend>Tipo de movimentação</legend>
+        <div class="inventory-pdf-type-list"><label class="inventory-pdf-choice"><input type="radio" name="flux-pdf-movement" value="Envio"><span>Movimentações de envio</span><b data-flux-pdf-count="Envio">…</b></label>
+        <label class="inventory-pdf-choice"><input type="radio" name="flux-pdf-movement" value="Recebimento"><span>Movimentações de recebimento</span><b data-flux-pdf-count="Recebimento">…</b></label></div>
+      </fieldset><p class="inventory-pdf-count" role="status" aria-live="polite">Consultando movimentações do período…</p>
+      <div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="button" class="inv-primary" data-flux-pdf-export disabled>Exportar PDF</button></div>`, 'inventory-pdf-dialog');
+    const dialog = node.querySelector('.inv-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'flux-pdf-title');
+    const status = node.querySelector('.inventory-pdf-count');
+    const submit = node.querySelector('[data-flux-pdf-export]');
+    const choices = [...node.querySelectorAll('[name="flux-pdf-movement"]')];
+    const rows = {};
+    const refresh = () => {
+      const selected = choices.find(choice => choice.checked)?.value;
+      const count = rows[selected]?.length || 0;
+      submit.disabled = !count;
+      status.textContent = selected
+        ? count ? `${count} ${count === 1 ? 'movimentação encontrada' : 'movimentações encontradas'}` : 'Nenhuma movimentação desse tipo no período selecionado.'
+        : rows.Envio && rows.Recebimento ? 'Escolha o tipo de movimentação para gerar o relatório.' : 'Consultando movimentações do período…';
+    };
+    choices.forEach(choice => choice.addEventListener('change', refresh));
+    submit.addEventListener('click', () => {
+      const movement = choices.find(choice => choice.checked)?.value;
+      if (!movement || !rows[movement]?.length) return;
+      const popup = window.open('', '_blank', 'width=1000,height=860');
       if (!popup) { window.AldeckotMessage.show('Permita a abertura da janela de impressão para gerar o PDF.'); return; }
+      const brand = new URL('assets/aldeckot-symbol.png?v=2.0.73', location.href).href;
       popup.document.open();
-      popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>ALDECKOT — ${escape(table.name)}</title><style>@page{size:A3 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17202d;font-size:6px;margin:0}header{border-bottom:2px solid #2596e7;margin-bottom:10px;padding-bottom:7px}h1{font-size:17px;margin:0 0 3px;color:#10203a}p{margin:0;color:#516070}table{width:100%;border-collapse:collapse;table-layout:fixed}th{background:#13223c;color:#fff;font-size:6px;letter-spacing:.1px;padding:5px 2px;text-align:left}td{border-bottom:1px solid #d5dce4;vertical-align:top;overflow-wrap:anywhere;padding:4px 2px}tbody tr:nth-child(even){background:#f4f7fa}.empty{text-align:center;padding:28px;color:#617084}footer{position:fixed;bottom:0;font-size:7px;color:#647386}.print-brand{display:block;width:54px;height:36px;object-fit:contain;margin-bottom:3px}</style></head><body><header><img class="print-brand" src="${printBrand}" alt=""><h1>ALDECKOT · FLUX</h1><p>Tabela: <strong>${escape(table.name)}</strong> · ${table.items.length} movimentação(ões) · Exportado em ${formattedNow()}</p></header><table><thead><tr><th>Movimentação</th><th>Equipamento</th><th>Modelo</th><th>Marca</th><th>TAG</th><th>Nº Série</th><th>Remetente</th><th>Destino</th><th>Responsável Envio</th><th>Responsável Recebimento</th><th>Envio</th><th>Recebimento</th><th>Tipo</th><th>Motivo</th><th>Status</th><th>Observações</th></tr></thead><tbody>${rows}</tbody></table><footer>ALDECKOT — Controle de envio e recebimento</footer><script>window.onload=()=>{window.focus();window.print();};<\/script></body></html>`);
+      popup.document.write(report.documentHtml(movement, period, rows[movement], formattedNow(), brand, window.AldeckotSystemVersion?.label || ''));
       popup.document.close();
-      return;
+      Promise.all([...popup.document.images].map(image => image.decode?.().catch(() => image.remove()) || Promise.resolve()))
+        .then(() => { if (!popup.closed) { popup.focus(); popup.print(); } });
+      closeModal();
+    });
+    choices[0]?.focus();
+    try {
+      const [sends, receipts] = await Promise.all(['Envio', 'Recebimento'].map(type => moduleApi().reportMovements(period, type)));
+      if (!node.isConnected || activeTable()?.id !== current.id) return;
+      rows.Envio = report.movements(sends, 'Envio', period);
+      rows.Recebimento = report.movements(receipts, 'Recebimento', period);
+      node.querySelector('[data-flux-pdf-count="Envio"]').textContent = rows.Envio.length;
+      node.querySelector('[data-flux-pdf-count="Recebimento"]').textContent = rows.Recebimento.length;
+      refresh();
+    } catch (error) {
+      if (node.isConnected) status.textContent = backendMessage(error);
     }
   }
 
@@ -4291,7 +4332,10 @@
         else if (!fluxMode) {
           try { await showInventoryPdfSelection(); }
           catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
-        } else exportPdf();
+        } else {
+          try { await showFluxPdfSelection(); }
+          catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+        }
       }
       if (type === 'backup') {
         backupModal();
