@@ -69,7 +69,7 @@
   const heading = (title, icon, action, text = 'Ver todos') => '<header class="home-panel-head"><h2>' + icons[icon] + title + '</h2>'
     + (action ? '<button class="home-small-button" type="button" data-home-set="' + action + '">' + text + '</button>' : '') + '</header>';
   root.innerHTML = '<div class="home-center"><div class="home-hero" aria-hidden="true"></div>'
-    + '<div class="home-center-metrics"><section class="home-global home-panel" aria-label="Resumo Global">' + heading('Resumo Global', 'summary', 'equipment', 'Ver detalhes')
+    + '<div class="home-center-metrics"><section class="home-global home-panel" aria-label="Resumo Global">' + heading('Resumo Global', 'summary', '')
     + '<div data-home-summary><p class="home-state aldeckot-inline-loading" role="status">Carregando equipamentos…</p></div></section>'
     + '<section class="home-operations home-panel is-collapsed" aria-label="Central de Operações"><header class="home-panel-head"><h2>' + icons.operations + 'Central de Operações</h2>'
     + '<div class="home-operations-actions"><button class="home-small-button home-operations-toggle" data-home-operation-toggle type="button" aria-label="Mostrar filtros da Central de Operações" aria-expanded="false" title="Mostrar filtros da Central de Operações"><span aria-hidden="true">⌄</span></button><button class="home-small-button" data-home-operation-clear type="button"><span aria-hidden="true">◇</span> Limpar</button>'
@@ -114,6 +114,7 @@
   let loading = false;
   let refreshAgain = false;
   let refreshTimer;
+  let operationsControlsTimer;
   let dialog;
   let focusBeforeDialog;
   const recordMap = new Map();
@@ -431,10 +432,19 @@
   });
   root.addEventListener('keydown', event => {
     const slice = event.target.closest('circle[data-home-set]');
-    if (slice && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openSet(slice.dataset.homeSet); }
+    if (slice && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); showOperationsControls(); openSet(slice.dataset.homeSet); }
   });
+  function showOperationsControls() {
+    const panel = root.querySelector('.home-operations');
+    if (!panel) return;
+    panel.classList.add('show-controls');
+    window.clearTimeout(operationsControlsTimer);
+    operationsControlsTimer = window.setTimeout(() => panel.classList.remove('show-controls'), 5000);
+  }
   root.addEventListener('click', event => {
+    if (event.target.closest('.home-operations-chart')) showOperationsControls();
     if (event.target.closest('[data-home-operation-toggle]')) {
+      showOperationsControls();
       const panel = root.querySelector('.home-operations');
       const button = panel?.querySelector('[data-home-operation-toggle]');
       const expanded = panel?.classList.toggle('is-collapsed') === false;
@@ -445,8 +455,9 @@
       }
       return;
     }
-    if (event.target.closest('[data-home-refresh]')) refresh();
+    if (event.target.closest('[data-home-refresh]')) { showOperationsControls(); refresh(); }
     if (event.target.closest('[data-home-operation-clear]')) {
+      showOperationsControls();
       operationsFilters = { ...defaultOperationsFilters };
       sessionStorage.setItem('aldeckot-home-operations-filters-v2', JSON.stringify(operationsFilters));
       renderOperations();
@@ -458,7 +469,7 @@
   });
   const search = document.querySelector('[data-central-search-input]');
   if (search) {
-    search.placeholder = 'TAG, série ou equipamento';
+    search.placeholder = 'Buscar TAG ou série';
     search.dataset.homeSearch = 'true';
     const key = document.createElement('kbd'); key.textContent = 'Ctrl + K';
     search.parentElement.append(key);

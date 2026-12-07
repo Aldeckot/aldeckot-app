@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+const revealOperationsControls = page => page.locator('.home-operations-chart').click({ position: { x: 2, y: 2 } });
+
 function fakeHomeClient() {
   const user = { id: '00000000-0000-4000-8000-000000000001' };
   window.AldeckotSupabase = {
@@ -159,6 +161,7 @@ test('valores e listagens têm a mesma origem e computadores vazios não entram 
   await expect(page.locator('.home-donut strong')).toHaveText('4');
   await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await revealOperationsControls(page);
   await page.locator('[data-home-operation-toggle]').click();
   await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
@@ -212,6 +215,7 @@ test('atualizar reconsulta dados, preserva wallpaper e falha parcial não exibe 
     window.__homeSource.health.control = { unavailable: true, error: 'Falha controlada' };
     delete window.__homeSource.control;
   });
+  await revealOperationsControls(page);
   await page.locator('[data-home-refresh]').click();
   await expect(page.locator('.home-operation-note').first()).toContainText('Cobertura parcial');
   expect(await page.evaluate(() => window.__hero === document.querySelector('.home-hero'))).toBe(true);
@@ -226,6 +230,7 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
     for (let i = 2; i <= 5; i++) window.__homeSource.effects.push({ id: 'effect-' + i, eventId: 'event-' + i, module: 'inventory', status: 'applied', processedAt: '2026-10-22T10:0' + i + ':00-03:00' });
     for (let i = 1; i <= 7; i++) window.__homeSource.stock.push({ itemId: 'critical-' + i, variantId: 'v' + i, itemName: 'Componente crítico ' + i, name: 'Lote ' + i, stock: 0, minimum: 2 });
   });
+  await revealOperationsControls(page);
   await page.locator('[data-home-refresh]').click();
   await expect(page.locator('[data-home-recent-list] .home-data-row')).toHaveCount(3);
   await expect(page.locator('.home-activities')).toHaveCount(0);
@@ -236,6 +241,21 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
   await expect(page.locator('.home-quality-note')).toHaveCount(0);
   await page.locator('.home-alert-panel [data-home-set="alerts"]').click();
   await expect(page.getByRole('dialog', { name: 'Alertas críticos' })).toContainText('TAG em identidades distintas');
+});
+
+test('resumo abre pelo gráfico, controles da Central aparecem por cinco segundos e busca é compacta', async ({ page }) => {
+  await page.setViewportSize({ width: 1311, height: 773 });
+  await page.goto('/index.html');
+  await expect(page.locator('.home-global .home-panel-head [data-home-set]')).toHaveCount(0);
+  const header = page.locator('.home-operations .home-panel-head');
+  await expect(header).toBeHidden();
+  await revealOperationsControls(page);
+  await expect(header).toBeVisible();
+  await expect.poll(() => page.locator('.sidebar-search').evaluate(node => node.getBoundingClientRect().width)).toBeLessThanOrEqual(174);
+  await expect(page.locator('[data-central-search-input]')).toHaveAttribute('placeholder', 'Buscar TAG ou série');
+  await expect(header).toBeHidden({ timeout: 6000 });
+  await page.locator('.home-donut').click();
+  await expect(page.getByRole('dialog', { name: 'Resumo Global' })).toBeVisible();
 });
 
 test('quadros centrais ocupam o lugar das atividades sem descartar os dados', async ({ page }) => {
@@ -264,6 +284,7 @@ test('Central de Operações alterna modo e combina filtros no gráfico e no mod
   await page.goto('/index.html');
   await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await revealOperationsControls(page);
   await page.locator('[data-home-operation-toggle]').click();
   await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
   await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
@@ -306,6 +327,7 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
   await page.setViewportSize({ width: 1624, height: 724 });
   await page.goto('/index.html');
   await expect(page.locator('.home-donut strong')).toHaveText('4');
+  await revealOperationsControls(page);
   await page.locator('[data-home-operation-toggle]').click();
   const checkLayout = async () => page.evaluate(() => {
     const measure = selector => {

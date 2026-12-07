@@ -99,6 +99,14 @@ test('prazo verificável e defeito usam prioridades auditáveis e ordenação de
   assert.equal(RULES.maintenanceHighDays, 30);
 });
 
+test('alertas de mesma prioridade são reavaliados pelo tempo em aberto a cada dia', () => {
+  const source = empty();
+  source.control = [{ id: 'ticket', equipment: 'Servidor', status: 'Em manutenção', entryDate: '2026-10-02' }];
+  source.stock = [{ itemId: 'toner', variantId: 'preto', itemName: 'Toner', name: 'Preto', stock: 0, minimum: 2 }];
+  assert.equal(build(source, now).sets.alerts[0].key, 'supply:toner:preto');
+  assert.equal(build(source, new Date(now.getTime() + 86400000)).sets.alerts[0].key, 'case:control:ticket');
+});
+
 test('limites de 14/15/29/30 dias e atualização técnica de 6/7/14/15 dias', () => {
   const day = days => new Date(now.getTime() - days * 86400000).toISOString();
   for (const [days, expected] of [[14,null],[15,2],[29,2],[30,3]]) {

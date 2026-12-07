@@ -545,6 +545,13 @@ body.home-operational.theme-light .home-calendar .agenda-date.is-selected { back
 
 /* Controles da central: superfícies nítidas, resposta ao foco e ações com ícones. */
 body.home-operational .home-operations-actions { gap: 6px; }
+body.home-operational .home-operations .home-panel-head {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .2s ease, visibility .2s ease;
+}
+body.home-operational .home-operations.show-controls .home-panel-head {
+  opacity: 1; visibility: visible; pointer-events: auto;
+}
 body.home-operational .home-operations-actions .home-small-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-height: 27px; padding: 3px 8px; border: 1px solid #2f8dc6; border-radius: 5px;
@@ -567,22 +574,27 @@ body.home-operational .home-operations-filters :is(select,input):focus-visible {
 body.home-operational.theme-light .home-operations-actions .home-small-button,
 body.home-operational.theme-light .home-operations-filters :is(select,input) { background: linear-gradient(145deg,#f9fdff,#cfeaff); color: #123e60; border-color: #589cc4; }
 
-/* A busca ocupa a largura da barra e expõe o atalho sem apertar o texto. */
-body.home-operational .central-search { width: 100%; margin: 3px 0 4px; }
+/* Busca compacta na lateral, com foco e contraste legíveis nos dois temas. */
+body.home-operational .central-search { width: min(100%,174px); margin: 3px 0 7px; }
 body.home-operational .central-search-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 3px 5px; color: #77d5ff; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
 body.home-operational .central-search-ready { width: 5px; height: 5px; border-radius: 50%; background: #27e8ce; box-shadow: 0 0 8px #27e8ce; }
-body.home-operational .side .sidebar-search { height: 43px; }
+body.home-operational .side .sidebar-search { width: 100%; max-width: 174px; height: 35px; }
 body.home-operational .side .sidebar-search .input {
-  height: 43px; padding: 8px 59px 8px 38px !important; border-radius: 8px;
-  background: linear-gradient(135deg,#072a49ed,#04162eed) !important;
-  box-shadow: inset 0 1px #86dfff2b, inset 0 0 14px #006aae2e, 0 0 0 1px #00395a80 !important;
-  font-size: 11px;
+  height: 35px; padding: 7px 48px 7px 30px !important; border: 1px solid #348dbb !important; border-radius: 9px;
+  background: linear-gradient(135deg,#0a3555ee,#061a35ef) !important;
+  box-shadow: inset 0 1px #a2eaff35, 0 3px 10px #00152b70 !important;
+  font-size: 10px;
 }
 body.home-operational .side .sidebar-search:focus-within .input { border-color: #5edbff !important; box-shadow: 0 0 0 2px #168fe680, 0 0 15px #00baff50 !important; }
-body.home-operational .side .sidebar-search .search-icon { width: 38px; height: 43px; }
-body.home-operational .sidebar-search kbd { top: 12px; right: 7px; padding: 2px 4px; border-radius: 4px; background: #0a3d61; color: #dcf6ff; }
+body.home-operational .side .sidebar-search .search-icon { width: 30px; height: 35px; }
+body.home-operational .side .sidebar-search .search-icon::before { width: 15px; height: 15px; }
+body.home-operational .sidebar-search kbd { top: 9px; right: 6px; padding: 1px 3px; border-radius: 4px; background: #0a3d61; color: #dcf6ff; }
 body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(135deg,#fff,#dff2ff) !important; }
 body.home-operational.theme-light .sidebar-search kbd { background: #eaf8ff; color: #174d72; }
+@media(max-width:980px) {
+  body.home-operational .central-search,
+  body.home-operational .side .sidebar-search { width: 100%; max-width: none; }
+}
 
 /* Não reservar área para agendamentos quando não houver itens futuros. */
 body.home-operational .agenda-upcoming-panel[hidden],

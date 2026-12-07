@@ -307,7 +307,19 @@
       detail: warning.message + ' · Referência: ' + warning.id, errorMessage: warning.message,
       status: 'Pendente de conferência', priority: 0, technical: true, targetUrl: '',
       reasons:[{ code:'data-quality', text:warning.message }] });
+    const alertPressure = alert => {
+      const elapsed = (alert.reasons || []).reduce((days, reason) => Math.max(days, Number(reason.elapsedDays) || 0), 0);
+      const started = epoch(alert.occurredAt);
+      const age = started == null ? 0 : Math.max(0, (Number(now) - started) / 86400000);
+      return Math.min(120, Math.max(elapsed, age)) / 7
+        + (alert.maintenanceSeverity === 'Crítica' ? 4 : 0)
+        + (alert.ticketPriority === 'Crítica' ? 3 : 0)
+        + (alert.module === 'supplies' && Number(alert.stock) === 0 ? 3 : 0)
+        + (alert.status === 'failed' ? 4 : 0)
+        + Math.min(3, Math.max(0, (alert.reasons || []).length - 1));
+    };
     const alerts = [...pending.values()].sort((a, b) => b.priority - a.priority
+      || alertPressure(b) - alertPressure(a)
       || (epoch(a.occurredAt) ?? Infinity) - (epoch(b.occurredAt) ?? Infinity) || a.key.localeCompare(b.key));
     put('alerts', alerts, ['inventory', 'management', 'control', 'controlLogs', 'caseAging', 'events', 'stock', 'effects']);
     const activities = rows('effects').filter(row => ['applied', 'failed'].includes(row.status) && epoch(row.processedAt) != null)
