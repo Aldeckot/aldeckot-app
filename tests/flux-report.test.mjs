@@ -45,18 +45,28 @@ test('recebimentos usam data e motivo próprios, mesmo após envio em outro mês
 });
 
 test('PDF A4 mantém oito colunas, observações extensas e cabeçalho repetido', () => {
-  const rows = report.movements([{ id: '1', movement: 'Envio', equipment: 'Impressora', brand: 'APC', model: 'X1', serial: '123', sector: 'TI', sendDate: '2026-12-01', reason: 'Transferência', notes: 'Observação extensa <sem cortes> ' + 'detalhes '.repeat(80) }], 'Envio', '2026-12');
+  const rows = report.movements([{ id: '1', movement: 'Envio', equipment: 'Impressora', brand: 'APC', model: 'X1', serial: '123', sector: 'TI', shippingType: 'Motoboy', sendDate: '2026-12-01', reason: 'Transferência', notes: 'Observação extensa <sem cortes> ' + 'detalhes '.repeat(80) }], 'Envio', '2026-12');
   const html = report.documentHtml('Envio', '2026-12', rows, '05/12/2026 10:00', 'https://example.test/logo.png', 'V2.2.17');
   assert.match(html, /@page\{size:A4 portrait/);
   assert.match(html, /thead\{display:table-header-group\}/);
   assert.deepEqual([...html.matchAll(/<th>(.*?)<\/th>/g)].map(match => match[1]), [
-    'Equipamento', 'Marca', 'Modelo', 'Número de série', 'Setor', 'Data do envio', 'Motivo do envio', 'Observação'
+    'Equipamento', 'Marca', 'Modelo', 'Número de série', 'Tipo de envio', 'Data do envio', 'Motivo do envio', 'Observação'
   ]);
   assert.match(html, /Observação extensa &lt;sem cortes&gt;/);
+  assert.match(html, /<td>Motoboy<\/td>/);
   assert.match(html, /detalhes detalhes detalhes/);
   assert.doesNotMatch(html, /<th>(TAG|Status|Situação)<\/th>/);
+  assert.doesNotMatch(html, /<th>Setor<\/th>/);
   assert.match(html, /ALDECKOT_Flux_Envios_2026-12/);
   assert.equal((html.match(/<tbody><tr>/g) || []).length, 1);
+});
+
+test('registros anteriores sem tipo de transporte exibem traço neutro', () => {
+  const rows = report.movements([{ id: 'old', movement: 'Recebimento', equipment: 'Nobreak', receivedDate: '2026-12-04' }], 'Recebimento', '2026-12');
+  const html = report.documentHtml('Recebimento', '2026-12', rows, '04/12/2026', '');
+  assert.match(html, /<th>Tipo de envio<\/th>/);
+  assert.match(html, /<td>—<\/td>/);
+  assert.doesNotMatch(html, /<th>Setor<\/th>/);
 });
 
 test('consulta os registros por data do evento com paginação sem usar status', () => {

@@ -454,3 +454,17 @@ body.inventory-open[data-module="flux"]:has(.flux-board-layout) .inventory-heade
 .flux-data .inventory-movement-icon.recebimento svg{transform:rotate(180deg)}
 .theme-light .flux-data .inventory-movement-icon.envio{color:#c72b38;filter:drop-shadow(0 0 3px #c72b3840)}
 .theme-light .flux-data .inventory-movement-icon.recebimento{color:#168c43;filter:drop-shadow(0 0 3px #168c4340)}
+.flux-confirm-section{display:grid;gap:10px;border-color:rgba(38,188,244,.55);background:linear-gradient(125deg,rgba(6,32,57,.95),rgba(8,49,82,.8))}
+.flux-confirm-section p{margin:0;color:#c6e2f6;line-height:1.45}
+.flux-confirm-section .inv-primary{justify-self:start}
+.flux-operation-dialog{max-width:520px}
+.inventory-situation.defeito{background:#a42d4f70;color:#ffd5df;border-color:#ef688e}
+.inventory-situation.verificando{background:#315abf70;color:#c9e5ff;border-color:#6caef2}
+.inventory-chart-bar.situation-defeito,.inventory-legend .situation-defeito i{background:#ef688e}
+.inventory-chart-bar.situation-verificando,.inventory-legend .situation-verificando i{background:#6caef2}
+.theme-light .inventory-situation.defeito{background:#ffe1e9;color:#8c2542;border-color:#e98ba4}
+.theme-light .inventory-situation.verificando{background:#dcecff;color:#245da2;border-color:#8db8e8}
+.flux-operation-fields{align-items:end}
+.flux-operation-fields .inv-detail{min-height:70px}
+.flux-operation-hint{margin:0;color:#acd2e9;font-size:.9rem;line-height:1.4}
+.flux-operation-fields label[hidden]{display:none}

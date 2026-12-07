@@ -6,7 +6,7 @@ const sdk = `(() => {
   const rows = [
     { id: 'send-1', movement: 'Envio', equipment: 'Monitor', brand: 'A', model: 'M1', serial: '111', sector: 'TI', send_date: '2026-11-20', reason: 'Manutenção', notes: 'Enviado para conserto', status: 'Recebido' },
     { id: 'return-1', movement: 'Recebimento', equipment: 'Monitor', brand: 'A', model: 'M1', serial: '111', sector: 'TI', send_date: '2026-11-20', received_date: '2026-12-02', reason: 'Manutenção', return_of: 'send-1', return_reason: 'Conserto finalizado', notes: 'Teste aprovado', status: 'Recebido' },
-    { id: 'send-2', movement: 'Envio', equipment: 'Monitor', brand: 'A', model: 'M1', serial: '111', sector: 'TI', send_date: '2026-12-05', reason: 'Troca', notes: 'Segundo ciclo', status: 'Pendente' },
+    { id: 'send-2', movement: 'Envio', equipment: 'Monitor', brand: 'A', model: 'M1', serial: '111', sector: 'TI', shipping_type: 'Caminhão', send_date: '2026-12-05', reason: 'Troca', notes: 'Segundo ciclo', status: 'Pendente' },
     { id: 'receipt-2', movement: 'Recebimento', equipment: 'Teclado', brand: 'B', model: 'T2', serial: '222', sector: 'Loja', received_date: '2026-12-08', reason: 'Aquisição', notes: 'Lacrado', status: 'Recebido' }
   ];
   const tables = [
@@ -75,6 +75,8 @@ test('modal exporta o mês do evento com observação e sem depender do estado a
   expect(html).toContain('Conserto finalizado');
   expect(html).toContain('Teste aprovado');
   expect(html).toContain('Aquisição');
+  expect(html).toContain('<th>Tipo de envio</th>');
+  expect(html).not.toContain('<th>Setor</th>');
   expect(html).not.toContain('<td>Manutenção</td>');
   expect((html.match(/<tbody><tr>/g) || []).length).toBe(1);
   expect((html.match(/<tr><td>/g) || []).length).toBe(2);
@@ -85,6 +87,7 @@ test('modal exporta o mês do evento com observação e sem depender do estado a
   const sendHtml = await page.evaluate(() => window.__testPdfHtml);
   expect(sendHtml).toContain('ALDECKOT_Flux_Envios_2026-12');
   expect(sendHtml).toContain('Segundo ciclo');
+  expect(sendHtml).toContain('<td>Caminhão</td>');
   expect(sendHtml).not.toContain('Enviado para conserto');
   expect((sendHtml.match(/<tr><td>/g) || []).length).toBe(1);
 });
@@ -96,6 +99,42 @@ test('mês sem eventos informa ausência e bloqueia o PDF', async ({ page }) => 
   await dialog.getByRole('radio', { name: /Movimentações de envio/ }).check();
   await expect(dialog.getByText('Nenhuma movimentação desse tipo no período selecionado.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Exportar PDF' })).toBeDisabled();
+});
+
+test('nova movimentação começa pendente e sem recebimento fictício', async ({ page }) => {
+  await page.goto('/flux.html?table=flux-dec');
+  await page.getByRole('button', { name: 'Nova Transferência' }).click();
+  await page.getByRole('button', { name: 'Recebimento pendente' }).click();
+  const form = page.locator('.flux-dialog [data-inv-item-form]');
+  await expect(form).toBeVisible();
+  await expect(form.locator('[name="movement"]')).toHaveValue('Recebimento');
+  await expect(form.locator('select[name="status"]')).toHaveValue('Pendente');
+  await expect(form.locator('select[name="status"]')).toBeDisabled();
+  await expect(form.locator('input[name="receiverResponsible"]')).toBeDisabled();
+  await expect(form.locator('input[name="receiverResponsible"]')).toHaveValue('');
+  await expect(form.locator('input[name="receivedDate"]')).toBeDisabled();
+  await expect(form.locator('input[name="receivedDate"]')).toHaveValue('');
+  await expect(form.locator('select[name="situation"] option')).toContainText([
+    'Manutenção', 'Defeito', 'Verificando', 'Troca', 'Aquisição', 'Transferência', 'Substituição'
+  ]);
+});
+
+test('detalhes pendentes oferecem confirmação logística junto à movimentação', async ({ page }) => {
+  await page.goto('/flux.html?table=flux-dec');
+  await page.locator('[data-inv-item="send-2"]').first().click();
+  const card = page.locator('[data-eqd-screen="detail"] .flux-confirm-section');
+  await expect(card).toBeVisible();
+  await expect(card.locator('h3')).toHaveText('Confirmar movimentação');
+  await card.getByRole('button', { name: 'Confirmar movimentação' }).click();
+  const form = page.locator('[data-flux-operation-form]');
+  await expect(form).toBeVisible();
+  await expect(form.locator('[name="nextStatus"] option')).toContainText([
+    'Selecione a próxima etapa', 'Em trânsito', 'Entregue'
+  ]);
+  await expect(form.locator('[name="occurredAt"]')).toBeDisabled();
+  await form.locator('[name="nextStatus"]').selectOption('Entregue');
+  await expect(form.locator('[name="occurredAt"]')).toBeEnabled();
+  await expect(form.locator('[name="responsible"]')).toBeEnabled();
 });
 
 test('consulta todas as páginas da base e mantém cada movimentação', async ({ page }) => {

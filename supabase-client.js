@@ -994,8 +994,8 @@
       if (hasOwn(values, 'inventoryItemId')) payload.inventory_item_id = values.inventoryItemId || null;
       if (hasOwn(values, 'managementRecordId')) payload.management_record_id = values.managementRecordId || null;
       if (hasOwn(values, 'supplyUnitId')) payload.supply_unit_id = values.supplyUnitId || null;
-      if (!existingId && hasOwn(values, 'operationalStatus')) payload.operational_status = values.operationalStatus || null;
-      if (!existingId && hasOwn(values, 'operationalSituation')) payload.operational_situation = values.operationalSituation || null;
+      if (hasOwn(values, 'operationalStatus')) payload.operational_status = values.operationalStatus || null;
+      if (hasOwn(values, 'operationalSituation')) payload.operational_situation = values.operationalSituation || null;
       if (!existingId || hasOwn(values, 'serial')) payload.serial = values.serial || '';
       if (!existingId || hasOwn(values, 'tag')) payload.tag = values.tag || '';
       const result = existingId
@@ -1396,7 +1396,7 @@
       sender_company: values.senderCompany.trim(),
       destination_company: values.destinationCompany.trim(),
       sender_responsible: values.senderResponsible.trim(),
-      receiver_responsible: values.receiverResponsible.trim(),
+      receiver_responsible: String(values.receiverResponsible || '').trim() || null,
       send_date: values.sendDate,
       received_date: values.receivedDate || null,
       shipping_type: values.shippingType,
@@ -1469,7 +1469,7 @@
       const [year, month] = period.split('-').map(Number);
       const nextMonth = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
       const dateColumn = movement === 'Envio' ? 'send_date' : 'received_date';
-      const fields = 'id,movement,equipment,brand,model,serial,sector,send_date,received_date,received_at,reason,return_of,return_reason,notes';
+      const fields = 'id,movement,equipment,brand,model,serial,shipping_type,send_date,received_date,received_at,reason,return_of,return_reason,notes';
       const rows = new Map();
       for (let from = 0; ; from += 500) {
         const page = check(await client.from('flux_items').select(fields)
@@ -1477,7 +1477,7 @@
           .order(dateColumn, { ascending: true }).order('id', { ascending: true }).range(from, from + 499));
         for (const row of page || []) rows.set(row.id, {
           id: row.id, movement: row.movement, equipment: row.equipment,
-          brand: row.brand, model: row.model, serial: row.serial, sector: row.sector,
+          brand: row.brand, model: row.model, serial: row.serial, shippingType: row.shipping_type,
           sendDate: row.send_date, receivedDate: row.received_date, receivedAt: row.received_at,
           reason: row.reason, returnOf: row.return_of, returnReason: row.return_reason,
           notes: splitItemPriority(row.notes).notes
@@ -1541,6 +1541,21 @@
         p_notes: values.notes || ''
       });
       if (result.error?.code === 'PGRST202') fail('Confirmação de entrega aguarda a migração 112 no banco de testes. Nenhum dado foi alterado.');
+      return fluxItemFromRow(check(result));
+    },
+
+    async confirmOperation(item, values, requestId) {
+      await init();
+      const result = await client.rpc('flux_confirm_operation', {
+        p_flux_item_id: item.id,
+        p_expected_updated_at: item.updatedAt,
+        p_request_id: requestId,
+        p_next_status: values.nextStatus,
+        p_occurred_at: values.occurredAt || null,
+        p_responsible: values.responsible || null
+      });
+      if (result.error?.code === 'PGRST202')
+        fail('A confirmação logística aguarda a migração 137 no banco. Nenhum dado foi alterado.');
       return fluxItemFromRow(check(result));
     },
 

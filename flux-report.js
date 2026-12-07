@@ -21,7 +21,7 @@
       return true;
     }).map(row => ({
       id: row.id, equipment: row.equipment, brand: row.brand, model: row.model,
-      serial: row.serial, sector: row.sector,
+      serial: row.serial, shippingType: row.shippingType,
       date: movement === 'Envio' ? row.sendDate : row.receivedDate,
       reason: movement === 'Envio' ? row.reason : row.returnOf ? row.returnReason : row.reason,
       notes: row.notes,
@@ -35,10 +35,10 @@
     const sending = movement === 'Envio';
     const kind = sending ? 'Envios' : 'Recebimentos';
     const columns = [['Equipamento', 'equipment'], ['Marca', 'brand'], ['Modelo', 'model'],
-      ['Número de série', 'serial'], ['Setor', 'sector'],
+      ['Número de série', 'serial'], ['Tipo de envio', 'shippingType'],
       [sending ? 'Data do envio' : 'Data do recebimento', 'date'],
       [sending ? 'Motivo do envio' : 'Motivo do recebimento', 'reason'], ['Observação', 'notes']];
-    const widths = [12, 9, 11, 14, 9, 11, 15, 19];
+    const widths = [11, 8, 11, 14, 12, 10, 15, 19];
     const brand = `<div class="print-brand">${brandUrl ? `<img src="${escape(brandUrl)}" alt="">` : ''}<div><strong>Aldeckot</strong><small>SISTEMA DE GESTÃO${version ? ` ${escape(version)}` : ''}</small></div></div>`;
     const bodyRows = rows.map(row => `<tr>${columns.map(([, field]) =>
       `<td>${escape(text(field === 'date' ? datePt(row.date) : row[field]) || '—')}</td>`).join('')}</tr>`).join('');
@@ -46,7 +46,7 @@
       @page{size:A4 portrait;margin:6mm 6mm 11mm;@bottom-left{content:"ALDECKOT · FLUX";font:6pt Arial;color:#526477}@bottom-right{content:"Página " counter(page);font:6pt Arial;color:#526477}}
       *{box-sizing:border-box}
       html,body{margin:0;padding:0;color:#142238;font-family:Arial,Helvetica,sans-serif}
-      body{font-size:7.4pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+      body{font-size:7.1pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
       header{border-bottom:1.5px solid #1679bc;padding:0 0 2mm;margin:0 0 3mm}
       .print-brand{display:flex;align-items:center;gap:1.2mm;min-height:10mm;margin:0 0 1mm}
       .print-brand img{display:block;width:14mm;height:9mm;object-fit:contain;object-position:left center}
@@ -57,8 +57,8 @@
       table{width:198mm;max-width:100%;border-collapse:collapse;table-layout:fixed}
       ${widths.map((width, index) => `col:nth-child(${index + 1}){width:${width}%}`).join('')}
       thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}
-      th,td{text-align:left;vertical-align:top;padding:1.4mm .65mm;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.2}
-      th{background:#132d4b;color:#fff;font-size:6.8pt;font-weight:700}
+      th,td{text-align:left;vertical-align:top;padding:.85mm .45mm;overflow-wrap:break-word;word-break:normal;white-space:normal;line-height:1.15}
+      th{background:#132d4b;color:#fff;font-size:6.5pt;font-weight:700}
       td{border-bottom:1px solid #d6e1eb}tbody tr:nth-child(even){background:#f0f6fa}
       @media screen{body{width:210mm;min-height:297mm;padding:6mm;background:#fff}}
     </style></head><body><header>${brand}<h1>FLUX</h1><p>Relatório: <strong>Movimentações de ${sending ? 'envio' : 'recebimento'}</strong> · Período: ${escape(period.slice(5))}/${escape(period.slice(0, 4))} · ${rows.length} ${rows.length === 1 ? 'movimentação' : 'movimentações'} · Exportado em ${escape(exportedAt)}</p></header><table><colgroup>${columns.map(() => '<col>').join('')}</colgroup><thead><tr>${columns.map(([label]) => `<th>${label}</th>`).join('')}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`;

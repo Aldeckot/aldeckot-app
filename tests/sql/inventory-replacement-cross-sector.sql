@@ -38,8 +38,13 @@ begin
       and removed_identity=removed_id and installed_identity=installed_id
       and removed_sector='Frente de Loja' and installed_previous_sector='Escritório'
       and installed_sector='Frente de Loja')
-    or (select count(*) from public.inventory_item_logs where inventory_item_id in (removed_id,installed_id))<>2 then
-    raise exception 'Substituição entre setores não transferiu o ativo nem preservou identidade/auditoria.';
+    -- O estado Defeito agora também gera o evento de sincronização com Controle TI.
+    or (select count(*) from public.inventory_item_logs where inventory_item_id in (removed_id,installed_id))<>3 then
+    raise exception 'Substituição entre setores não transferiu o ativo nem preservou identidade/auditoria. Removido: %, instalado: %, troca: %, logs: %',
+      (select row_to_json(i) from (select status, location, sector from public.inventory_items where id=removed_id) i),
+      (select row_to_json(i) from (select status, location, sector from public.inventory_items where id=installed_id) i),
+      (select row_to_json(r) from (select removed_sector, installed_previous_sector, installed_sector from public.inventory_replacements where id=result_id) r),
+      (select count(*) from public.inventory_item_logs where inventory_item_id in (removed_id,installed_id));
   end if;
 
   begin

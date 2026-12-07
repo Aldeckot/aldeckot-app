@@ -70,7 +70,10 @@ try {
   Invoke-LocalPodman -PodmanArgs @('exec', '-u', 'postgres', $containerName,
     'psql', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres',
     '-f', '/tmp/sql/flux-independent-receipt-134-transaction.sql') | Out-Null
-  Write-Output 'PASS: offline migrations, fictional backfill, case transitions, components, durations, structured resolution, manual reopen, stable-ID recurrence, external service, distinct-case reporting, cross-sector inventory replacement and rollback, central sector catalog, legacy preservation, equipment photo guards, and independent Flux receipts.'
+  Invoke-LocalPodman -PodmanArgs @('exec', '-u', 'postgres', $containerName,
+    'psql', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres',
+    '-f', '/tmp/sql/flux-operational-137-transaction.sql') | Out-Null
+  Write-Output 'PASS: offline migrations, fictional backfill, case transitions, components, durations, structured resolution, manual reopen, stable-ID recurrence, external service, distinct-case reporting, cross-sector inventory replacement and rollback, central sector catalog, legacy preservation, equipment photo guards, independent Flux receipts, and two-step operational confirmation.'
 }
 finally {
   if ($started) {

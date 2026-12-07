@@ -31,7 +31,7 @@ begin
   select id into v_table_id from public.module_tables where module='flux' limit 1;
   if v_table_id is null then raise exception 'Tabela fictícia Flux ausente.'; end if;
   insert into public.flux_items(table_id,movement,equipment,model,brand,serial,tag,sender_company,destination_company,sender_responsible,receiver_responsible,send_date,received_date,shipping_type,reason,status,sector_code,location)
-  values(v_table_id,'Envio','Roteador fictício setor oficial','Modelo teste','Marca teste','SER-SETOR-109','TAG-SETOR-109','Empresa teste','Unidade teste','Pessoa remetente','Pessoa recebedora',current_date,current_date,'Transporte Interno','Transferência','Recebido','informatica','Rack 03');
+  values(v_table_id,'Envio','Roteador fictício setor oficial','Modelo teste','Marca teste','SER-SETOR-109','TAG-SETOR-109','Empresa teste','Unidade teste','Pessoa remetente',null,current_date,null,'Transporte Interno','Transferência','Pendente','informatica','Rack 03');
   if not exists(select 1 from public.flux_items where tag='TAG-SETOR-109' and sector='Informática' and sector_code='informatica' and location='Rack 03') then
     raise exception 'Flux deve aplicar o setor oficial e manter Local como dado distinto.';
   end if;

@@ -15,7 +15,7 @@
     key: 'flux', backupKey: 'fluxBackups', title: 'FLUX', name: 'Flux',
     subtitle: 'Aldeckot — Envio e Recebimento de Equipamentos', page: 'flux.html', backupName: 'Flux', backupFile: 'flux', backupModule: 'flux',
     statuses: ['Pendente', 'Recebido', 'Entregue', 'Em Trânsito'],
-    situations: ['Manutenção', 'Troca', 'Aquisição', 'Transferência', 'Substituição'],
+    situations: ['Manutenção', 'Defeito', 'Verificando', 'Troca', 'Aquisição', 'Transferência', 'Substituição'],
     movements: ['Envio', 'Recebimento'], shippingTypes: ['Motoboy', 'Caminhão', 'Transporte Interno', 'Outro'],
     statusDefault: 'Pendente', situationDefault: 'Manutenção', movementDefault: 'Envio', shippingDefault: 'Motoboy', situationLabel: 'Motivo', situationChart: 'Distribuição por Motivo',
     tablePlaceholder: 'Ex.: Transferências entre unidades', emptyText: 'Selecione uma tabela na lateral', emptyCreateText: 'Crie uma tabela para organizar os envios e recebimentos.'
@@ -1733,11 +1733,11 @@
     if (!activeTable()) { tableForm(); return; }
     const value = entry || {};
     const movement = moduleConfig.movements.includes(value.movement) ? value.movement : moduleConfig.movementDefault;
-    const shippingType = moduleConfig.shippingTypes.includes(value.shippingType) ? value.shippingType : moduleConfig.shippingDefault;
+    const shippingType = moduleConfig.shippingTypes.includes(value.shippingType) ? value.shippingType : '';
     const status = statuses.includes(value.status) ? value.status : moduleConfig.statusDefault;
     const situation = situations.includes(value.situation) ? value.situation : moduleConfig.situationDefault;
     const priority = priorities.includes(value.priority) ? value.priority : 'Estável';
-    const choice = (name, label, values, selected, kind) => `<label class="inv-choice-field" data-inv-choice-field data-kind="${kind}" data-tone="${choiceTone(kind, selected)}"><span>${label} *</span><div class="inv-choice-select"><i></i><select name="${name}" data-inv-${kind}-choice required>${values.map(option => `<option ${selected === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label>`;
+    const choice = (name, label, values, selected, kind) => `<label class="inv-choice-field" data-inv-choice-field data-kind="${kind}" data-tone="${choiceTone(kind, selected)}"><span>${label} *</span><div class="inv-choice-select"><i></i><select name="${name}" data-inv-${kind}-choice required>${kind === 'shipping' ? '<option value="" disabled selected>Selecione o transporte</option>' : ''}${values.map(option => `<option ${selected === option ? 'selected' : ''}>${option}</option>`).join('')}</select></div></label>`;
     const node = modal(`<div class="inv-dialog-head"><h2>${entry ? 'Editar Movimentação' : 'Adicionar Movimentação'}</h2><button class="inv-close" data-inv-close aria-label="Fechar">×</button></div><form data-inv-item-form><div class="inv-fields equipment-fields flux-fields">${choice('movement', 'Movimentação', moduleConfig.movements, movement, 'movement')}<label><span>Equipamento *</span><input name="equipment" required value="${escape(value.equipment)}"></label><label><span>Modelo *</span><input name="model" required value="${escape(value.model)}"></label><label><span>Marca *</span><input name="brand" required value="${escape(value.brand)}"></label><label><span>TAG *</span><input name="tag" required value="${escape(value.tag)}"></label><label><span>Nº Série *</span><input name="serial" required value="${escape(value.serial)}"></label><label><span>Setor</span><input name="sector" value="${escape(value.sector)}"></label><label><span>Local</span><input name="location" value="${escape(value.location)}"></label><label><span>Empresa Remetente *</span><input name="senderCompany" required value="${escape(value.senderCompany)}"></label><label><span>Empresa Destino *</span><input name="destinationCompany" required value="${escape(value.destinationCompany)}"></label><label><span>Responsável Envio *</span><input name="senderResponsible" required value="${escape(value.senderResponsible)}"></label><label><span>Responsável Recebimento *</span><input name="receiverResponsible" required value="${escape(value.receiverResponsible)}"></label><label><span>Data de Envio *</span><input name="sendDate" type="date" required value="${escape(value.sendDate)}"></label><label><span>Data de Recebimento *</span><input name="receivedDate" type="date" required value="${escape(value.receivedDate)}"></label>${choice('shippingType', 'Tipo de Envio', moduleConfig.shippingTypes, shippingType, 'shipping')}${choice('situation', 'Motivo', situations, situation, 'situation')}${choice('status', 'Status', statuses, status, 'status')}${choice('priority', 'Prioridade', priorities, priority, 'priority')}<label class="inv-full"><span>Observações</span><textarea name="notes">${escape(value.notes)}</textarea></label></div><div class="inv-footer equipment-footer">${entry ? `<button type="button" class="inv-ghost inv-danger" data-inv-delete-item="${entry.id}">Excluir</button>` : ''}<button class="inv-primary">Salvar</button><button type="button" class="inv-ghost" data-inv-close>Cancelar</button></div></form>`, 'equipment-dialog flux-dialog');
     node.dataset.itemId = entry?.id || '';
     if (entry?.sourceModule && entry?.sourceRecordId) {
@@ -1752,26 +1752,45 @@
       tag.closest('label').querySelector('span').textContent = 'TAG (opcional para equipamento novo)';
     }
     if (!entry) {
-      node.querySelector('.inv-dialog-head h2').textContent = 'Novo Envio';
+      node.querySelector('.inv-dialog-head h2').textContent = 'Nova movimentação';
       const form = node.querySelector('[data-inv-item-form]');
       const movementSelect = form.querySelector('[name="movement"]');
       const statusSelect = form.querySelector('[name="status"]');
       movementSelect.value = 'Envio';
-      movementSelect.disabled = true;
       statusSelect.value = 'Pendente';
       statusSelect.disabled = true;
-      for (const [name, value] of [['movement', 'Envio'], ['status', 'Pendente']]) {
+      for (const [name, value] of [['status', 'Pendente']]) {
         const hidden = document.createElement('input');
         hidden.type = 'hidden'; hidden.name = name; hidden.value = value;
         form.appendChild(hidden);
       }
       const recipient = form.querySelector('[name="receiverResponsible"]');
       recipient.required = false;
-      recipient.closest('label').querySelector('span').textContent = 'Responsável recebimento (quando conhecido)';
+      recipient.value = '';
+      recipient.disabled = true;
+      recipient.closest('label').querySelector('span').textContent = 'Responsável pelo recebimento · após criar';
       const received = form.querySelector('[name="receivedDate"]');
       received.required = false;
-      received.closest('label').querySelector('span').textContent = 'Data de recebimento (deixar vazia até ocorrer)';
-      form.querySelector('[name="sendDate"]').value ||= new Date().toLocaleDateString('en-CA');
+      received.value = '';
+      received.disabled = true;
+      received.closest('label').querySelector('span').textContent = 'Data de recebimento · após criar';
+      form.querySelector('[name="sendDate"]').value ||= new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    } else {
+      const form = node.querySelector('[data-inv-item-form]');
+      for (const name of ['status', 'receiverResponsible', 'receivedDate']) {
+        const field = form.querySelector(`select[name="${name}"], input[name="${name}"]`);
+        field.disabled = true;
+        field.required = false;
+        field.closest('label').querySelector('span').textContent = name === 'status'
+          ? 'Status operacional · confirmar nos detalhes'
+          : name === 'receivedDate' ? 'Data de recebimento · confirmar nos detalhes'
+            : 'Responsável pelo recebimento · confirmar nos detalhes';
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = name;
+        hidden.value = value[name] || '';
+        form.appendChild(hidden);
+      }
     }
   }
 
@@ -1789,8 +1808,10 @@
     const fields = node.querySelector('.equipment-fields');
     const technicalStatus = fields?.querySelector('[name="status"]')?.closest('label');
     if (technicalStatus) technicalStatus.querySelector('span').textContent = 'Estado técnico do acompanhamento';
+    fields?.insertAdjacentHTML('afterbegin', controlBoardFields(entry || {
+      operationalStatus: 'Em manutenção', operationalSituation: 'Aguardando verificação'
+    }, !data.controlBoardReady));
     if (!entry) {
-      fields?.insertAdjacentHTML('afterbegin', controlBoardFields({ operationalStatus: 'Em manutenção' }, !data.controlBoardReady));
       if (!data.controlBoardReady) fields?.insertAdjacentHTML('afterbegin',
         '<p class="inv-full control-board-feedback">A classificação operacional depende da ativação da nova estrutura.</p>');
     }
@@ -2688,15 +2709,22 @@
 
   function fluxTransferChoice() {
     const periods = tableControls.periods(data.tables);
-    const node = modal(`<div class="inv-dialog-head"><h2>Nova Transferência</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div><p class="inv-log-intro">Escolha o tipo de movimentação do equipamento.</p><label class="inv-choice-field"><span>Mês do envio</span><select data-flux-transfer-table ${periods.length ? '' : 'disabled'}>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label><div class="inv-actions"><button type="button" class="inv-primary" data-flux-transfer-kind="send" ${periods.length ? '' : 'disabled'}>Envio de equipamento</button><button type="button" class="inv-ghost" data-flux-transfer-kind="receive">Recebimento</button></div>`, 'equipment-dialog flux-dialog');
+    const node = modal(`<div class="inv-dialog-head"><h2>Nova Transferência</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div><p class="inv-log-intro">Escolha o tipo de movimentação do equipamento.</p><label class="inv-choice-field"><span>Mês da movimentação</span><select data-flux-transfer-table ${periods.length ? '' : 'disabled'}>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label><div class="inv-actions"><button type="button" class="inv-primary" data-flux-transfer-kind="send" ${periods.length ? '' : 'disabled'}>Envio de equipamento</button><button type="button" class="inv-ghost" data-flux-transfer-kind="receive" ${periods.length ? '' : 'disabled'}>Recebimento pendente</button><button type="button" class="inv-ghost" data-flux-transfer-kind="received">Registrar recebimento já ocorrido</button></div>`, 'equipment-dialog flux-dialog');
     node.addEventListener('click', event => {
       const choice = event.target.closest('[data-flux-transfer-kind]');
       if (!choice) return;
-      if (choice.dataset.fluxTransferKind === 'send') {
+      if (choice.dataset.fluxTransferKind !== 'received') {
         state.active = node.querySelector('[data-flux-transfer-table]')?.value || null;
         if (!state.active) return;
         renderInventory();
         itemForm();
+        if (choice.dataset.fluxTransferKind === 'receive') {
+          const form = document.querySelector('.flux-dialog [data-inv-item-form]');
+          if (form) {
+            form.elements.movement.value = 'Recebimento';
+            form.closest('.flux-dialog').querySelector('.inv-dialog-head h2').textContent = 'Novo recebimento pendente';
+          }
+        }
       }
       else void fluxIndependentReceiptWizard();
     });
@@ -2967,6 +2995,69 @@
     });
   }
 
+  function fluxConfirmOperation(item) {
+    const finalStatus = item.movement === 'Envio' ? 'Entregue' : 'Recebido';
+    const suggestedTime = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+      .replace(' ', 'T').slice(0, 16);
+    const node = modal(`<div class="inv-dialog-head"><h2>Confirmar movimentação</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <form data-flux-operation-form><div class="inv-fields flux-operation-fields">
+        <div class="inv-detail">Movimentação<b>${escape(item.movement)}</b></div>
+        <label><span>Status operacional *</span><select name="nextStatus" required><option value="">Selecione a próxima etapa</option>${item.status === 'Pendente' ? '<option value="Em Trânsito">Em trânsito</option>' : ''}<option value="${finalStatus}">${finalStatus}</option></select></label>
+        <p class="inv-full flux-operation-hint">${escape(item.status)} · O recebimento efetivo pode ser confirmado diretamente ou após o trânsito.</p>
+        <label data-flux-operation-final hidden><span>Data e hora efetivas *</span><input name="occurredAt" type="datetime-local" value="${suggestedTime}" disabled></label>
+        <label data-flux-operation-final hidden><span>Responsável pelo recebimento *</span><input name="responsible" maxlength="160" disabled></label>
+      </div><div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="submit" class="inv-primary">Confirmar movimentação</button></div></form>`, 'equipment-dialog flux-operation-dialog');
+    const form = node.querySelector('[data-flux-operation-form]');
+    const status = form.elements.nextStatus;
+    const refresh = () => {
+      const final = status.value === finalStatus;
+      form.querySelectorAll('[data-flux-operation-final]').forEach(label => {
+        label.hidden = !final;
+        const field = label.querySelector('input');
+        field.disabled = !final;
+        field.required = final;
+      });
+    };
+    status.addEventListener('change', refresh);
+    refresh();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const values = Object.fromEntries(new FormData(form));
+      const occurred = values.occurredAt ? new Date(values.occurredAt) : null;
+      if (occurred && (!Number.isFinite(occurred.valueOf()) || occurred > new Date())) {
+        window.AldeckotMessage.show('Informe uma data efetiva válida que não esteja no futuro.');
+        return;
+      }
+      form.dataset.busy = 'true';
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      const finish = window.AldeckotLoading?.beginSave?.('Confirmando movimentação…');
+      try {
+        const draft = JSON.stringify([item.id, values]);
+        if (form.dataset.requestDraft !== draft) {
+          form.dataset.requestDraft = draft;
+          form.dataset.requestId = crypto.randomUUID();
+        }
+        await moduleApi().confirmOperation(item, {
+          ...values, occurredAt: occurred?.toISOString() || null
+        }, form.dataset.requestId);
+        closeModal();
+        await reloadInventory();
+        renderInventory();
+        const updated = activeTable()?.items.find(row => row.id === item.id);
+        if (updated) details(updated);
+        window.AldeckotMessage.show('Movimentação confirmada e registrada no histórico.');
+      } catch (error) {
+        window.AldeckotMessage.show(backendMessage(error));
+      } finally {
+        delete form.dataset.busy;
+        button.disabled = false;
+        await finish?.();
+      }
+    });
+  }
+
   function fluxDetails(item) {
     const labels = [['movement', 'Movimentação'], ['equipment', 'Equipamento'], ['model', 'Modelo'], ['brand', 'Marca'], ['tag', 'TAG'], ['serial', 'Nº de série'], ['senderCompany', 'Empresa Remetente'], ['destinationCompany', 'Empresa Destino'], ['senderResponsible', 'Responsável Envio'], ['receiverResponsible', 'Responsável Recebimento'], ['sendDate', 'Data de Envio'], ['receivedDate', 'Data de Recebimento'], ['deliveredAt', 'Entrega confirmada em'], ['deliveredBy', 'Entrega confirmada por'], ['receivedAt', 'Entrada física em'], ['returnOf', 'Envio original'], ['returnReason', 'Motivo do retorno'], ['postReceiptStatus', 'Status pretendido'], ['resolutionState', 'Regularização de status/local'], ['shippingType', 'Tipo de Envio'], ['situation', 'Motivo'], ['status', 'Status'], ['priority', 'Prioridade'], ['date', 'Atualizado'], ['notes', 'Observações']];
     const display = (key, value) => key === 'sendDate' || key === 'receivedDate' ? dateValue(value)
@@ -3089,6 +3180,17 @@
     }
     applyStatusModalGlow(node, item.status);
     unifyDetailModal(node, item);
+    if (canManage() && ['Pendente', 'Em Trânsito'].includes(item.status)) {
+      const movementCard = [...node.querySelectorAll('[data-eqd-screen="detail"] .eqd-card')]
+        .find(section => section.querySelector('h3 span')?.textContent === 'Movimentação');
+      if (movementCard) {
+        const confirmation = document.createElement('section');
+        confirmation.className = 'eqd-card flux-confirm-section';
+        confirmation.innerHTML = `<h3>Confirmar movimentação</h3><p>Estado logístico: <b>${escape(item.status)}</b>. Registre o trânsito ou a confirmação efetiva sem alterar o atendimento técnico.</p><button type="button" class="inv-primary">Confirmar movimentação</button>`;
+        movementCard.after(confirmation);
+        confirmation.querySelector('button').addEventListener('click', () => fluxConfirmOperation(item));
+      }
+    }
   }
 
   function mountSourcePhoto(node, item) {
@@ -3333,7 +3435,7 @@
   function updateLogMessage(old, values) {
     if (!old) return controlMode ? 'Equipamento adicionado ao Controle TI.' : fluxMode ? 'Movimentação adicionada ao Flux.' : 'Equipamento adicionado ao inventário.';
     if (controlMode) {
-      const labels = { equipment: 'equipamento', model: 'modelo', brand: 'marca', serial: 'nº de série', tag: 'TAG', sector: 'setor', entryDate: 'data de entrada', exitDate: 'data de saída', status: 'status', priority: 'prioridade', situation: 'tipo de limpeza', notes: 'observações' };
+      const labels = { equipment: 'equipamento', model: 'modelo', brand: 'marca', serial: 'nº de série', tag: 'TAG', sector: 'setor', entryDate: 'data de entrada', exitDate: 'data de saída', status: 'status técnico', operationalStatus: 'status operacional', operationalSituation: 'situação', priority: 'prioridade', situation: 'tipo de limpeza', notes: 'observações' };
       const changes = Object.entries(labels).flatMap(([key, label]) => String(old[key] || '') !== String(values[key] || '') ? [`${label}: “${old[key] || '—'}” → “${values[key] || '—'}”`] : []);
       return changes.length ? `Alterações realizadas — ${changes.join('; ')}.` : 'Equipamento revisado sem alterações de campos.';
     }
