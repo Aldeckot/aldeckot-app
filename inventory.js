@@ -615,6 +615,7 @@
     return panels.bars('Distribuição por Status', rows(statuses, 'status'))
       + panels.donut(moduleConfig.situationChart, rows(situations, 'situation'))
       + panels.actions([
+        { id: 'new-os', icon: 'plus', label: 'Nova OS', disabled: !canManage() },
         { id: 'all', icon: 'folder', label: 'Todos os chamados' },
         { id: 'active', icon: 'alert', label: 'Em andamento' },
         { id: 'reports', icon: 'report', label: 'Relatórios' },
@@ -4090,6 +4091,7 @@
     const controlHomeAction = event.target.closest('[data-control-home-action]');
     if (controlHomeAction) {
       const type = controlHomeAction.dataset.controlHomeAction;
+      if (type === 'new-os') { if (canManage()) tableForm(); return; }
       if (type === 'refresh') { void reloadInventory().then(() => renderInventory()); return; }
       if (type === 'export-pdf') { showControlPdf(); return; }
       if (type === 'backup') { backupModal(); void refreshModuleBackupMeta(); return; }

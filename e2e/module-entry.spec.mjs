@@ -85,6 +85,17 @@ for (const module of ['inventory', 'control', 'flux']) {
   });
 }
 
+test('Home do Controle TI abre Nova OS para criar uma tabela', async ({ page }) => {
+  await page.goto('/control.html');
+  const action = page.getByRole('button', { name: 'Nova OS' });
+  await expect(action).toBeVisible();
+  await action.click();
+  const dialog = page.locator('.table-form-dialog');
+  await expect(dialog.getByRole('heading', { name: 'Nova Tabela' })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Nome da Tabela' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Criar' })).toBeVisible();
+});
+
 test('Flux troca de mês com os filtros ativos e a casa retorna à Home', async ({ page }) => {
   await page.addInitScript(() => { window.__testFluxMonths = true; });
   await page.goto('/flux.html?table=flux-oct');
