@@ -336,6 +336,8 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
     };
     return {
       summary: measure('.home-global'),
+      summaryTop: document.querySelector('.home-global').getBoundingClientRect().top,
+      summaryRingTop: document.querySelector('.home-donut').getBoundingClientRect().top - 9,
       operations: measure('.home-operations'),
       legend: measure('.home-operations-legend'),
       chartBottom: document.querySelector('.home-operations-chart').getBoundingClientRect().bottom,
@@ -353,6 +355,7 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
     const layout = await checkLayout();
     expect(layout.clearInHeader).toBe(true);
     expect(layout.summary.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.summary.client + 1);
+    expect(layout.summaryRingTop, JSON.stringify(layout)).toBeGreaterThanOrEqual(layout.summaryTop + 2);
     expect(layout.operations.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.operations.client + 1);
     expect(layout.legend.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.legend.client + 1);
     expect(layout.chartBottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.headerTop + 1);
@@ -390,7 +393,7 @@ test('movimento reduzido desliga o passeio do wallpaper e os dois anéis dos gr�
   expect(animationNames).toEqual(['none', 'none', 'none', 'none', 'none']);
 });
 
-for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 }, { width: 1600, height: 900 }, { width: 1624, height: 724 }, { width: 1366, height: 768 }, { width: 1267, height: 724 }, { width: 900, height: 900 }, { width: 390, height: 844 }]) {
+for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 }, { width: 1600, height: 900 }, { width: 1624, height: 724 }, { width: 1366, height: 768 }, { width: 1311, height: 773 }, { width: 1267, height: 724 }, { width: 900, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ['dark', 'light']) {
     test('composição ' + size.width + 'x' + size.height + ' ' + theme, async ({ page }) => {
       await page.setViewportSize(size);
@@ -414,6 +417,8 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
         calendarHeight: document.querySelector('.home-calendar').getBoundingClientRect().height,
         calendarWidth: document.querySelector('.home-calendar').getBoundingClientRect().width,
         sideWidth: document.querySelector('.home-side').getBoundingClientRect().width,
+        summaryRingClearance: document.querySelector('.home-donut').getBoundingClientRect().top - 9
+          - document.querySelector('.home-global').getBoundingClientRect().top,
         summaryHeadingAbsent: document.querySelector('.home-global .home-panel-head') === null,
         operationsRingBottom: document.querySelector('.home-operations-donut').getBoundingClientRect().bottom,
         heroImage: getComputedStyle(document.querySelector('.home-hero'), '::before').backgroundImage,
@@ -435,6 +440,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
       expect(surfaces.wallpaperDuration).toBe('96s');
       expect(surfaces.brandAnimation).toBe('home-brand-chroma');
       expect(surfaces.accountBackground).toBe('rgba(0, 0, 0, 0)');
+      if (size.width >= 1151) expect(surfaces.summaryRingClearance).toBeGreaterThanOrEqual(2);
       if (size.width >= 1366) {
         expect(surfaces.calendarWidth).toBeLessThan(surfaces.sideWidth * .75);
         expect(surfaces.summaryHeadingAbsent).toBe(true);

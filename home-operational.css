@@ -7,14 +7,14 @@ body.home-operational {
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
-/* Ajustes de proporção da Home: o gráfico mantém sua posição e o cabeçalho desce. */
+/* Mantém os gráficos alinhados e dá folga ao aro externo do Resumo Global. */
 @media(min-width:1151px) {
   body.home-operational .home-center-metrics { transform: translateY(20px); }
   body.home-operational .home-global {
-    height: calc(100% - clamp(90px,12vh,120px));
+    height: calc(100% - clamp(60px,8vh,90px));
     align-self: end;
   }
-  body.home-operational .home-global [data-home-summary] { order: 1; transform: translateY(-27px); }
+  body.home-operational .home-global [data-home-summary] { order: 1; transform: translateY(-11px); }
   body.home-operational .home-side > .home-calendar {
     width: 70% !important;
     justify-self: end !important;
