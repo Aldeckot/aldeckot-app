@@ -338,6 +338,10 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
       summary: measure('.home-global'),
       operations: measure('.home-operations'),
       legend: measure('.home-operations-legend'),
+      chartBottom: document.querySelector('.home-operations-chart').getBoundingClientRect().bottom,
+      headerTop: document.querySelector('.home-operations .home-panel-head').getBoundingClientRect().top,
+      headerBottom: document.querySelector('.home-operations .home-panel-head').getBoundingClientRect().bottom,
+      viewportBottom: innerHeight,
       clearInHeader: Boolean(document.querySelector('.home-operations .home-panel-head [data-home-operation-clear]'))
     };
   });
@@ -351,6 +355,8 @@ test('Resumo Global e Central de Operações cabem sem rolagem interna na altura
     expect(layout.summary.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.summary.client + 1);
     expect(layout.operations.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.operations.client + 1);
     expect(layout.legend.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.legend.client + 1);
+    expect(layout.chartBottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.headerTop + 1);
+    expect(layout.headerBottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewportBottom - 4);
     expect(layout.summary.overflow).toBe('hidden');
     expect(layout.operations.overflow).toBe('hidden');
   }

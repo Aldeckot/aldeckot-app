@@ -9,6 +9,7 @@ body.home-operational {
 
 /* Ajustes de proporção da Home: o gráfico mantém sua posição e o cabeçalho desce. */
 @media(min-width:1151px) {
+  body.home-operational .home-center-metrics { transform: translateY(20px); }
   body.home-operational .home-global {
     height: calc(100% - clamp(90px,12vh,120px));
     align-self: end;
