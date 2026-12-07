@@ -225,7 +225,7 @@ body.home-operational .home-reference {
   height: 100%; min-height: 0 !important; padding: 0 !important; gap: 10px !important;
   align-content: stretch; align-items: stretch; animation: none !important;
 }
-.home-operational .home-center { display: grid; grid-template-rows: minmax(140px,1fr) clamp(320px,42vh,370px); gap: 9px; min-width: 0; min-height: 0; position: relative; }
+.home-operational .home-center { display: grid; grid-template-rows: minmax(140px,1fr) clamp(270px,35vh,310px); gap: 9px; min-width: 0; min-height: 0; position: relative; }
 .home-operational .home-hero { min-height: 0; background: transparent; border: 0; box-shadow: none; mask-image: none; }
 .home-operational .home-hero::before { content: none; }
 .home-operational .home-center-metrics { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 8px; min-height: 0; min-width: 0; }
