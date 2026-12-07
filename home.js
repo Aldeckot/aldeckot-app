@@ -69,7 +69,7 @@
   const heading = (title, icon, action, text = 'Ver todos') => '<header class="home-panel-head"><h2>' + icons[icon] + title + '</h2>'
     + (action ? '<button class="home-small-button" type="button" data-home-set="' + action + '">' + text + '</button>' : '') + '</header>';
   root.innerHTML = '<div class="home-center"><div class="home-hero" aria-hidden="true"></div>'
-    + '<div class="home-center-metrics"><section class="home-global home-panel" aria-label="Resumo Global">' + heading('Resumo Global', 'summary', '')
+    + '<div class="home-center-metrics"><section class="home-global home-panel" aria-label="Resumo Global">'
     + '<div data-home-summary><p class="home-state aldeckot-inline-loading" role="status">Carregando equipamentos…</p></div></section>'
     + '<section class="home-operations home-panel is-collapsed" aria-label="Central de Operações"><header class="home-panel-head"><h2>' + icons.operations + 'Central de Operações</h2>'
     + '<div class="home-operations-actions"><button class="home-small-button home-operations-toggle" data-home-operation-toggle type="button" aria-label="Mostrar filtros da Central de Operações" aria-expanded="false" title="Mostrar filtros da Central de Operações"><span aria-hidden="true">⌄</span></button><button class="home-small-button" data-home-operation-clear type="button"><span aria-hidden="true">◇</span> Limpar</button>'

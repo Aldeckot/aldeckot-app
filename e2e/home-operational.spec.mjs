@@ -246,7 +246,7 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
 test('resumo abre pelo gráfico, controles da Central aparecem por cinco segundos e busca é compacta', async ({ page }) => {
   await page.setViewportSize({ width: 1311, height: 773 });
   await page.goto('/index.html');
-  await expect(page.locator('.home-global .home-panel-head [data-home-set]')).toHaveCount(0);
+  await expect(page.locator('.home-global .home-panel-head')).toHaveCount(0);
   const header = page.locator('.home-operations .home-panel-head');
   await expect(header).toBeHidden();
   await revealOperationsControls(page);
@@ -408,8 +408,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
         calendarHeight: document.querySelector('.home-calendar').getBoundingClientRect().height,
         calendarWidth: document.querySelector('.home-calendar').getBoundingClientRect().width,
         sideWidth: document.querySelector('.home-side').getBoundingClientRect().width,
-        summaryHeaderTop: document.querySelector('.home-global .home-panel-head').getBoundingClientRect().top,
-        summaryDonutBottom: document.querySelector('.home-global .home-donut').getBoundingClientRect().bottom,
+        summaryHeadingAbsent: document.querySelector('.home-global .home-panel-head') === null,
         operationsRingBottom: document.querySelector('.home-operations-donut').getBoundingClientRect().bottom,
         heroImage: getComputedStyle(document.querySelector('.home-hero'), '::before').backgroundImage,
         heroContent: getComputedStyle(document.querySelector('.home-hero'), '::before').content,
@@ -432,7 +431,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
       expect(surfaces.accountBackground).toBe('rgba(0, 0, 0, 0)');
       if (size.width >= 1366) {
         expect(surfaces.calendarWidth).toBeLessThan(surfaces.sideWidth * .75);
-        expect(surfaces.summaryHeaderTop).toBeGreaterThanOrEqual(surfaces.summaryDonutBottom - 1);
+        expect(surfaces.summaryHeadingAbsent).toBe(true);
         expect(surfaces.calendarHeight).toBeLessThanOrEqual(191);
         expect(surfaces.operationsRingBottom).toBeLessThanOrEqual(size.height + 1);
       }

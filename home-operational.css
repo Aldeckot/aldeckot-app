@@ -13,14 +13,7 @@ body.home-operational {
     height: calc(100% - clamp(90px,12vh,120px));
     align-self: end;
   }
-  body.home-operational .home-global [data-home-summary] { order: 1; transform: translateY(-15px); }
-  body.home-operational .home-global .home-panel-head {
-    order: 2;
-    min-height: 25px;
-    margin: 5px 0 0;
-    padding: 0 3px;
-    transform: none;
-  }
+  body.home-operational .home-global [data-home-summary] { order: 1; transform: translateY(-27px); }
   body.home-operational .home-side > .home-calendar {
     width: 70% !important;
     justify-self: end !important;
