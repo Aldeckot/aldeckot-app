@@ -1185,12 +1185,19 @@
       if (response.error?.code === 'PGRST202') return null;
       return check(response);
     },
-    async recordOnDate({ item, type, performedOn, id }) {
+    async recordOnDate({ item, type, performedOn, observations = '', id }) {
       await init();
-      return check(await client.rpc('record_inventory_cleaning_on_date', {
+      const args = {
         p_source: item.id, p_expected_updated_at: item.updatedAt,
         p_type: type, p_performed_on: performedOn || null, p_request_id: id
-      }));
+      };
+      const result = await client.rpc('record_inventory_cleaning_with_observation', {
+        ...args, p_observations: String(observations || '').trim()
+      });
+      if (result.error?.code !== 'PGRST202') return check(result);
+      if (String(observations || '').trim())
+        throw new Error('A atualização do banco para registrar observações de limpeza ainda não foi aplicada. O registro não foi salvo.');
+      return check(await client.rpc('record_inventory_cleaning_on_date', args));
     },
     async peripherals(positionId) {
       await init();

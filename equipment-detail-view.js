@@ -64,8 +64,8 @@
     const tableName = options.tableName || '';
     const rows = options.rows || historyRows(item, module);
     const fluxCycle = module === 'flux' ? options.fluxCycle || {} : {};
-    const send = fluxCycle.send || null;
-    const receipt = fluxCycle.receipt || null;
+    const send = fluxCycle.send || (module === 'flux' && item.movement === 'Envio' ? item : null);
+    const receipt = fluxCycle.receipt || (module === 'flux' && item.movement === 'Recebimento' ? item : null);
     const currentFlux = receipt || send || item;
     const operational = module === 'control' ? item.operationalStatus || item.status
       : module === 'flux' ? currentFlux.status : item.status;
@@ -76,7 +76,7 @@
     const cleaning = module === 'control' ? item.equipmentState?.cleaning_type || item.situation : item.cleaning;
     const location = item.location || item.equipmentState?.location || '';
     const identification = card('Identificação', 'identity',
-      `<div class="eqd-fields">${field('Marca', item.brand)}${field('Modelo', item.model)}${field('Categoria', tableName)}${module === 'inventory' ? field('Tipo', 'Equipamento') + field('Limpeza', cleaning) : ''}</div>`);
+      `<div class="eqd-fields">${field('Marca', item.brand)}${field('Modelo', item.model)}${field('Categoria', tableName)}${module === 'inventory' ? field('Tipo', 'Equipamento') : ''}</div>`);
     const locationCard = card('Localização e Vínculo', 'location',
       `<div class="eqd-fields">${field('Setor', item.sector)}${field('Local', location)}${field('Vínculo', item.inventoryItemId ? `Inventário · ${item.inventoryItemId}` : item.managementRecordId ? 'Gestão TI' : item.sourceModule ? sourceLabel[item.sourceModule] || item.sourceModule : 'Sem vínculo confirmado', 'eqd-wide')}</div>`);
     const trace = card('Rastreabilidade', 'trace',
@@ -87,18 +87,20 @@
       `<button class="eqd-card-link" type="button" data-eqd-view="maintenance"><span data-eqd-maintenance>Consultar registros e pendências no Controle TI</span><b aria-hidden="true">›</b></button>`, 'eqd-maintenance-card');
     const classification = card('Classificação', 'class',
       `<div class="eqd-fields">${field(module === 'flux' ? 'Motivo' : 'Situação', situation)}${field('Prioridade', item.priority || (module === 'inventory' ? 'Estável' : 'Não informada'))}${module === 'control' ? field('Limpeza', cleaning) : ''}</div>`);
+    const cleaningCard = card('Limpeza do equipamento', 'maintenance',
+      `<div class="eqd-fields">${field('Classificação', cleaning, 'eqd-cleaning-type')}${field('Última limpeza', 'Consultando…', 'eqd-cleaning-last')}${field('Próxima limpeza prevista', 'Consultando…', 'eqd-cleaning-due')}${field('Observações', '—', 'eqd-cleaning-notes')}</div><div class="eqd-cleaning-history" data-eqd-cleaning-history role="status">Consultando histórico de limpeza…</div>${options.canManage ? '<button type="button" class="eqd-linked-record" data-eqd-record-cleaning>Registrar nova limpeza</button>' : ''}`);
     const notes = card('Observações', 'note', `<p class="eqd-notes">${escape(item.notes || 'Sem observações no momento.')}</p>`);
     const recent = card('Histórico Resumido', 'history', `<button type="button" class="eqd-summary-trigger" data-eqd-view="history" aria-label="Abrir histórico completo do equipamento"><span data-eqd-summary>${summary(rows)}</span></button>`);
     const linkedAction = record => record && record.id !== item.id
       ? `<button type="button" class="eqd-linked-record" data-eqd-linked-flux="${escape(record.id)}" data-eqd-linked-table="${escape(record.tableId || '')}">Acessar registro de ${record.movement === 'Envio' ? 'envio' : 'recebimento'} · ${escape(record.tableName || 'período vinculado')} →</button>` : '';
     const sendCard = card('Envio do equipamento', 'trace', send
-      ? `<div class="eqd-fields">${field('Data do envio', send.sendDate)}${field('Origem', send.senderCompany)}${field('Destino', send.destinationCompany)}${field('Motivo', send.situation)}${field('Tipo de envio', send.shippingType)}${send.deliveryCarrier ? field('Transportador', send.deliveryCarrier) : ''}${field('Tabela mensal', send.tableName)}${send.notes ? field('Observações do envio', send.notes, 'eqd-wide') : ''}${field('Referência', send.id, 'eqd-wide')}</div>${linkedAction(send)}`
-      : `<p class="eqd-empty">Recebimento direto, sem envio anterior vinculado.</p>`);
+      ? `<div class="eqd-fields">${field('Data do envio', send.sendDate)}${field('Origem', send.senderCompany)}${field('Destino', send.destinationCompany)}${field('Responsável pelo envio', send.senderResponsible)}${field('Motivo', send.situation)}${field('Tipo de envio', send.shippingType)}${send.deliveryCarrier ? field('Transportador', send.deliveryCarrier) : ''}${send.deliveredAt ? field('Entrega confirmada', dateTime(send.deliveredAt)) : ''}${send.deliveredBy ? field('Entrega recebida por', send.deliveredBy) : ''}${field('Tabela mensal', send.tableName)}${send.notes ? field('Observações do envio', send.notes, 'eqd-wide') : ''}${send.deliveryNote ? field('Observações da entrega', send.deliveryNote, 'eqd-wide') : ''}${field('Referência', send.id, 'eqd-wide')}</div>${linkedAction(send)}`
+      : `<p class="eqd-empty">${receipt?.returnOf ? 'O envio original está vinculado, mas indisponível nesta consulta.' : 'Recebimento direto, sem envio anterior vinculado.'}</p>`);
     const receiptCard = card('Recebimento do equipamento', 'location', receipt
       ? `<div class="eqd-fields">${field('Data do recebimento', receipt.receivedAt ? dateTime(receipt.receivedAt) : receipt.receivedDate)}${field('Origem do retorno', receipt.senderCompany)}${field('Destino do recebimento', receipt.destinationCompany)}${field('Responsável', receipt.receiverResponsible)}${field('Transportador', receipt.returnCarrier || '', 'eqd-return-carrier')}${receipt.returnReason ? field('Motivo do retorno', receipt.returnReason) : ''}${field('Condição / status', receipt.postReceiptStatus || receipt.status)}${field('Situação', receipt.situation)}${field('Tabela mensal', receipt.tableName)}${receipt.notes ? field('Observações do recebimento', receipt.notes, 'eqd-wide') : ''}${field('Referência', receipt.id, 'eqd-wide')}</div>${linkedAction(receipt)}`
       : `<p class="eqd-empty">Aguardando retorno.</p>`);
     const attendance = card('Atendimento técnico', 'maintenance', `<div class="eqd-fields">${field('Tipo', item.followUpKind === 'verification' ? 'Verificação' : 'Manutenção')}${field('Prioridade', item.priority)}${field('Entrada', item.entryDate)}${field('Saída', item.exitDate)}${item.diagnosis ? field('Diagnóstico', item.diagnosis, 'eqd-wide') : ''}</div>`);
-    const leftCards = module === 'flux' ? identification + sendCard : module === 'control' ? identification + locationCard + attendance : identification + locationCard + trace;
+    const leftCards = module === 'flux' ? identification + sendCard : module === 'control' ? identification + locationCard + attendance : identification + locationCard + cleaningCard + trace;
     const rightCards = module === 'flux' ? receiptCard + statusCard + notes + recent
       : module === 'control' ? statusCard + card('Situação e limpeza', 'class', `<div class="eqd-fields">${field('Situação', situation)}${field('Limpeza', cleaning)}</div>`) + notes + recent
       : statusCard + maintenance + classification + notes + recent;

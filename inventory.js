@@ -2085,6 +2085,10 @@
     const originalActions = original.querySelector('.inv-actions');
     if (originalActions) node.querySelector('[data-eqd-extras]').append(originalActions);
     node.addEventListener('click', event => {
+      if (event.target.closest('[data-eqd-record-cleaning]') && !controlMode && !fluxMode) {
+        inventoryCleaningDialog(item);
+        return;
+      }
       const linkedFlux = event.target.closest('[data-eqd-linked-flux]');
       if (linkedFlux && fluxMode) {
         const table = data.tables.find(entry => entry.id === linkedFlux.dataset.eqdLinkedTable);
@@ -2313,6 +2317,21 @@
     } catch (error) { console.warn('Eventos compartilhados indisponíveis:', error); }
     if (!node.isConnected || node.dataset.itemId !== item.id
       || node.dataset.eqdHistoryRequest !== String(requestVersion)) return;
+    if (!controlMode && !fluxMode) {
+      const cleanings = shared.filter(entry => entry.source_module === 'inventory'
+        && entry.source_id === item.id && entry.metadata?.cleaning)
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const history = node.querySelector('[data-eqd-cleaning-history]');
+      if (history) history.innerHTML = cleanings.length
+        ? `<h4>Histórico de registros</h4>${cleanings.slice(0, 20).map(entry =>
+          `<article><b>${escape(entry.metadata.cleaning)}</b><time>${escape(entry.metadata.performedOn
+            ? dateValue(entry.metadata.performedOn) : dateTimeValue(entry.created_at))}</time>${entry.metadata.observations
+            ? `<p>${escape(entry.metadata.observations)}</p>` : ''}</article>`).join('')}${cleanings.length > 20
+            ? '<small>Mais registros estão disponíveis no histórico completo.</small>' : ''}`
+        : '<p>Nenhum registro de limpeza encontrado.</p>';
+      const observation = node.querySelector('.eqd-cleaning-notes b');
+      if (observation) observation.textContent = cleanings[0]?.metadata?.observations || '—';
+    }
     if (fluxMode) {
       const receiptId = linkedFluxCycle(item).receipt?.id;
       const carrier = shared.find(entry => entry.source_module === 'flux'
@@ -2430,6 +2449,47 @@
     }
   }
 
+  function inventoryCleaningDialog(item) {
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const types = ['Completa', 'Preventiva', 'Regular', 'Não realizada'];
+    const node = modal(`<div class="inv-dialog-head"><h2>Registrar limpeza</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <p class="inv-log-intro">${escape(item.equipment)} · ${escape(item.tag || item.serial || 'Sem identificação')}</p>
+      <form data-inv-cleaning-form><div class="inv-fields equipment-fields">
+        <label><span>Classificação *</span><select name="type" required>${types.map(type => `<option value="${type}"${item.cleaning === type ? ' selected' : ''}>${type}</option>`).join('')}</select></label>
+        <label><span>Data da limpeza *</span><input type="date" name="performedOn" max="${today}" value="${today}" required></label>
+        <label class="inv-full"><span>Observações</span><textarea name="observations" maxlength="500" placeholder="Registre o que foi realizado ou observado"></textarea></label>
+      </div><p class="inv-log-intro" data-inv-cleaning-feedback role="status">O registro cria um novo evento sem apagar o histórico anterior.</p>
+      <div class="inv-footer"><button type="button" class="inv-ghost" data-inv-cleaning-back>Voltar aos detalhes</button><button type="submit" class="inv-primary">Registrar limpeza</button></div></form>`, 'equipment-dialog');
+    const form = node.querySelector('[data-inv-cleaning-form]');
+    const type = form.elements.type;
+    const performedOn = form.elements.performedOn;
+    const syncDate = () => { performedOn.disabled = type.value === 'Não realizada'; performedOn.required = !performedOn.disabled; };
+    type.addEventListener('change', syncDate);
+    syncDate();
+    node.querySelector('[data-inv-cleaning-back]').addEventListener('click', () => details(item));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (form.dataset.busy) return;
+      const draft = Object.fromEntries(new FormData(form));
+      const key = JSON.stringify(draft);
+      if (form.dataset.requestKey !== key) { form.dataset.requestKey = key; form.dataset.requestId = crypto.randomUUID(); }
+      form.dataset.busy = 'true';
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        await backend().cleaning.recordOnDate({ item, type: draft.type,
+          performedOn: draft.performedOn || null, observations: draft.observations || '', id: form.dataset.requestId });
+        if (!await reloadInventory()) throw new Error('Inventário indisponível após registrar a limpeza.');
+        renderInventory();
+        const updated = activeTable()?.items.find(entry => entry.id === item.id);
+        if (updated) details(updated);
+        window.AldeckotMessage.show('Limpeza registrada no histórico do equipamento.');
+      } catch (error) {
+        form.querySelector('[data-inv-cleaning-feedback]').textContent = backendMessage(error);
+      } finally { delete form.dataset.busy; if (submit.isConnected) submit.disabled = false; }
+    });
+  }
+
   function details(item) {
     if (controlMode) { controlDetails(item); return; }
     if (fluxMode) { fluxDetails(item); return; }
@@ -2450,17 +2510,19 @@
     applyStatusModalGlow(node, item.status);
     void applySharedImages();
     unifyDetailModal(node, item);
-    const identification = node.querySelector('[data-eqd-screen="detail"] .eqd-card .eqd-fields');
-    if (identification) {
-      identification.insertAdjacentHTML('beforeend', '<div class="eqd-field"><span>Última limpeza realizada</span><b data-inv-last-cleaning>Consultando…</b></div>');
-      Promise.resolve(window.AldeckotSupabase.cleaning?.summary?.(item.id)).then(summary => {
-        const target = node.querySelector('[data-inv-last-cleaning]');
-        if (target) target.textContent = summary?.lastPerformedAt ? dateTimeValue(summary.lastPerformedAt) : 'Sem registro';
-      }).catch(() => {
-        const target = node.querySelector('[data-inv-last-cleaning]');
-        if (target) target.textContent = 'Indisponível';
-      });
-    }
+    Promise.resolve(window.AldeckotSupabase.cleaning?.summary?.(item.id)).then(summary => {
+      if (!node.isConnected || node.dataset.itemId !== item.id) return;
+      const set = (selector, value) => { const field = node.querySelector(selector); if (field) field.textContent = value; };
+      set('.eqd-cleaning-type b', summary?.currentType || (item.cleaning === 'Não realizada'
+        ? 'Sem registro explícito' : item.cleaning || 'Sem registro explícito'));
+      set('.eqd-cleaning-last b', summary?.lastPerformedAt ? dateTimeValue(summary.lastPerformedAt) : 'Sem registro');
+      set('.eqd-cleaning-due b', summary?.dueOn ? dateValue(summary.dueOn) : 'Sem programação');
+    }).catch(() => {
+      const last = node.querySelector('.eqd-cleaning-last b');
+      if (last) last.textContent = 'Indisponível';
+      const due = node.querySelector('.eqd-cleaning-due b');
+      if (due) due.textContent = 'Indisponível';
+    });
   }
 
   function shareDialog(item) {

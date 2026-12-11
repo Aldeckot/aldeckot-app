@@ -30,6 +30,10 @@ const sdk = `(() => {
       cleaning_type: 'Preventiva', operational_status: 'Em manutenção',
       operational_situation: 'Aguardando peça', control_item_logs: [] }
   ] }];
+  const inventoryItem = { id: '10000000-0000-4000-8000-000000000001', equipment: 'Impressora Térmica',
+    model: 'MP-4200', brand: 'Bematech', tag: 'IMPR001', status: 'Ativo', situation: 'Normal',
+    cleaning_type: 'Preventiva', inventory_item_logs: [], updated_at: '2026-12-10T12:00:00Z' };
+  const inventoryRows = [{ id: 'inv-printers', name: 'IMPRESSORAS', inventory_items: [inventoryItem] }];
   const query = table => {
     const backupFailure = window.__moduleBackupFailure && /^(inventory|control|flux)_backups?$|^(inventory|control|flux)_backup_settings$/.test(table);
     const envelope = data => ({ data: backupFailure ? null : data,
@@ -41,6 +45,13 @@ const sdk = `(() => {
           table === 'profiles' ? profile : table === 'control_cases' && window.__testTechnicalCase
             ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'control', source_id: 'control-linked',
               equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico', opened_at: '2026-10-14T12:00:00Z' }]
+            : table === 'module_tables' && window.__testInventoryCleaning ? inventoryRows
+            : table === 'inventory_items' && window.__testInventoryCleaning ? [inventoryItem]
+            : table === 'equipment_events' && window.__testInventoryCleaning && window.__cleaningWrite
+              ? [{ id: 'cleaning-event', source_module: 'inventory', source_id: inventoryItem.id,
+                action: 'Limpeza registrada: Regular.', created_at: '2026-12-11T12:00:00Z',
+                metadata: { cleaning: 'Regular', performedOn: '2026-12-11',
+                  observations: window.__cleaningWrite.observations } }]
             : table === 'module_tables' && window.__testFluxCycle ? fluxCycleMonths
             : table === 'module_tables' && window.__testFluxMonths ? fluxMonths
             : table === 'module_tables' && window.__testControlRows ? controlRows : []
@@ -57,12 +68,20 @@ const sdk = `(() => {
       getUser: async () => ({ data: { user }, error: null })
     },
     from: query,
-    rpc: async name => ({
+    rpc: async (name, args) => ({
       data: name === 'get_control_case_detail' && window.__testTechnicalCase
         ? { case: { id: 'case-linked', equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico' },
           item: { equipment: 'Pin Pad' }, tasks: [], interventions: [], components: [], movements: [], history: [] }
         : name === 'control_case_duration_summary' && window.__testTechnicalCase ? []
         : name === 'control_case_recurrence' && window.__testTechnicalCase ? { available: false }
+        : name === 'inventory_global_page' && window.__testInventoryCleaning
+          ? { items: [{ id: inventoryItem.id }], total: 1, page: 1, pageSize: 25 }
+        : name === 'inventory_cleaning_summary' && window.__testInventoryCleaning
+          ? { currentType: window.__cleaningWrite?.type || 'Preventiva',
+            lastPerformedAt: window.__cleaningWrite ? '2026-12-11T12:00:00Z' : '2026-11-11T12:00:00Z',
+            dueOn: window.__cleaningWrite ? '2027-01-11' : '2026-12-11' }
+        : name === 'record_inventory_cleaning_with_observation' && window.__testInventoryCleaning
+          ? (window.__cleaningWrite = { type: args.p_type, observations: args.p_observations }, 'cleaning-event')
         : name === 'inventory_global_overview'
         ? { recent: [], total: 0, statuses: [], situations: [] }
         : { items: [], total: 0 },
@@ -205,4 +224,21 @@ test('Flux abre o chamado técnico vinculado sem criar outro', async ({ page }) 
   const detail = page.locator('.control-case-dialog');
   await expect(detail.getByText('Chamado case-linked')).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
+});
+
+test('Inventário registra limpeza com observação em quadro próprio', async ({ page }) => {
+  await page.addInitScript(() => { window.__testInventoryCleaning = true; });
+  await page.goto('/inventory.html?table=inv-printers');
+  await page.locator('tr[data-inv-item]').click();
+  let modal = page.locator('.eqd-modal');
+  await expect(modal.getByRole('heading', { name: 'Limpeza do equipamento' })).toBeVisible();
+  await modal.getByRole('button', { name: 'Registrar nova limpeza' }).click();
+  const form = page.locator('[data-inv-cleaning-form]');
+  await form.locator('[name="type"]').selectOption('Regular');
+  await form.locator('[name="observations"]').fill('Borracha e superfície higienizadas');
+  await form.getByRole('button', { name: 'Registrar limpeza' }).click();
+  await expect.poll(() => page.evaluate(() => window.__cleaningWrite?.observations))
+    .toBe('Borracha e superfície higienizadas');
+  modal = page.locator('.eqd-modal');
+  await expect(modal.locator('[data-eqd-cleaning-history]')).toContainText('Borracha e superfície higienizadas');
 });
