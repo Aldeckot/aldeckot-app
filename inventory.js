@@ -2,6 +2,7 @@
   const moduleKey = document.body.dataset.module || 'inventory';
   const controlMode = moduleKey === 'control';
   const fluxMode = moduleKey === 'flux';
+  const fluxReasonColors = Object.freeze({ Manutenção: '#ed3558', Defeito: '#f05b72', Verificando: '#a65ae3', Troca: '#268fe9', Aquisição: '#13ce7d', Transferência: '#fa880e', Substituição: '#ffc21e' });
   const controlBoard = window.AldeckotControlBoard;
   const tableControls = window.AldeckotModuleTableControls;
   const moduleConfig = controlMode ? {
@@ -1321,7 +1322,7 @@
     const statusCounts = countBy(items, statuses, 'status');
     const reasonCounts = countBy(items, situations, 'situation');
     const statusColors = { Pendente: '#ffc31c', Recebido: '#26cfab', Entregue: '#15be71', 'Em Trânsito': '#9147da' };
-    const reasonColors = { Manutenção: '#9147d9', Troca: '#268fe9', Aquisição: '#13ce7d', Transferência: '#fa880e', Substituição: '#ffc21e' };
+    const reasonColors = fluxReasonColors;
     const max = Math.max(1, ...Object.values(statusCounts));
     const total = items.length;
     let angle = 0;
@@ -2060,7 +2061,7 @@
   function itemActionMenu(item) {
     const replace = !controlMode && !fluxMode && inventoryIntegrationReady && item.status === 'Ativo'
       ? `<button type="button" data-inv-replace-item="${escape(item.id)}" role="menuitem">Substituir</button>` : '';
-    return `<span class="inv-item-action-menu-wrap"><button class="inv-item-action-trigger" type="button" data-inv-action="toggle-item-actions" aria-haspopup="menu" aria-expanded="${state.itemActionMenu}">Ações <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>${state.itemActionMenu ? `<span class="inv-item-action-menu" role="menu"><button type="button" data-inv-edit-item="${escape(item.id)}" role="menuitem">Editar</button>${replace}<button class="danger" type="button" data-inv-delete-item="${escape(item.id)}" role="menuitem">Excluir</button></span>` : ''}</span>`;
+    return `<span class="inv-item-action-menu-wrap"><button class="inv-item-action-trigger" type="button" data-inv-action="toggle-item-actions" aria-haspopup="menu" aria-expanded="${state.itemActionMenu}">Ações <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>${state.itemActionMenu ? `<span class="inv-item-action-menu" role="menu">${fluxMode ? `<button type="button" data-inv-share-movement="${escape(item.id)}" role="menuitem">Compartilhar movimentação</button>` : ''}${canManage() ? `<button type="button" data-inv-edit-item="${escape(item.id)}" role="menuitem">Editar</button>${replace}<button class="danger" type="button" data-inv-delete-item="${escape(item.id)}" role="menuitem">Excluir</button>` : ''}</span>` : ''}</span>`;
   }
 
   function unifyDetailModal(node, item) {
@@ -2073,7 +2074,7 @@
     const imageKeyValue = !controlMode && !fluxMode
       ? imageKey(branchModel.categoryForTable(activeTable()), item.brand, item.model) : '';
     dialog.innerHTML = view.render(item, { module: moduleConfig.key, tableName: activeTable()?.name,
-      imageKey: imageKeyValue, actions: canManage() ? itemActionMenu(item) : '', canManage: canManage() });
+      imageKey: imageKeyValue, actions: (canManage() || fluxMode) ? itemActionMenu(item) : '', canManage: canManage() });
     dialog.classList.add('eqd-dialog');
     node.classList.add('eqd-modal');
     node.dataset.module = moduleConfig.key;
@@ -4511,6 +4512,19 @@
       closeModal(); return;
     }
     const acquisition = event.target.closest('[data-inv-flux-acquisition]');
+    const shareMovement = event.target.closest('[data-inv-share-movement]');
+    if (shareMovement && fluxMode) {
+      const item = activeTable()?.items.find(entry => entry.id === shareMovement.dataset.invShareMovement);
+      if (item) {
+        const user = window.AldeckotAuth?.session?.user;
+        const userLabel = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || '';
+        let photoUrl = '';
+        try { photoUrl = await window.AldeckotEquipmentImages?.urlForItem(item, 'flux') || ''; }
+        catch (error) { console.warn('Fotografia da movimentação indisponível:', error); }
+        void window.AldeckotFluxShare.open(item, { tableName: activeTable()?.name, user: userLabel, photoUrl, reasonColors: fluxReasonColors });
+      }
+      return;
+    }
     if (acquisition && fluxMode && canManage()) {
       const item = activeTable()?.items.find(entry => entry.id === acquisition.dataset.invFluxAcquisition);
       if (item) await fluxAcquisitionWizard(item);
