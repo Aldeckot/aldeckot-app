@@ -270,10 +270,12 @@ test('quadros centrais ocupam o lugar das atividades sem descartar os dados', as
     const center = document.querySelector('.home-center').getBoundingClientRect();
     const summary = document.querySelector('.home-global').getBoundingClientRect();
     const operations = document.querySelector('.home-operations').getBoundingClientRect();
-    return { centerBottom: center.bottom, summaryBottom: summary.bottom, operationsBottom: operations.bottom, summaryHeight: summary.height };
+    const metrics = document.querySelector('.home-center-metrics').getBoundingClientRect();
+    return { centerBottom: center.bottom, metricsBottom: metrics.bottom, summaryBottom: summary.bottom, operationsBottom: operations.bottom, summaryHeight: summary.height };
   });
-  expect(Math.abs(layout.centerBottom - layout.summaryBottom)).toBeLessThan(2);
-  expect(Math.abs(layout.centerBottom - layout.operationsBottom)).toBeLessThan(2);
+  expect(Math.abs(layout.centerBottom + 20 - layout.metricsBottom)).toBeLessThan(2);
+  expect(Math.abs(layout.metricsBottom - layout.summaryBottom)).toBeLessThan(2);
+  expect(Math.abs(layout.metricsBottom - layout.operationsBottom)).toBeLessThan(2);
   expect(layout.summaryHeight).toBeLessThanOrEqual(370);
   await expect(page.locator('.home-recent-panel .home-small-button')).toHaveCount(0);
   await expect(page.locator('.home-monthly')).toHaveCount(0);
