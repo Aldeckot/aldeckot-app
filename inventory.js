@@ -612,9 +612,9 @@
   function controlHomeSidebar() {
     const panels = window.AldeckotModulePanels;
     const items = data.tables.flatMap(entry => entry.items || []);
-    const rows = (values, field) => values.map(label => ({ label, count: items.filter(item => item[field] === label).length, color: chartColor(field, label) }));
-    return panels.bars('Distribuição por Status', rows(statuses, 'status'))
-      + panels.donut(moduleConfig.situationChart, rows(situations, 'situation'))
+    const distribution = controlBoard.distributions(items);
+    return panels.bars('Distribuição por Status', distribution.status)
+      + panels.donut('Distribuição por Situação', distribution.situation)
       + panels.actions([
         { id: 'new-os', icon: 'plus', label: 'Nova OS', disabled: !canManage() },
         { id: 'all', icon: 'folder', label: 'Todos os chamados' },
@@ -2073,8 +2073,10 @@
     original.append(...dialog.childNodes);
     const imageKeyValue = !controlMode && !fluxMode
       ? imageKey(branchModel.categoryForTable(activeTable()), item.brand, item.model) : '';
+    const fluxCycle = fluxMode ? linkedFluxCycle(item) : null;
     dialog.innerHTML = view.render(item, { module: moduleConfig.key, tableName: activeTable()?.name,
-      imageKey: imageKeyValue, actions: (canManage() || fluxMode) ? itemActionMenu(item) : '', canManage: canManage() });
+      imageKey: imageKeyValue, actions: (canManage() || fluxMode) ? itemActionMenu(item) : '',
+      canManage: canManage(), fluxCycle });
     dialog.classList.add('eqd-dialog');
     node.classList.add('eqd-modal');
     node.dataset.module = moduleConfig.key;
@@ -2083,6 +2085,18 @@
     const originalActions = original.querySelector('.inv-actions');
     if (originalActions) node.querySelector('[data-eqd-extras]').append(originalActions);
     node.addEventListener('click', event => {
+      const linkedFlux = event.target.closest('[data-eqd-linked-flux]');
+      if (linkedFlux && fluxMode) {
+        const table = data.tables.find(entry => entry.id === linkedFlux.dataset.eqdLinkedTable);
+        const linked = table?.items.find(entry => entry.id === linkedFlux.dataset.eqdLinkedFlux);
+        if (linked) { state.active = table.id; renderInventory(); details(linked); }
+        return;
+      }
+      const technical = event.target.closest('[data-eqd-technical]');
+      if (technical?.dataset.caseId) {
+        void showControlCaseDetail(item, technical.dataset.caseId);
+        return;
+      }
       const target = event.target.closest('[data-eqd-view]');
       if (!target) return;
       const page = target.dataset.eqdView;
@@ -2090,6 +2104,13 @@
       node.querySelectorAll('[data-eqd-screen]').forEach(screen => { screen.hidden = screen.dataset.eqdScreen !== page; });
       dialog.scrollTop = 0;
     });
+    const technical = node.querySelector('[data-eqd-technical]');
+    if (technical) void relatedControlCases(node, item).then(cases => {
+      if (!technical.isConnected || !cases.length || !window.AldeckotControlCaseDetail
+        || controlCaseDetailUnavailable) return;
+      technical.dataset.caseId = cases[0].id;
+      technical.hidden = false;
+    }).catch(error => console.warn('Detalhes técnicos indisponíveis:', error));
     void loadUnifiedPhoto(node, item);
     void loadUnifiedHistory(node, item);
   }
@@ -2250,6 +2271,9 @@
       const requests = [db.from('equipment_events').select(columns)
         .eq('source_module', moduleConfig.key).eq('source_id', item.id)
         .order('created_at', { ascending: false }).limit(200)];
+      const fluxCycle = fluxMode ? linkedFluxCycle(item) : null;
+      const linkedFluxIds = fluxCycle ? [fluxCycle.send?.id, fluxCycle.receipt?.id]
+        .filter(id => id && id !== item.id) : [];
       if (inventoryId) requests.push(db.from('equipment_events').select(columns)
         .eq('inventory_item_id', inventoryId).order('created_at', { ascending: false }).limit(200));
       const linkedSources = controlMode ? [
@@ -2260,10 +2284,14 @@
         requests.push(db.from('equipment_events').select(columns).eq('source_module', module)
           .eq('source_id', id).order('created_at', { ascending: false }).limit(200));
       });
-      if (fluxMode && item.equipmentUid) {
-        const siblings = await db.from('flux_items').select('id').eq('equipment_uid', item.equipmentUid).limit(100);
-        if (siblings.error) throw siblings.error;
-        const ids = (siblings.data || []).map(row => row.id);
+      if (fluxMode) {
+        let siblingIds = [];
+        if (item.equipmentUid) {
+          const siblings = await db.from('flux_items').select('id').eq('equipment_uid', item.equipmentUid).limit(100);
+          if (siblings.error && !/42703|PGRST204/.test(String(siblings.error.code || ''))) throw siblings.error;
+          siblingIds = (siblings.data || []).map(row => row.id);
+        }
+        const ids = [...new Set([...linkedFluxIds, ...siblingIds])];
         if (ids.length) requests.push(db.from('equipment_events').select(columns)
           .eq('source_module', 'flux').in('source_id', ids)
           .order('created_at', { ascending: false }).limit(200));
@@ -2285,6 +2313,13 @@
     } catch (error) { console.warn('Eventos compartilhados indisponíveis:', error); }
     if (!node.isConnected || node.dataset.itemId !== item.id
       || node.dataset.eqdHistoryRequest !== String(requestVersion)) return;
+    if (fluxMode) {
+      const receiptId = linkedFluxCycle(item).receipt?.id;
+      const carrier = shared.find(entry => entry.source_module === 'flux'
+        && entry.source_id === receiptId && entry.metadata?.carrier)?.metadata.carrier;
+      const carrierField = node.querySelector('.eqd-return-carrier b');
+      if (carrierField && carrier) carrierField.textContent = carrier;
+    }
     const rows = view.historyRows(item, moduleConfig.key, shared);
     node.querySelector('[data-eqd-summary]').innerHTML = view.summary(rows);
     node.querySelector('[data-eqd-history-list]').innerHTML = rows.length
@@ -2325,11 +2360,9 @@
       `${movement.beforeLocation || 'Origem não informada'} → ${movement.afterLocation || 'Destino não informado'} · ${view.dateTime(movement.at)}`;
   }
 
-  async function loadUnifiedMaintenance(node, item) {
-    const target = node.querySelector('[data-eqd-maintenance-list]');
-    if (!target || target.dataset.loaded) return;
-    target.dataset.loaded = 'true';
-    try {
+  function relatedControlCases(node, item) {
+    if (node.__relatedControlCases) return node.__relatedControlCases;
+    node.__relatedControlCases = (async () => {
       const db = (await backend().init()).client;
       let ids = controlMode ? [item.id] : [];
       const inventoryId = !controlMode && !fluxMode ? item.id : item.inventoryItemId;
@@ -2343,20 +2376,32 @@
       const supplyId = item.supplyUnitId
         || (fluxMode && item.sourceModule === 'supplies' ? item.sourceRecordId : null);
       if (fluxMode && item.sourceModule === 'control' && item.sourceRecordId) ids.push(item.sourceRecordId);
-      for (const [column, value] of [['management_record_id', managementId], ['supply_unit_id', supplyId]]) {
+      for (const [column, value] of [['management_record_id', managementId], ['supply_unit_id', supplyId],
+        ['flux_equipment_uid', fluxMode ? item.equipmentUid : null]]) {
         if (!value) continue;
         const result = await db.from('control_items').select('id').eq(column, value).limit(50);
+        if (result.error && column === 'flux_equipment_uid' && /42703|PGRST204/.test(String(result.error.code || ''))) continue;
         if (result.error) throw result.error;
         ids.push(...(result.data || []).map(row => row.id));
       }
       ids = [...new Set(ids)];
-      const cases = [...new Map((await Promise.all(ids.map(id => backend().control.listCases(id)))).flat()
+      return [...new Map((await Promise.all(ids.map(id => backend().control.listCases(id)))).flat()
         .map(entry => [entry.id, entry])).values()]
         .sort((a, b) => (Date.parse(b.opened_at) || 0) - (Date.parse(a.opened_at) || 0));
+    })().catch(error => { delete node.__relatedControlCases; throw error; });
+    return node.__relatedControlCases;
+  }
+
+  async function loadUnifiedMaintenance(node, item) {
+    const target = node.querySelector('[data-eqd-maintenance-list]');
+    if (!target || target.dataset.loaded) return;
+    target.dataset.loaded = 'true';
+    try {
+      const cases = await relatedControlCases(node, item);
       const details = await Promise.allSettled(cases.slice(0, 15)
         .map(entry => backend().control.caseDetail(entry.id)));
       if (!node.isConnected || node.dataset.itemId !== item.id) return;
-      target.innerHTML = cases.length ? cases.map((entry, index) => `<article class="eqd-maintenance-row"><b>${escape(entry.ticket_state || 'Estado não informado')}</b><span>${escape(entry.followup_kind === 'verification' ? 'Verificação' : 'Manutenção')} · ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.opened_at))}${entry.closed_at ? ` · concluída em ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.closed_at))}` : ''}</span>${controlMode && window.AldeckotControlCaseDetail ? `<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button>` : ''}${details[index]?.status === 'fulfilled' && window.AldeckotControlCaseDetail ? `<details><summary>Ver diagnóstico e intervenções</summary>${window.AldeckotControlCaseDetail.history(details[index].value, [])}</details>` : ''}</article>`).join('')
+      target.innerHTML = cases.length ? cases.map((entry, index) => `<article class="eqd-maintenance-row"><b>${escape(entry.ticket_state || 'Estado não informado')}</b><span>${escape(entry.followup_kind === 'verification' ? 'Verificação' : 'Manutenção')} · ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.opened_at))}${entry.closed_at ? ` · concluída em ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.closed_at))}` : ''}</span>${(controlMode || fluxMode) && window.AldeckotControlCaseDetail && !controlCaseDetailUnavailable ? `<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button>` : ''}${details[index]?.status === 'fulfilled' && window.AldeckotControlCaseDetail ? `<details><summary>Ver diagnóstico e intervenções</summary>${window.AldeckotControlCaseDetail.history(details[index].value, [])}</details>` : ''}</article>`).join('')
         : '<p class="eqd-empty">Nenhum chamado de manutenção vinculado a este equipamento.</p>';
       const pending = cases.filter(entry => !entry.closed_at).length;
       node.querySelector('[data-eqd-maintenance]').textContent = pending ? `${pending} ${pending === 1 ? 'chamado pendente' : 'chamados pendentes'} no Controle TI` : 'Sem pendências de manutenção registradas';
@@ -2477,7 +2522,7 @@
       history.className = 'inv-equipment-section control-case-history';
       history.innerHTML = '<h3>Chamados técnicos</h3><div class="inv-log-list" role="status">Carregando histórico…</div>';
       node.querySelector('.inv-log-head')?.before(history);
-      moduleApi().listCases(item.id).then(cases => {
+      relatedControlCases(node, item).then(cases => {
         if (!node.isConnected || node.dataset.itemId !== item.id) return;
         const selectedCaseId = moduleRoute.get('case');
         history.querySelector('.inv-log-list').innerHTML = cases.length
@@ -2506,17 +2551,17 @@
     node.dataset.caseTab = tab;
     node.querySelector('[data-control-case-detail-root]').innerHTML =
       window.AldeckotControlCaseDetail.markup(
-        node.__caseDetail, tab, canManage(), node.__legacyLogs || []);
+        node.__caseDetail, tab, controlMode && canManage(), node.__legacyLogs || []);
   }
 
   async function showControlCaseDetail(item, caseId, tab = 'overview') {
     if (!caseId || controlCaseDetailUnavailable || !window.AldeckotControlCaseDetail
-      || typeof moduleApi().caseDetail !== 'function') return;
+      || typeof backend().control?.caseDetail !== 'function') return;
     const node = modal('<div class="inv-dialog-head"><h2>Detalhes do chamado</h2><button class="inv-close" data-inv-close aria-label="Fechar">×</button></div><div data-control-case-detail-root role="status">Carregando chamado…</div>', 'control-case-dialog');
     node.dataset.itemId = item.id;
     node.dataset.caseId = caseId;
     try {
-      const detail = await moduleApi().caseDetail(caseId);
+      const detail = await backend().control.caseDetail(caseId);
       if (!node.isConnected || node.dataset.caseId !== caseId) return;
       node.__caseDetail = detail;
       node.__legacyLogs = detail.case?.control_item_id === item.id ? item.logs || [] : [];
@@ -2526,7 +2571,7 @@
       if (/PGRST202|42883/.test(String(error?.code || ''))
         || /get_control_case_detail.*(?:does not exist|schema cache)/i.test(error?.message || '')) {
         controlCaseDetailUnavailable = true;
-        controlDetails(item);
+        details(item);
         return;
       }
       node.querySelector('[data-control-case-detail-root]').textContent =
@@ -3057,6 +3102,16 @@
         await finish?.();
       }
     });
+  }
+
+  function linkedFluxCycle(item) {
+    const records = data.tables.flatMap(table => table.items.map(entry => ({ ...entry,
+      tableId: table.id, tableName: table.name })));
+    const send = item.movement === 'Envio' ? records.find(entry => entry.id === item.id)
+      : item.returnOf ? records.find(entry => entry.id === item.returnOf && entry.movement === 'Envio') : null;
+    const receipt = item.movement === 'Recebimento' ? records.find(entry => entry.id === item.id)
+      : records.find(entry => entry.returnOf === item.id && entry.movement === 'Recebimento');
+    return { send: send || null, receipt: receipt || null };
   }
 
   function fluxDetails(item) {
@@ -4211,7 +4266,7 @@
       void selectModuleTable(tableStep.dataset.tableId, tableStep.dataset.moduleTableStep);
       return;
     }
-    if (controlMode) {
+    if (controlMode || fluxMode) {
       const detailTab = event.target.closest('[data-control-case-tab]');
       if (detailTab) {
         renderControlCaseDetail(detailTab.closest('.inv-modal'), detailTab.dataset.controlCaseTab);

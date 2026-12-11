@@ -11,6 +11,25 @@ const sdk = `(() => {
       { id: 'envio-out', equipment: 'Impressora', tag: 'IMP-02', movement: 'Envio', status: 'Pendente', reason: 'Manutenção', send_date: '2026-10-14' }
     ] }
   ];
+  const fluxCycleMonths = [
+    { id: 'flux-oct', name: 'OUTUBRO 2026', flux_items: [
+      { id: 'cycle-send', equipment: 'Pin Pad', tag: 'PP004', movement: 'Envio', status: 'Entregue',
+        source_module: 'control', source_record_id: 'control-linked',
+        reason: 'Manutenção', send_date: '2026-10-14', sender_company: 'Matriz',
+        destination_company: 'Filial Ajuda', notes: 'Falha no teclado' }
+    ] },
+    { id: 'flux-dec', name: 'DEZEMBRO 2026', flux_items: [
+      { id: 'cycle-receipt', return_of: 'cycle-send', equipment: 'Pin Pad', tag: 'PP004',
+        movement: 'Recebimento', status: 'Recebido', reason: 'Manutenção', received_date: '2026-12-08',
+        sender_company: 'Filial Ajuda', destination_company: 'Matriz', receiver_responsible: 'Ricardo',
+        notes: 'Teste concluído' }
+    ] }
+  ];
+  const controlRows = [{ id: 'control-month', name: 'DEZEMBRO 2026', control_items: [
+    { id: 'control-1', equipment: 'Pin Pad', model: 'PPC 930', tag: 'PP001', status: 'Em manutenção',
+      cleaning_type: 'Preventiva', operational_status: 'Em manutenção',
+      operational_situation: 'Aguardando peça', control_item_logs: [] }
+  ] }];
   const query = table => {
     const backupFailure = window.__moduleBackupFailure && /^(inventory|control|flux)_backups?$|^(inventory|control|flux)_backup_settings$/.test(table);
     const envelope = data => ({ data: backupFailure ? null : data,
@@ -19,7 +38,12 @@ const sdk = `(() => {
     chain = new Proxy({}, {
       get(_target, property) {
         if (property === 'then') return (resolve, reject) => Promise.resolve(envelope(
-          table === 'profiles' ? profile : table === 'module_tables' && window.__testFluxMonths ? fluxMonths : []
+          table === 'profiles' ? profile : table === 'control_cases' && window.__testTechnicalCase
+            ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'control', source_id: 'control-linked',
+              equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico', opened_at: '2026-10-14T12:00:00Z' }]
+            : table === 'module_tables' && window.__testFluxCycle ? fluxCycleMonths
+            : table === 'module_tables' && window.__testFluxMonths ? fluxMonths
+            : table === 'module_tables' && window.__testControlRows ? controlRows : []
         )).then(resolve, reject);
         if (property === 'single' || property === 'maybeSingle') return () => Promise.resolve(envelope(table === 'profiles' ? profile : null));
         return () => chain;
@@ -34,7 +58,12 @@ const sdk = `(() => {
     },
     from: query,
     rpc: async name => ({
-      data: name === 'inventory_global_overview'
+      data: name === 'get_control_case_detail' && window.__testTechnicalCase
+        ? { case: { id: 'case-linked', equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico' },
+          item: { equipment: 'Pin Pad' }, tasks: [], interventions: [], components: [], movements: [], history: [] }
+        : name === 'control_case_duration_summary' && window.__testTechnicalCase ? []
+        : name === 'control_case_recurrence' && window.__testTechnicalCase ? { available: false }
+        : name === 'inventory_global_overview'
         ? { recent: [], total: 0, statuses: [], situations: [] }
         : { items: [], total: 0 },
       error: null
@@ -96,6 +125,16 @@ test('Home do Controle TI abre Nova OS para criar uma tabela', async ({ page }) 
   await expect(dialog.getByRole('button', { name: 'Criar' })).toBeVisible();
 });
 
+test('Home do Controle TI separa situação operacional da limpeza', async ({ page }) => {
+  await page.addInitScript(() => { window.__testControlRows = true; });
+  await page.goto('/control.html');
+  const sidebar = page.locator('.module-home-sidebar');
+  await expect(sidebar.getByRole('heading', { name: 'Distribuição por Status' })).toBeVisible();
+  await expect(sidebar.getByRole('heading', { name: 'Distribuição por Situação' })).toBeVisible();
+  await expect(sidebar.getByText('Aguardando peça')).toBeVisible();
+  await expect(sidebar.getByText('Preventiva')).toHaveCount(0);
+});
+
 test('Flux troca de mês com os filtros ativos e a casa retorna à Home', async ({ page }) => {
   await page.addInitScript(() => { window.__testFluxMonths = true; });
   await page.goto('/flux.html?table=flux-oct');
@@ -133,8 +172,37 @@ test('Flux abre a ficha unificada e navega pelo histórico sem perder o equipame
   const modal = page.locator('.eqd-modal');
   await expect(modal.getByText('Detalhes da Movimentação')).toBeVisible();
   await expect(modal.locator('.eqd-hero-copy h2')).toHaveText('Impressora');
-  await modal.getByRole('button', { name: 'Histórico', exact: true }).click();
+  await modal.getByRole('button', { name: 'Abrir histórico completo do equipamento' }).click();
   await expect(modal.getByRole('heading', { name: 'Histórico do equipamento' })).toBeVisible();
   await modal.getByRole('button', { name: 'Voltar aos detalhes' }).click();
   await expect(modal.locator('.eqd-hero-copy h2')).toHaveText('Impressora');
+  await expect(modal.getByText('Aguardando retorno.')).toBeVisible();
+  await expect(modal.getByRole('button', { name: 'Detalhes técnicos' })).toHaveCount(0);
+});
+
+test('Flux mostra envio e recebimento vinculados em meses distintos', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxCycle = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Abrir histórico de Pin Pad' }).click();
+  let modal = page.locator('.eqd-modal');
+  const sendCard = modal.locator('.eqd-card', { has: page.getByRole('heading', { name: 'Envio do equipamento' }) });
+  const receiptCard = modal.locator('.eqd-card', { has: page.getByRole('heading', { name: 'Recebimento do equipamento' }) });
+  await expect(sendCard.getByText('Falha no teclado')).toBeVisible();
+  await expect(receiptCard.getByText('Teste concluído')).toBeVisible();
+  await modal.getByRole('button', { name: /Acessar registro de recebimento/ }).click();
+  modal = page.locator('.eqd-modal');
+  await expect(page.getByRole('combobox', { name: 'Mês e ano' })).toHaveValue('flux-dec');
+  await expect(modal.locator('.eqd-card', { has: page.getByRole('heading', { name: 'Envio do equipamento' }) }).getByText('Falha no teclado')).toBeVisible();
+  await modal.getByRole('button', { name: /Acessar registro de envio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Mês e ano' })).toHaveValue('flux-oct');
+});
+
+test('Flux abre o chamado técnico vinculado sem criar outro', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxCycle = true; window.__testTechnicalCase = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Abrir histórico de Pin Pad' }).click();
+  await page.getByRole('button', { name: 'Detalhes técnicos' }).click();
+  const detail = page.locator('.control-case-dialog');
+  await expect(detail.getByText('Chamado case-linked')).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
 });

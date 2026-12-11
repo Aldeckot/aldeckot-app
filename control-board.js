@@ -164,6 +164,19 @@
     return Object.fromEntries(counts);
   }
 
+  function distributions(items) {
+    const rows = (getter, palette, missingLabel) => {
+      const { counts, missing } = valuesFor(items, getter, palette);
+      const result = [...counts].map(([label, count]) => ({ label, count, color: palette[label][1] }));
+      if (missing) result.push({ label: missingLabel, count: missing, color: missingColor });
+      return result;
+    };
+    return {
+      status: rows(statusFor, statuses, 'Status a revisar'),
+      situation: rows(situationFor, situations, 'Sem situação definida')
+    };
+  }
+
   function sidebar(items, canManage) {
     const situation = valuesFor(items, situationFor, situations);
     const legend = ({ counts, missing }, palette, description) => `<div class="control-board-legend">${[...counts].map(([name, count]) =>
@@ -197,7 +210,7 @@
         `<option value="${size}"${pageSize === size ? ' selected' : ''}>${size}</option>`).join('')}</select></label>`;
   }
 
-  const api = { statuses, situations, statusFor, situationFor, statusCounts, matches, periods, options, pill, row,
+  const api = { statuses, situations, statusFor, situationFor, statusCounts, distributions, matches, periods, options, pill, row,
     tableMarkup, sidebar, pagination, headerScene, pdfDialog, pdfReport };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotControlBoard = api;

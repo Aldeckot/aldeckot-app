@@ -57,3 +57,9 @@ body.inventory-open .inv-dialog.eqd-dialog.inv-status-glow{border-color:#6dcfff!
 .eqd-modal.eqd-editing .eqd-hero{margin-bottom:0}
 .eqd-photo img{box-sizing:border-box;display:block;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
 .eqd-photo img[hidden]{display:none}
+.eqd-summary-trigger{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.eqd-summary-trigger:hover .eqd-summary-row,.eqd-summary-trigger:focus-visible .eqd-summary-row{background:#0b466633}
+.eqd-summary-trigger:focus-visible{outline:2px solid #45c9f3;outline-offset:3px;border-radius:6px}
+.eqd-hero-actions [data-eqd-technical][hidden]{display:none!important}
+.eqd-linked-record{display:block;width:100%;margin-top:10px;padding:9px 11px;border:1px solid #39b9ef;border-radius:9px;background:#06406680;color:#9eeaff;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.eqd-linked-record:hover,.eqd-linked-record:focus-visible{background:#075b88;color:#fff;outline:1px solid #54d8ff}
