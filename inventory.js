@@ -2455,7 +2455,13 @@
       const details = await Promise.allSettled(cases.slice(0, 15)
         .map(entry => backend().control.caseDetail(entry.id)));
       if (!node.isConnected || node.dataset.itemId !== item.id) return;
-      target.innerHTML = cases.length ? cases.map((entry, index) => `<article class="eqd-maintenance-row"><b>${escape(entry.ticket_state || 'Estado não informado')}</b><span>${escape(entry.followup_kind === 'verification' ? 'Verificação' : 'Manutenção')} · ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.opened_at))}${entry.closed_at ? ` · concluída em ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.closed_at))}` : ''}</span>${(controlMode || fluxMode) && window.AldeckotControlCaseDetail && !controlCaseDetailUnavailable ? `<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button>` : ''}${details[index]?.status === 'fulfilled' && window.AldeckotControlCaseDetail ? `<details><summary>Ver diagnóstico e intervenções</summary>${window.AldeckotControlCaseDetail.history(details[index].value, [])}</details>` : ''}</article>`).join('')
+      target.innerHTML = cases.length ? cases.map((entry, index) => {
+        const caseAction = !controlMode && !fluxMode && entry.control_item_id
+          ? `<a class="inv-ghost" href="control.html?${escape(new URLSearchParams({ item: entry.control_item_id, case: entry.id }).toString())}">Abrir no Controle TI</a>`
+          : (controlMode || fluxMode) && window.AldeckotControlCaseDetail && !controlCaseDetailUnavailable
+            ? `<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button>` : '';
+        return `<article class="eqd-maintenance-row"><b>${escape(entry.ticket_state || 'Estado não informado')}</b><span>${escape(entry.followup_kind === 'verification' ? 'Verificação' : 'Manutenção')} · ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.opened_at))}${entry.closed_at ? ` · concluída em ${escape(window.AldeckotEquipmentDetailView.dateTime(entry.closed_at))}` : ''}</span>${caseAction}${details[index]?.status === 'fulfilled' && window.AldeckotControlCaseDetail ? `<details><summary>Ver diagnóstico e intervenções</summary>${window.AldeckotControlCaseDetail.history(details[index].value, [])}</details>` : ''}</article>`;
+      }).join('')
         : '<p class="eqd-empty">Nenhum chamado de manutenção vinculado a este equipamento.</p>';
       const pending = cases.filter(entry => !entry.closed_at).length;
       node.querySelector('[data-eqd-maintenance]').textContent = pending ? `${pending} ${pending === 1 ? 'chamado pendente' : 'chamados pendentes'} no Controle TI` : 'Sem pendências de manutenção registradas';

@@ -68,3 +68,4 @@ body.inventory-open .inv-dialog.eqd-dialog.inv-status-glow{border-color:#6dcfff!
 .eqd-editor-change-summary{margin:14px 0 0;padding:8px 11px;border:1px solid #45d8ff80;border-radius:9px;background:#0643668c;color:#b9eeff;font-size:13px;font-weight:700}
 .eqd-editor-change-summary[hidden]{display:none}
 .theme-light .eqd-editor-change-summary{background:#e2f6ff;color:#075379}
+.eqd-maintenance-row a.inv-ghost{display:inline-flex;align-items:center;margin-top:9px;text-decoration:none;border:1px solid #36749a}

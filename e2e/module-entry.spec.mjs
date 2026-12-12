@@ -53,10 +53,17 @@ const sdk = `(() => {
     chain = new Proxy({}, {
       get(_target, property) {
         if (property === 'then') return (resolve, reject) => Promise.resolve(envelope(
-          table === 'profiles' ? profile : table === 'control_cases' && window.__testTechnicalCase
+          table === 'profiles' ? profile : table === 'control_items' && window.__testInventoryCase
+            ? [{ id: 'control-linked' }]
+            : table === 'control_cases' && window.__testInventoryCase
+            ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'inventory',
+              source_id: inventoryItem.id, equipment: 'Impressora Térmica', tag: 'IMPR001',
+              ticket_state: 'Em diagnóstico', opened_at: '2026-12-10T12:00:00Z' }]
+            : table === 'control_cases' && window.__testTechnicalCase
             ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'control', source_id: 'control-linked',
               equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico', opened_at: '2026-10-14T12:00:00Z' }]
-            : table === 'module_tables' && window.__testInventoryCleaning ? inventoryRows
+            : table === 'module_tables' && window.__testInventoryCleaning
+              && window.location.pathname.endsWith('/inventory.html') ? inventoryRows
             : table === 'inventory_items' && window.__testInventoryCleaning ? [inventoryItem]
             : table === 'equipment_events' && window.__testInventoryCleaning && window.__cleaningWrite
               ? [{ id: 'cleaning-event', source_module: 'inventory', source_id: inventoryItem.id,
@@ -67,6 +74,9 @@ const sdk = `(() => {
             : table === 'module_tables' && window.__testFluxReturn ? fluxReturnMonths
             : table === 'module_tables' && window.__testFluxCycle ? fluxCycleMonths
             : table === 'module_tables' && window.__testFluxMonths ? fluxMonths
+            : table === 'module_tables' && window.__testInventoryCase ? [{ id: 'control-month', name: 'DEZEMBRO 2026',
+              control_items: [{ id: 'control-linked', equipment: 'Impressora Térmica', tag: 'IMPR001',
+                status: 'Em manutenção', inventory_item_id: inventoryItem.id, control_item_logs: [] }] }]
             : table === 'module_tables' && window.__testControlRows ? controlRows : []
         )).then(resolve, reject);
         if (property === 'single' || property === 'maybeSingle') return () => Promise.resolve(envelope(table === 'profiles' ? profile : null));
@@ -82,10 +92,15 @@ const sdk = `(() => {
     },
     from: query,
     rpc: async (name, args) => ({
-      data: name === 'get_control_case_detail' && window.__testTechnicalCase
+      data: name === 'get_control_case_detail' && window.__testInventoryCase
+        ? { case: { id: 'case-linked', control_item_id: 'control-linked', equipment: 'Impressora Térmica',
+          ticket_state: 'Em diagnóstico' }, item: { equipment: 'Impressora Térmica' },
+          tasks: [], interventions: [], components: [], movements: [], history: [] }
+        : name === 'get_control_case_detail' && window.__testTechnicalCase
         ? { case: { id: 'case-linked', equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico' },
           item: { equipment: 'Pin Pad' }, tasks: [], interventions: [], components: [], movements: [], history: [] }
-        : name === 'control_case_duration_summary' && window.__testTechnicalCase ? []
+        : name === 'control_source_equipment_state' && window.__testInventoryCase ? []
+        : name === 'control_case_duration_summary' && (window.__testTechnicalCase || window.__testInventoryCase) ? []
         : name === 'control_case_recurrence' && window.__testTechnicalCase ? { available: false }
         : name === 'inventory_global_page' && window.__testInventoryCleaning
           ? { items: [{ id: inventoryItem.id }], total: 1, page: 1, pageSize: 25 }
@@ -310,6 +325,19 @@ test('Inventário registra limpeza com observação em quadro próprio', async (
     .toBe('Borracha e superfície higienizadas');
   modal = page.locator('.eqd-modal');
   await expect(modal.locator('[data-eqd-cleaning-history]')).toContainText('Borracha e superfície higienizadas');
+});
+
+test('Inventário abre o chamado vinculado no Controle TI', async ({ page }) => {
+  await page.addInitScript(() => { window.__testInventoryCleaning = true; window.__testInventoryCase = true; });
+  await page.goto('/inventory.html?table=inv-printers');
+  await page.locator('tr[data-inv-item]').click();
+  const modal = page.locator('.eqd-modal');
+  await modal.getByRole('button', { name: /Consultar registros e pendências no Controle TI/ }).click();
+  const link = modal.getByRole('link', { name: 'Abrir no Controle TI' });
+  await expect(link).toHaveAttribute('href', 'control.html?item=control-linked&case=case-linked');
+  await link.click();
+  await expect(page).toHaveURL(/control\.html(?:\?|$)/);
+  await expect(page.locator('.control-case-dialog')).toContainText('Chamado case-linked');
 });
 
 test('Inventário identifica campos alterados durante edição conjunta', async ({ page }) => {
