@@ -7,20 +7,15 @@ body.home-operational {
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
-/* A camada acompanha a mesma órbita do wallpaper e desenha apenas dentro da tela do notebook. */
-body.home-operational .home-notebook-animation {
-  position: fixed; inset: -3%; z-index: 1; pointer-events: none;
-  animation: aldeckot-wallpaper-orbit var(--aldeckot-wallpaper-duration) ease-in-out infinite;
-  animation-delay: var(--aldeckot-wallpaper-phase);
-  transform-origin: center center;
+/* As ondas e o notebook compartilham a mesma camada, escala e movimento. */
+body.home-operational.home-page:not(.theme-light) .app:not(:has(.theme-switch:checked))::before {
+  background-image: url('assets/home-notebook-waves.svg?v=2.2.39'), var(--aldeckot-wallpaper-dark) !important;
+  background-size: cover, cover !important;
 }
-body.home-operational .home-notebook-animation :is(img, svg) {
-  display: block; width: 100%; height: 100%; object-fit: cover;
-}
-body.home-operational.theme-light .home-notebook-animation,
-body.home-operational .app:has(.theme-switch:checked) .home-notebook-animation { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  body.home-operational .home-notebook-animation { display: none; }
+  body.home-operational.home-page:not(.theme-light) .app:not(:has(.theme-switch:checked))::before {
+    background-image: var(--aldeckot-wallpaper-dark) !important;
+  }
 }
 
 /* Mantém os gráficos alinhados e dá folga ao aro externo do Resumo Global. */

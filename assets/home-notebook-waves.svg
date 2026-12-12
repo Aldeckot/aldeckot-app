@@ -1,35 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice">
   <defs>
     <clipPath id="notebook-screen">
-      <path d="M1177 202 L1250 202 L1242 261 L1168 261 Z"/>
+      <path d="M1180 205 L1246 205 L1239 257 L1172 257 Z"/>
     </clipPath>
-    <linearGradient id="wave" x1="0" x2="1" y1="0" y2="0">
-      <stop stop-color="#0b62e9" stop-opacity="0"/>
-      <stop offset=".35" stop-color="#20aeff" stop-opacity=".78"/>
-      <stop offset=".72" stop-color="#79dcff" stop-opacity=".95"/>
-      <stop offset="1" stop-color="#0b62e9" stop-opacity="0"/>
+    <linearGradient id="deep-wave" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#369cff" stop-opacity=".75"/>
+      <stop offset=".52" stop-color="#1769e6" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#03185b" stop-opacity=".08"/>
     </linearGradient>
-    <linearGradient id="scan" x1="0" x2="1" y1="0" y2="0">
-      <stop stop-color="#45bbff" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#8be5ff" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#45bbff" stop-opacity="0"/>
+    <linearGradient id="light-wave" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#8bdcff" stop-opacity=".72"/>
+      <stop offset=".45" stop-color="#279dff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#1173d8" stop-opacity="0"/>
     </linearGradient>
-    <filter id="soft-glow" x="-30%" y="-80%" width="160%" height="260%">
-      <feGaussianBlur stdDeviation="1.5"/>
-    </filter>
   </defs>
   <g clip-path="url(#notebook-screen)">
-    <rect x="1168" y="201" width="83" height="61" fill="#064fac" opacity=".08">
-      <animate attributeName="opacity" values=".08;.22;.08" dur="5.8s" repeatCount="indefinite"/>
-    </rect>
-    <g fill="none" stroke="url(#wave)" stroke-linecap="round">
-      <path d="M1154 251 C1178 251 1184 229 1203 232 S1223 255 1264 215" stroke-width="5" opacity=".7" filter="url(#soft-glow)"/>
-      <path d="M1154 251 C1178 251 1184 229 1203 232 S1223 255 1264 215" stroke-width="1.8" opacity=".8"/>
-      <path d="M1155 259 C1184 257 1196 240 1210 244 S1234 225 1263 221" stroke-width="1.1" opacity=".55"/>
-      <animateTransform attributeName="transform" type="translate" values="-11 0;8 0;-11 0" dur="6.2s" repeatCount="indefinite"/>
-    </g>
-    <rect x="1154" y="202" width="15" height="59" fill="url(#scan)" opacity=".38">
-      <animate attributeName="x" values="1154;1255;1154" dur="8s" repeatCount="indefinite"/>
-    </rect>
+    <path fill="url(#deep-wave)" d="M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z">
+      <animate attributeName="d" dur="5.6s" repeatCount="indefinite" values="M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z;M1158 251 C1181 231 1195 244 1210 236 S1239 217 1260 224 L1260 264 L1158 264 Z;M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z"/>
+      <animate attributeName="opacity" dur="5.6s" repeatCount="indefinite" values=".5;.9;.5"/>
+    </path>
+    <path fill="url(#light-wave)" d="M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z">
+      <animate attributeName="d" dur="7.2s" repeatCount="indefinite" values="M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z;M1158 258 C1182 235 1195 250 1210 240 S1235 235 1260 208 L1260 264 L1158 264 Z;M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z"/>
+      <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" values=".78;.45;.78"/>
+    </path>
   </g>
 </svg>
