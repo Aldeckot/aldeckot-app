@@ -59,6 +59,10 @@ const sdk = `(() => {
             ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'inventory',
               source_id: inventoryItem.id, equipment: 'Impressora Térmica', tag: 'IMPR001',
               ticket_state: 'Em diagnóstico', opened_at: '2026-12-10T12:00:00Z' }]
+            : table === 'control_cases' && window.__testControlRows
+            ? [{ id: 'case-control-home', control_item_id: 'control-1', source_module: 'control',
+              source_id: 'control-1', equipment: 'Pin Pad', tag: 'PP001',
+              ticket_state: 'Em diagnóstico', opened_at: '2026-12-10T12:00:00Z' }]
             : table === 'control_cases' && window.__testTechnicalCase
             ? [{ id: 'case-linked', control_item_id: 'control-linked', source_module: 'control', source_id: 'control-linked',
               equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico', opened_at: '2026-10-14T12:00:00Z' }]
@@ -98,6 +102,10 @@ const sdk = `(() => {
           tasks: [], interventions: [], components: [], movements: [], history: [] }
         : name === 'get_control_case_detail' && window.__testTechnicalCase
         ? { case: { id: 'case-linked', equipment: 'Pin Pad', tag: 'PP004', ticket_state: 'Em diagnóstico' },
+          item: { equipment: 'Pin Pad' }, tasks: [], interventions: [], components: [], movements: [], history: [] }
+        : name === 'get_control_case_detail' && window.__testControlRows
+        ? { case: { id: 'case-control-home', control_item_id: 'control-1',
+          equipment: 'Pin Pad', tag: 'PP001', ticket_state: 'Em diagnóstico' },
           item: { equipment: 'Pin Pad' }, tasks: [], interventions: [], components: [], movements: [], history: [] }
         : name === 'control_source_equipment_state' && window.__testInventoryCase ? []
         : name === 'control_case_duration_summary' && (window.__testTechnicalCase || window.__testInventoryCase) ? []
@@ -175,6 +183,7 @@ test('Home do Controle TI abre Nova OS para criar uma tabela', async ({ page }) 
 });
 
 test('Home do Controle TI separa situação operacional da limpeza', async ({ page }) => {
+  await page.setViewportSize({ width: 1495, height: 836 });
   await page.addInitScript(() => { window.__testControlRows = true; });
   await page.goto('/control.html');
   const sidebar = page.locator('.module-home-sidebar');
@@ -182,6 +191,16 @@ test('Home do Controle TI separa situação operacional da limpeza', async ({ pa
   await expect(sidebar.getByRole('heading', { name: 'Distribuição por Situação' })).toBeVisible();
   await expect(sidebar.getByText('Aguardando peça')).toBeVisible();
   await expect(sidebar.getByText('Preventiva')).toHaveCount(0);
+  const table = page.locator('.inventory-module-data-control .inventory-data');
+  await expect(table).toBeVisible();
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await table.locator('tbody tr').click();
+  await expect(page.locator('.control-classification-card')).toBeVisible();
+  await expect(page.locator('.control-case-action-card')).toBeVisible();
+  await expect(page.locator('.control-classification-card')).toBeInViewport();
+  await expect(page.locator('.control-case-action-card')).toBeInViewport();
+  await page.locator('.control-case-action-card').getByRole('button', { name: 'Editar e concluir chamado' }).click();
+  await expect(page.locator('.control-case-detail').getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
 });
 
 test('Flux troca de mês com os filtros ativos e a casa retorna à Home', async ({ page }) => {
@@ -230,8 +249,14 @@ test('Flux abre a ficha unificada e navega pelo histórico sem perder o equipame
 });
 
 test('Flux mostra envio e recebimento vinculados em meses distintos', async ({ page }) => {
+  await page.setViewportSize({ width: 1495, height: 836 });
   await page.addInitScript(() => { window.__testFluxCycle = true; });
   await page.goto('/flux.html?table=flux-oct');
+  const card = page.locator('.flux-card').first();
+  await expect(card.locator('.flux-card-direction.send')).toHaveCount(1);
+  await expect(card.locator('.flux-card-direction.entry')).toHaveCount(1);
+  await expect(card.locator('.flux-card-status')).toHaveClass(/entregue/);
+  await expect(card.locator('.flux-card-status')).toHaveCSS('color', 'rgb(74, 234, 156)');
   await page.getByRole('button', { name: 'Abrir histórico de Pin Pad' }).click();
   let modal = page.locator('.eqd-modal');
   const sendCard = modal.locator('.eqd-card', { has: page.getByRole('heading', { name: 'Envio do equipamento' }) });
@@ -241,6 +266,8 @@ test('Flux mostra envio e recebimento vinculados em meses distintos', async ({ p
   await modal.getByRole('button', { name: /Acessar registro de recebimento/ }).click();
   modal = page.locator('.eqd-modal');
   await expect(page.getByRole('combobox', { name: 'Mês e ano' })).toHaveValue('flux-dec');
+  await expect(page.locator('.flux-card').first().locator('.flux-card-status')).toHaveClass(/recebido/);
+  await expect(page.locator('.flux-card').first().locator('.flux-card-status')).toHaveCSS('color', 'rgb(66, 223, 180)');
   await expect(modal.locator('.eqd-card', { has: page.getByRole('heading', { name: 'Envio do equipamento' }) }).getByText('Falha no teclado')).toBeVisible();
   await modal.getByRole('button', { name: /Acessar registro de envio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Mês e ano' })).toHaveValue('flux-oct');
@@ -256,10 +283,14 @@ test('Flux abre o chamado técnico vinculado sem criar outro', async ({ page }) 
   await expect(detail.getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
 });
 
-test('Flux inicia retorno diretamente no cartão do envio entregue', async ({ page }) => {
+test('Flux inicia retorno dentro dos detalhes do envio entregue', async ({ page }) => {
+  await page.setViewportSize({ width: 1495, height: 836 });
   await page.addInitScript(() => { window.__testFluxReturn = true; });
   await page.goto('/flux.html?table=flux-oct');
-  await page.getByRole('button', { name: 'Registrar retorno de Pin Pad' }).click();
+  await expect(page.locator('.flux-card-entry > .flux-register-return')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Abrir histórico de Pin Pad' }).click();
+  await expect(page.locator('.flux-return-section').getByRole('button', { name: 'Registrar retorno' })).toBeInViewport();
+  await page.locator('.flux-return-section').getByRole('button', { name: 'Registrar retorno' }).click();
   const form = page.locator('[data-flux-return-form]');
   await expect(form.locator('[name="sourceTableId"]')).toHaveValue('flux-oct');
   await expect(form.locator('[name="sendId"]')).toHaveValue('returnable-send');

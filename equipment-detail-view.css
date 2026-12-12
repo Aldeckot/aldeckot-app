@@ -69,3 +69,10 @@ body.inventory-open .inv-dialog.eqd-dialog.inv-status-glow{border-color:#6dcfff!
 .eqd-editor-change-summary[hidden]{display:none}
 .theme-light .eqd-editor-change-summary{background:#e2f6ff;color:#075379}
 .eqd-maintenance-row a.inv-ghost{display:inline-flex;align-items:center;margin-top:9px;text-decoration:none;border:1px solid #36749a}
+.control-classification-card .eqd-card-body,.control-case-action-card .eqd-card-body{display:grid;gap:8px}
+.control-classification-card p,.control-case-action-card p{margin:0;color:#bad6e7;font-size:13px;line-height:1.4}
+.control-classification-card b,.control-case-action-card b{color:#f5fbff}
+.control-classification-card button,.control-case-action-card button{justify-self:start;margin-top:3px;border:1px solid #48c8f0;border-radius:8px;background:linear-gradient(110deg,#09527d,#0876b5);box-shadow:inset 0 1px #b5ecff55;color:#fff;font-weight:700;cursor:pointer}
+.control-classification-card button:hover,.control-case-action-card button:hover{background:linear-gradient(110deg,#0a699c,#0a8ac9)}
+.theme-light .control-classification-card p,.theme-light .control-case-action-card p{color:#365f79}
+.theme-light .control-classification-card b,.theme-light .control-case-action-card b{color:#153b57}

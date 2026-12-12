@@ -672,12 +672,11 @@
     }
     if (fluxMode) {
       const results = fluxGroups(table, state);
-      const returnableIds = new Set(eligibleFluxReturns().map(item => item.id));
       const lastPage = Math.max(1, Math.ceil(results.length / state.pageSize));
       state.page = Math.max(1, Math.min(state.page, lastPage));
       const shown = results.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
       const list = document.querySelector('.flux-card-list');
-      if (list) list.innerHTML = shown.length ? shown.map(group => fluxCardMarkup(group, returnableIds)).join('')
+      if (list) list.innerHTML = shown.length ? shown.map(group => fluxCardMarkup(group)).join('')
         : '<p class="flux-card-empty">Nenhum equipamento corresponde aos filtros deste mês.</p>';
       let footer = document.querySelector('.inventory-pagination');
       if (!footer) {
@@ -1255,12 +1254,13 @@
   }
 
   const fluxGroups = (table, filters) => window.AldeckotFluxCycles?.groups(data.tables, table.id, filters) || [];
-  function fluxCardMarkup(group, returnableIds = new Set()) {
+  function fluxCardMarkup(group) {
     const item = group.latest;
     const cycle = group.cycle;
     const outbound = cycle?.send || (item.movement === 'Envio' ? item : null);
     const inbound = cycle?.entry || (item.movement === 'Recebimento' ? item : null);
-    const direction = item.movement === 'Recebimento' ? 'entry' : 'send';
+    const direction = inbound?.returnOf && outbound ? 'returned'
+      : item.movement === 'Recebimento' ? 'entry' : 'send';
     const sent = outbound?.sendDate ? dateValue(outbound.sendDate) : '—';
     const sender = escape(outbound?.senderCompany || inbound?.senderCompany || item.senderCompany || 'Origem não informada');
     const destination = escape(inbound?.destinationCompany || outbound?.destinationCompany || 'Destino não informado');
@@ -1270,10 +1270,8 @@
       : outbound?.deliveredAt ? 'Entrega' : arrivalDate ? 'Data registrada' : 'Entrada';
     const arrivalDisplay = outbound?.deliveredAt && !inbound
       ? dateTimeValue(outbound.deliveredAt) : arrivalDate ? dateValue(arrivalDate) : 'Sem confirmação';
-    const returnAction = canManage() && outbound && !inbound && returnableIds.has(outbound.id)
-      ? `<button type="button" class="flux-register-return" data-flux-register-return="${escape(outbound.id)}">Registrar retorno de ${escape(outbound.equipment)}</button>` : '';
     return `<div class="flux-card-entry"><article class="flux-card" data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId || '')}" tabindex="0" role="button" aria-label="Abrir histórico de ${escape(item.equipment)}">
-      <span class="flux-card-direction ${direction}" aria-hidden="true">${fluxIcon('direction')}</span>
+      <span class="flux-card-directions ${direction}" aria-hidden="true">${outbound ? `<span class="flux-card-direction send">${fluxIcon('direction')}</span>` : ''}${inbound ? `<span class="flux-card-direction ${inbound.returnOf ? 'entry' : 'direct'}">${fluxIcon('direction')}</span>` : ''}</span>
       <div class="flux-card-identity"><b>${escape(item.equipment)}</b><small>${escape([item.brand, item.model].filter(Boolean).join(' · ') || 'Marca não informada')}</small><span>TAG: ${escape(item.tag || 'não informada')}</span></div>
       <div class="flux-card-route">
         <div class="flux-card-step send"><div class="flux-card-pill">${fluxIcon('send')}<div><b>Saída</b><time>${sent}</time></div></div><small title="${sender}">${sender}</small></div>
@@ -1287,7 +1285,7 @@
         ${inbound?.receivedDate ? `<span>${fluxIcon('clock')}<span>Recebido: ${dateValue(inbound.receivedDate)}</span></span>` : ''}
       </div>
       <span class="flux-card-status ${className(item.status)}">${escape(item.status || '—')}</span>
-    </article>${returnAction}</div>`;
+    </article></div>`;
   }
 
   function fluxHomeListing() {
@@ -1306,8 +1304,7 @@
   }
   function fluxHomeCardsMarkup() {
     const rows = fluxHomeListing().rows;
-    const returnableIds = new Set(eligibleFluxReturns().map(item => item.id));
-    return rows.length ? rows.map(group => `<div class="flux-home-entry"><span class="flux-home-period">${escape(tableControls.periodLabel({ name: group.tableName }))}</span>${fluxCardMarkup(group, returnableIds)}</div>`).join('')
+    return rows.length ? rows.map(group => `<div class="flux-home-entry"><span class="flux-home-period">${escape(tableControls.periodLabel({ name: group.tableName }))}</span>${fluxCardMarkup(group)}</div>`).join('')
       : '<p class="inventory-panel flux-home-empty">Nenhuma movimentação encontrada.</p>';
   }
   function fluxHomePaginationMarkup() {
@@ -1847,7 +1844,7 @@
         saved = true;
         await reloadInventory();
         renderInventory();
-        if (node.isConnected) details(activeTable()?.items.find(candidate => candidate.id === item.id) || item);
+        if (node.isConnected) details(data.tables.flatMap(table => table.items).find(candidate => candidate.id === item.id) || item);
       } catch (error) {
         form.querySelector('.control-board-feedback').textContent = saved
           ? 'Classificação salva. Reabra a tabela para ver os dados atualizados.' : backendMessage(error);
@@ -2590,14 +2587,6 @@
        <div class="inv-detail">Situação do chamado<b>${controlBoard.pill(controlBoard.situationFor(item), controlBoard.situations, { empty: 'Sem situação definida' })}</b></div>
        ${item.equipmentState?.situation ? '<div class="inv-detail">Situação física atual<b>' + escape(item.equipmentState.situation) + '</b></div>' : ''}
        ${item.equipmentState?.cleaning_type ? '<div class="inv-detail">Limpeza atual no cadastro<b>' + cleaningPill(item.equipmentState.cleaning_type) + '</b></div>' : ''}`);
-    if (canManage() && data.controlBoardReady) {
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'inv-ghost';
-      edit.textContent = 'Editar classificação';
-      edit.addEventListener('click', () => controlClassificationForm(item));
-      node.querySelector('.inv-actions')?.prepend(edit);
-    }
     if (data.controlBoardReady) {
       const timeline = document.createElement('section');
       timeline.className = 'inv-equipment-section';
@@ -2647,6 +2636,28 @@
     }
     applyStatusModalGlow(node, item.status);
     unifyDetailModal(node, item);
+    const column = node.querySelector('[data-eqd-screen="detail"] .eqd-column:last-child');
+    if (column) {
+      const classification = document.createElement('section');
+      classification.className = 'eqd-card control-classification-card';
+      classification.innerHTML = `<h3>Classificação operacional</h3><div class="eqd-card-body"><p>Status: <b>${escape(controlBoard.statusFor(item) || 'A revisar')}</b></p><p>Situação: <b>${escape(controlBoard.situationFor(item) || 'Sem situação definida')}</b></p>${canManage() && data.controlBoardReady ? '<button type="button" class="inv-primary" data-control-edit-classification>Editar classificação</button>' : ''}</div>`;
+      column.append(classification);
+      classification.querySelector('[data-control-edit-classification]')?.addEventListener('click', () => controlClassificationForm(item));
+      const caseCard = document.createElement('section');
+      caseCard.className = 'eqd-card control-case-action-card';
+      caseCard.innerHTML = '<h3>Chamado técnico</h3><div class="eqd-card-body" role="status">Consultando chamados vinculados…</div>';
+      column.append(caseCard);
+      column.firstElementChild?.after(caseCard, classification);
+      relatedControlCases(node, item).then(cases => {
+        if (!caseCard.isConnected || node.dataset.itemId !== item.id) return;
+        const current = cases.find(entry => !entry.closed_at) || cases[0];
+        caseCard.querySelector('.eqd-card-body').innerHTML = current
+          ? `<p>Estado: <b>${escape(current.ticket_state || 'A revisar')}</b></p><p>Aberto em ${escape(dateTimeValue(current.opened_at))}</p><button type="button" class="inv-primary" data-control-open-case="${escape(current.id)}">${canManage() && !current.closed_at ? 'Editar e concluir chamado' : 'Ver detalhes do chamado'}</button>`
+          : '<p>Nenhum chamado técnico vinculado a este equipamento.</p>';
+      }).catch(() => {
+        if (caseCard.isConnected) caseCard.querySelector('.eqd-card-body').textContent = 'Não foi possível consultar os chamados agora.';
+      });
+    }
   }
 
   function renderControlCaseDetail(node, tab = 'overview') {
@@ -3360,6 +3371,16 @@
     }
     applyStatusModalGlow(node, item.status);
     unifyDetailModal(node, item);
+    if (canManage() && item.movement === 'Envio'
+      && eligibleFluxReturns().some(candidate => candidate.id === item.id)) {
+      const column = node.querySelector('[data-eqd-screen="detail"] .eqd-column:first-child');
+      if (column) {
+        const returnCard = document.createElement('section');
+        returnCard.className = 'eqd-card flux-return-section';
+        returnCard.innerHTML = `<h3>Retorno do equipamento</h3><div class="eqd-card-body"><p>A entrega foi confirmada. Registre a devolução física vinculada a este envio.</p><button type="button" class="inv-primary" data-flux-register-return="${escape(item.id)}">Registrar retorno</button></div>`;
+        column.firstElementChild?.after(returnCard);
+      }
+    }
     if (canManage() && ['Pendente', 'Em Trânsito'].includes(item.status)) {
       const movementCard = [...node.querySelectorAll('[data-eqd-screen="detail"] .eqd-card')]
         .find(section => section.querySelector('h3 span')?.textContent ===
@@ -4409,7 +4430,7 @@
       const openCase = event.target.closest('[data-control-open-case]');
       if (openCase) {
         const itemId = openCase.closest('.inv-modal')?.dataset.itemId;
-        const item = activeTable()?.items.find(entry => entry.id === itemId);
+        const item = data.tables.flatMap(table => table.items).find(entry => entry.id === itemId);
         if (item) void showControlCaseDetail(item, openCase.dataset.controlOpenCase);
         return;
       }

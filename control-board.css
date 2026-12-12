@@ -148,6 +148,16 @@ body.inventory-open .control-board-layout .inventory-chart-bar {
 }
 .control-board-table { overflow: hidden; }
 .control-board-table .inventory-data-wrap { background: transparent !important; border: 0; overflow: auto; }
+.inventory-module-data-control{border:1px solid #315f87;border-radius:12px;overflow-x:auto;box-shadow:inset 0 1px #87d7ff24,0 12px 28px #02091875}
+.inventory-module-data-control .inventory-data{width:100%;min-width:780px;border-collapse:collapse}
+.inventory-module-data-control .inventory-data th{height:42px;padding:10px 12px!important;background:linear-gradient(180deg,#183d60aa,#102c49aa)!important;color:#c8eaff!important;font-size:10px;font-weight:700;letter-spacing:.025em;text-transform:uppercase}
+.inventory-module-data-control .inventory-data td{height:49px;padding:10px 12px!important;border-bottom:1px solid #36769a65!important;color:#edf6ff!important;font-size:12px;font-weight:550;white-space:nowrap!important}
+.inventory-module-data-control .inventory-data td:nth-child(2) b{font-size:13px;font-weight:700}
+.inventory-module-data-control .inventory-data tbody tr:hover td{background:#17496b93!important}
+.theme-light .inventory-module-data-control{border-color:#7aa9c7;box-shadow:0 8px 24px #19384e28}
+.theme-light .inventory-module-data-control .inventory-data th{background:#bad9eac9!important;color:#19425e!important}
+.theme-light .inventory-module-data-control .inventory-data td{color:#153750!important;border-bottom-color:#8cb5cd78!important}
+.theme-light .inventory-module-data-control .inventory-data tbody tr:hover td{background:#b9dcecbb!important}
 .control-board-layout .control-data { width: 100%; min-width: 880px; table-layout: fixed; }
 body.inventory-open[data-module="control"] .control-board-table .control-data :is(th,td) {
   height: 47px;
