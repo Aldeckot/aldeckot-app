@@ -2180,6 +2180,37 @@
     fields.append(columns);
   }
 
+  function unifiedEditorValues(form) {
+    return [...new FormData(form).entries(),
+      ...[...form.querySelectorAll('[data-inv-cleaning-type],[data-inv-cleaning-date]')]
+        .map(field => [field.dataset.invCleaningType !== undefined ? 'cleaningType' : 'cleaningDate', field.value])];
+  }
+
+  function trackUnifiedEditorChanges(form) {
+    const initial = new Map(JSON.parse(form.dataset.eqdInitial || '[]'));
+    const footer = form.querySelector('.inv-footer');
+    const summary = document.createElement('p');
+    summary.className = 'eqd-editor-change-summary';
+    summary.setAttribute('role', 'status');
+    summary.hidden = true;
+    footer?.before(summary);
+    const update = () => {
+      const changed = new Set(unifiedEditorValues(form)
+        .filter(([name, value]) => initial.get(name) !== value).map(([name]) => name));
+      form.querySelectorAll('.eqd-editor-card label, .eqd-editor-card .equipment-cleaning-edit')
+        .forEach(field => {
+          const names = [...field.querySelectorAll('[name],[data-inv-cleaning-type],[data-inv-cleaning-date]')]
+            .map(input => input.name || (input.dataset.invCleaningType !== undefined ? 'cleaningType' : 'cleaningDate'));
+          field.classList.toggle('eqd-field-changed', names.some(name => changed.has(name)));
+        });
+      summary.hidden = changed.size === 0;
+      summary.textContent = `${changed.size} ${changed.size === 1 ? 'campo alterado' : 'campos alterados'} ainda sem salvar`;
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    update();
+  }
+
   async function loadUnifiedPhoto(node, item) {
     const photo = node.querySelector('[data-eqd-photo]');
     const service = window.AldeckotEquipmentPhoto;
@@ -4613,7 +4644,7 @@
       const editor = document.querySelector('.eqd-modal .eqd-editor-overlay');
       if (editor) {
         const form = editor.querySelector('[data-inv-item-form]');
-        const changed = form && form.dataset.eqdInitial !== JSON.stringify([...new FormData(form).entries()]);
+        const changed = form && form.dataset.eqdInitial !== JSON.stringify(unifiedEditorValues(form));
         if (changed && !await window.AldeckotMessage.confirm('Há alterações não salvas. Descartar as alterações?',
           { title: 'Alterações não salvas', confirmText: 'Descartar' })) return;
         if (event.target.closest('.eqd-editor-overlay')) {
@@ -4696,7 +4727,8 @@
       const form = host?.querySelector('.eqd-editor-overlay [data-inv-item-form]');
       if (form) {
         decorateUnifiedEditor(host, form);
-        form.dataset.eqdInitial = JSON.stringify([...new FormData(form).entries()]);
+        form.dataset.eqdInitial = JSON.stringify(unifiedEditorValues(form));
+        trackUnifiedEditorChanges(form);
       }
       return;
     }

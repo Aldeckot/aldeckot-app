@@ -242,3 +242,23 @@ test('Inventário registra limpeza com observação em quadro próprio', async (
   modal = page.locator('.eqd-modal');
   await expect(modal.locator('[data-eqd-cleaning-history]')).toContainText('Borracha e superfície higienizadas');
 });
+
+test('Inventário identifica campos alterados durante edição conjunta', async ({ page }) => {
+  await page.addInitScript(() => { window.__testInventoryCleaning = true; });
+  await page.goto('/inventory.html?table=inv-printers');
+  await page.locator('tr[data-inv-item]').click();
+  await page.locator('.eqd-modal').getByRole('button', { name: 'Ações' }).click();
+  await page.locator('[data-inv-edit-item]').click();
+  const form = page.locator('.eqd-editor-overlay [data-inv-item-form]');
+  await form.locator('[name="model"]').fill('MP-4200 TH');
+  await expect(form.locator('.eqd-editor-change-summary')).toHaveText('1 campo alterado ainda sem salvar');
+  await expect(form.locator('[name="model"]').locator('xpath=ancestor::label')).toHaveClass(/eqd-field-changed/);
+  await form.locator('[name="status"]').selectOption('Reserva');
+  await expect(form.locator('.eqd-editor-change-summary')).toHaveText('2 campos alterados ainda sem salvar');
+  await form.locator('[name="model"]').fill('MP-4200');
+  await expect(form.locator('.eqd-editor-change-summary')).toHaveText('1 campo alterado ainda sem salvar');
+  await form.locator('[data-inv-cleaning-type]').selectOption('Regular');
+  await expect(form.locator('.eqd-editor-change-summary')).toHaveText('2 campos alterados ainda sem salvar');
+  await form.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByText('Há alterações não salvas. Descartar as alterações?')).toBeVisible();
+});
