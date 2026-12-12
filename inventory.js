@@ -672,11 +672,12 @@
     }
     if (fluxMode) {
       const results = fluxGroups(table, state);
+      const returnableIds = new Set(eligibleFluxReturns().map(item => item.id));
       const lastPage = Math.max(1, Math.ceil(results.length / state.pageSize));
       state.page = Math.max(1, Math.min(state.page, lastPage));
       const shown = results.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
       const list = document.querySelector('.flux-card-list');
-      if (list) list.innerHTML = shown.length ? shown.map(fluxCardMarkup).join('')
+      if (list) list.innerHTML = shown.length ? shown.map(group => fluxCardMarkup(group, returnableIds)).join('')
         : '<p class="flux-card-empty">Nenhum equipamento corresponde aos filtros deste mês.</p>';
       let footer = document.querySelector('.inventory-pagination');
       if (!footer) {
@@ -1254,7 +1255,7 @@
   }
 
   const fluxGroups = (table, filters) => window.AldeckotFluxCycles?.groups(data.tables, table.id, filters) || [];
-  function fluxCardMarkup(group) {
+  function fluxCardMarkup(group, returnableIds = new Set()) {
     const item = group.latest;
     const cycle = group.cycle;
     const outbound = cycle?.send || (item.movement === 'Envio' ? item : null);
@@ -1269,7 +1270,9 @@
       : outbound?.deliveredAt ? 'Entrega' : arrivalDate ? 'Data registrada' : 'Entrada';
     const arrivalDisplay = outbound?.deliveredAt && !inbound
       ? dateTimeValue(outbound.deliveredAt) : arrivalDate ? dateValue(arrivalDate) : 'Sem confirmação';
-    return `<article class="flux-card" data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId || '')}" tabindex="0" role="button" aria-label="Abrir histórico de ${escape(item.equipment)}">
+    const returnAction = canManage() && outbound && !inbound && returnableIds.has(outbound.id)
+      ? `<button type="button" class="flux-register-return" data-flux-register-return="${escape(outbound.id)}">Registrar retorno de ${escape(outbound.equipment)}</button>` : '';
+    return `<div class="flux-card-entry"><article class="flux-card" data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId || '')}" tabindex="0" role="button" aria-label="Abrir histórico de ${escape(item.equipment)}">
       <span class="flux-card-direction ${direction}" aria-hidden="true">${fluxIcon('direction')}</span>
       <div class="flux-card-identity"><b>${escape(item.equipment)}</b><small>${escape([item.brand, item.model].filter(Boolean).join(' · ') || 'Marca não informada')}</small><span>TAG: ${escape(item.tag || 'não informada')}</span></div>
       <div class="flux-card-route">
@@ -1284,7 +1287,7 @@
         ${inbound?.receivedDate ? `<span>${fluxIcon('clock')}<span>Recebido: ${dateValue(inbound.receivedDate)}</span></span>` : ''}
       </div>
       <span class="flux-card-status ${className(item.status)}">${escape(item.status || '—')}</span>
-    </article>`;
+    </article>${returnAction}</div>`;
   }
 
   function fluxHomeListing() {
@@ -1303,7 +1306,8 @@
   }
   function fluxHomeCardsMarkup() {
     const rows = fluxHomeListing().rows;
-    return rows.length ? rows.map(group => `<div class="flux-home-entry"><span class="flux-home-period">${escape(tableControls.periodLabel({ name: group.tableName }))}</span>${fluxCardMarkup(group)}</div>`).join('')
+    const returnableIds = new Set(eligibleFluxReturns().map(item => item.id));
+    return rows.length ? rows.map(group => `<div class="flux-home-entry"><span class="flux-home-period">${escape(tableControls.periodLabel({ name: group.tableName }))}</span>${fluxCardMarkup(group, returnableIds)}</div>`).join('')
       : '<p class="inventory-panel flux-home-empty">Nenhuma movimentação encontrada.</p>';
   }
   function fluxHomePaginationMarkup() {
@@ -2869,14 +2873,18 @@
     });
   }
 
-  function fluxReturnWizard() {
+  function eligibleFluxReturns() {
     const returnedIds = new Set(data.tables.flatMap(table => table.items
       .map(item => item.returnOf).filter(Boolean)));
-    const eligible = data.tables.flatMap(table => table.items.filter(item =>
+    return data.tables.flatMap(table => table.items.filter(item =>
       item.movement === 'Envio' && item.status === 'Entregue' && Boolean(item.deliveredAt)
       && item.situation !== 'Aquisição' && !returnedIds.has(item.id))
       .map(item => ({ ...item, tableId: table.id, tableName: table.name })))
       .sort((a, b) => String(b.sendDate).localeCompare(String(a.sendDate)));
+  }
+
+  function fluxReturnWizard(preselectedSendId = '') {
+    const eligible = eligibleFluxReturns();
     if (!eligible.length) {
       window.AldeckotMessage.show('Não há envios com entrega confirmada e sem retorno. Registros antigos sem confirmação individual exigem conferência antes de vincular um retorno.');
       return;
@@ -2910,6 +2918,13 @@
     source.addEventListener('change', refresh);
     search.addEventListener('input', refresh);
     list.addEventListener('change', showSelected);
+    const preselected = eligible.find(item => item.id === preselectedSendId);
+    if (preselected) {
+      source.value = preselected.tableId;
+      refresh();
+      list.value = preselected.id;
+      showSelected();
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (form.dataset.busy) return;
@@ -4329,6 +4344,11 @@
   });
 
   document.addEventListener('click', async event => {
+    const registerReturn = event.target.closest('[data-flux-register-return]');
+    if (registerReturn && fluxMode && canManage()) {
+      fluxReturnWizard(registerReturn.dataset.fluxRegisterReturn);
+      return;
+    }
     const inventoryHomeAction = event.target.closest('[data-inv-home-action]');
     if (inventoryHomeAction) {
       const type = inventoryHomeAction.dataset.invHomeAction;

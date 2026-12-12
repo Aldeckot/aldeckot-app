@@ -438,7 +438,7 @@ test('Flux mostra o número de série apenas nos detalhes da movimentação', ()
   assert.doesNotMatch(list, /<th>Nº SÉRIE<\/th>/);
   assert.doesNotMatch(list, /<td>\$\{escape\(item\.serial\)\}<\/td>/);
   assert.match(list, /class="flux-card-list" aria-label="Equipamentos movimentados"/);
-  const cards = inventory.split('function fluxCardMarkup(group) {')[1]?.split('function fluxSidebarMarkup(')[0];
+  const cards = inventory.split('function fluxCardMarkup(')[1]?.split('function fluxSidebarMarkup(')[0];
   assert.ok(cards);
   assert.doesNotMatch(cards, /escape\(current\.serial\)/);
   assert.match(inventory, /\['serial', 'Nº de série'\]/);

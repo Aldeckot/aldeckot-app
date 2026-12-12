@@ -9,7 +9,7 @@ const read = file => readFileSync(resolve(root, file), 'utf8');
 
 test('os cartões do Flux mostram direção e mantêm abertura acessível', () => {
   const script = read('inventory.js');
-  const cards = script.split('function fluxCardMarkup(group)')[1]
+  const cards = script.split('function fluxCardMarkup(')[1]
     .split('function fluxSidebarMarkup(')[0];
   assert.match(cards, /item\.movement === 'Recebimento' \? 'entry' : 'send'/);
   assert.match(cards, /class="flux-card-direction[^`]+aria-hidden="true"/);

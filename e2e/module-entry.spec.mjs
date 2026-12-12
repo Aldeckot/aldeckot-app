@@ -25,6 +25,12 @@ const sdk = `(() => {
         notes: 'Teste concluído' }
     ] }
   ];
+  const fluxReturnMonths = [{ id: 'flux-oct', name: 'OUTUBRO 2026', flux_items: [
+    { id: 'returnable-send', equipment: 'Pin Pad', tag: 'PP004', serial: '720001',
+      movement: 'Envio', status: 'Entregue', situation: 'Manutenção',
+      send_date: '2026-10-14', delivered_at: '2026-10-15T12:00:00Z',
+      sender_company: 'Matriz', destination_company: 'Filial Ajuda' }
+  ] }];
   const controlRows = [{ id: 'control-month', name: 'DEZEMBRO 2026', control_items: [
     { id: 'control-1', equipment: 'Pin Pad', model: 'PPC 930', tag: 'PP001', status: 'Em manutenção',
       cleaning_type: 'Preventiva', operational_status: 'Em manutenção',
@@ -52,6 +58,7 @@ const sdk = `(() => {
                 action: 'Limpeza registrada: Regular.', created_at: '2026-12-11T12:00:00Z',
                 metadata: { cleaning: 'Regular', performedOn: '2026-12-11',
                   observations: window.__cleaningWrite.observations } }]
+            : table === 'module_tables' && window.__testFluxReturn ? fluxReturnMonths
             : table === 'module_tables' && window.__testFluxCycle ? fluxCycleMonths
             : table === 'module_tables' && window.__testFluxMonths ? fluxMonths
             : table === 'module_tables' && window.__testControlRows ? controlRows : []
@@ -224,6 +231,17 @@ test('Flux abre o chamado técnico vinculado sem criar outro', async ({ page }) 
   const detail = page.locator('.control-case-dialog');
   await expect(detail.getByText('Chamado case-linked')).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
+});
+
+test('Flux inicia retorno diretamente no cartão do envio entregue', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxReturn = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Registrar retorno de Pin Pad' }).click();
+  const form = page.locator('[data-flux-return-form]');
+  await expect(form.locator('[name="sourceTableId"]')).toHaveValue('flux-oct');
+  await expect(form.locator('[name="sendId"]')).toHaveValue('returnable-send');
+  await expect(form.locator('[name="originCompany"]')).toHaveValue('Filial Ajuda');
+  await expect(form.locator('[name="destinationCompany"]')).toHaveValue('Matriz');
 });
 
 test('Inventário registra limpeza com observação em quadro próprio', async ({ page }) => {
