@@ -1094,6 +1094,9 @@
     deliveredBy: row.delivered_by || '',
     deliveryCarrier: row.delivery_carrier || '',
     deliveryNote: row.delivery_note || '',
+    receiptCarrier: row.receipt_carrier || '',
+    receiptReason: row.receipt_reason || '',
+    receiptCondition: row.receipt_condition || '',
     receivedAt: row.received_at || null,
     returnReason: row.return_reason || '',
     postReceiptStatus: row.post_receipt_status || null,
@@ -1430,9 +1433,12 @@
       const withLifecycle = withSector.replace('flux_item_logs(', 'equipment_uid, return_of, delivered_at, delivered_by, delivery_carrier, delivery_note, flux_item_logs(').replace('flux_item_logs(id, message, created_at)', 'flux_item_logs(id, message, created_at, event_id)');
       const withReturn = withLifecycle.replace('flux_item_logs(', 'received_at, return_reason, post_receipt_status, resolution_state, flux_item_logs(');
       const withComputerReturn = withReturn.replace('flux_item_logs(', 'management_computer_id, flux_item_logs(');
+      const withReceiptDetails = withComputerReturn.replace('flux_item_logs(', 'receipt_carrier, receipt_reason, receipt_condition, flux_item_logs(');
       const loadRows = select => client.from('module_tables').select(select).eq('module', 'flux')
         .order('position', { ascending: true }).order('created_at', { ascending: false });
-      let response = await loadRows(withComputerReturn);
+      let response = await loadRows(withReceiptDetails);
+      if (response.error && /(?:receipt_carrier|receipt_reason|receipt_condition).*?(?:column|schema cache)|(?:column|schema cache).*?(?:receipt_carrier|receipt_reason|receipt_condition)/i.test(response.error.message || ''))
+        response = await loadRows(withComputerReturn);
       if (response.error && /management_computer_id/i.test(response.error.message || ''))
         response = await loadRows(withReturn);
       if (response.error && /(?:received_at|return_reason|post_receipt_status|resolution_state)/i.test(response.error.message || '')) {
@@ -1551,16 +1557,24 @@
 
     async confirmOperation(item, values, requestId) {
       await init();
-      const result = await client.rpc('flux_confirm_operation', {
-        p_flux_item_id: item.id,
-        p_expected_updated_at: item.updatedAt,
-        p_request_id: requestId,
-        p_next_status: values.nextStatus,
-        p_occurred_at: values.occurredAt || null,
-        p_responsible: values.responsible || null
-      });
+      const receipt = values.nextStatus === 'Recebido';
+      const result = receipt
+        ? await client.rpc('flux_confirm_receipt_details', {
+          p_flux_item_id: item.id, p_expected_updated_at: item.updatedAt,
+          p_request_id: requestId, p_occurred_at: values.occurredAt,
+          p_responsible: values.responsible, p_carrier: values.carrier || '',
+          p_reason: values.receiptReason, p_condition: values.receiptCondition
+        })
+        : await client.rpc('flux_confirm_operation', {
+          p_flux_item_id: item.id, p_expected_updated_at: item.updatedAt,
+          p_request_id: requestId, p_next_status: values.nextStatus,
+          p_occurred_at: values.occurredAt || null,
+          p_responsible: values.responsible || null
+        });
       if (result.error?.code === 'PGRST202')
-        fail('A confirmação logística aguarda a migração 137 no banco. Nenhum dado foi alterado.');
+        fail(receipt
+          ? 'O recebimento detalhado aguarda a migração 147 no banco de testes. Nenhum dado foi alterado.'
+          : 'A confirmação logística aguarda a migração 137 no banco. Nenhum dado foi alterado.');
       return fluxItemFromRow(check(result));
     },
 

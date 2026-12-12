@@ -31,6 +31,11 @@ const sdk = `(() => {
       send_date: '2026-10-14', delivered_at: '2026-10-15T12:00:00Z',
       sender_company: 'Matriz', destination_company: 'Filial Ajuda' }
   ] }];
+  const fluxReceiptMonths = [{ id: 'flux-oct', name: 'OUTUBRO 2026', flux_items: [
+    { id: 'pending-receipt', equipment: 'Monitor', tag: 'MON001', serial: '123456',
+      movement: 'Recebimento', status: 'Pendente', reason: 'Transferência',
+      send_date: '2026-10-14', sender_company: 'Filial Ajuda', destination_company: 'Matriz' }
+  ] }];
   const controlRows = [{ id: 'control-month', name: 'DEZEMBRO 2026', control_items: [
     { id: 'control-1', equipment: 'Pin Pad', model: 'PPC 930', tag: 'PP001', status: 'Em manutenção',
       cleaning_type: 'Preventiva', operational_status: 'Em manutenção',
@@ -58,6 +63,7 @@ const sdk = `(() => {
                 action: 'Limpeza registrada: Regular.', created_at: '2026-12-11T12:00:00Z',
                 metadata: { cleaning: 'Regular', performedOn: '2026-12-11',
                   observations: window.__cleaningWrite.observations } }]
+            : table === 'module_tables' && window.__testFluxReceipt ? fluxReceiptMonths
             : table === 'module_tables' && window.__testFluxReturn ? fluxReturnMonths
             : table === 'module_tables' && window.__testFluxCycle ? fluxCycleMonths
             : table === 'module_tables' && window.__testFluxMonths ? fluxMonths
@@ -92,7 +98,9 @@ const sdk = `(() => {
         : name === 'inventory_global_overview'
         ? { recent: [], total: 0, statuses: [], situations: [] }
         : { items: [], total: 0 },
-      error: null
+      error: name === 'flux_confirm_receipt_details' && window.__testFluxReceipt
+        ? (window.__receiptConfirmation = args, { code: 'PGRST202', message: 'Function not found in test database' })
+        : null
     }),
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
     removeChannel: async () => {},
@@ -265,6 +273,26 @@ test('Flux mantém a etapa em trânsito separada da entrega', async ({ page }) =
   const status = page.locator('[data-flux-operation-form] [name="nextStatus"]');
   await expect(status.locator('option[value="Em Trânsito"]')).toHaveCount(1);
   await expect(status.locator('option[value="Entregue"]')).toHaveCount(0);
+});
+
+test('Flux exige e envia os detalhes do recebimento em uma confirmação', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxReceipt = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Abrir histórico de Monitor' }).click();
+  await page.locator('.eqd-modal').getByRole('button', { name: 'Confirmar recebimento' }).click();
+  const form = page.locator('[data-flux-operation-form]');
+  await form.locator('[name="nextStatus"]').selectOption('Recebido');
+  await form.locator('[name="occurredAt"]').fill('2026-10-16T10:00');
+  await form.locator('[name="responsible"]').fill('Ricardo');
+  await form.locator('[name="carrier"]').fill('Transporte interno');
+  await form.locator('[name="receiptCondition"]').fill('Sem avarias');
+  await form.locator('[name="receiptReason"]').fill('Retorno ao escritório');
+  await form.getByRole('button', { name: 'Confirmar movimentação' }).click();
+  await expect.poll(() => page.evaluate(() => window.__receiptConfirmation?.p_condition)).toBe('Sem avarias');
+  const payload = await page.evaluate(() => window.__receiptConfirmation);
+  expect(payload.p_carrier).toBe('Transporte interno');
+  expect(payload.p_reason).toBe('Retorno ao escritório');
+  await expect(page.getByText(/aguarda a migração 147/)).toBeVisible();
 });
 
 test('Inventário registra limpeza com observação em quadro próprio', async ({ page }) => {

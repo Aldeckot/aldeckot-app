@@ -3167,6 +3167,9 @@
           : 'O recebimento efetivo pode ser confirmado diretamente ou após o trânsito.'}</p>
         <label data-flux-operation-final hidden><span>Data e hora efetivas *</span><input name="occurredAt" type="datetime-local" value="${suggestedTime}" disabled></label>
         <label data-flux-operation-final hidden><span>Responsável pelo recebimento *</span><input name="responsible" maxlength="160" disabled></label>
+        ${item.movement === 'Recebimento' ? `<label data-flux-operation-final hidden><span>Transportadora</span><input name="carrier" maxlength="160" data-optional="true" disabled></label>
+        <label data-flux-operation-final hidden><span>Condição do equipamento *</span><input name="receiptCondition" maxlength="160" minlength="3" disabled placeholder="Descreva a condição na chegada"></label>
+        <label class="inv-full" data-flux-operation-final hidden><span>Motivo do recebimento *</span><textarea name="receiptReason" maxlength="500" minlength="5" disabled placeholder="Explique a entrada do equipamento"></textarea></label>` : ''}
       </div><div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="submit" class="inv-primary">Confirmar movimentação</button></div></form>`, 'equipment-dialog flux-operation-dialog');
     const form = node.querySelector('[data-flux-operation-form]');
     const status = form.elements.nextStatus;
@@ -3174,9 +3177,9 @@
       const final = status.value === finalStatus;
       form.querySelectorAll('[data-flux-operation-final]').forEach(label => {
         label.hidden = !final;
-        const field = label.querySelector('input');
+        const field = label.querySelector('input,textarea');
         field.disabled = !final;
-        field.required = final;
+        field.required = final && field.dataset.optional !== 'true';
       });
     };
     status.addEventListener('change', refresh);
