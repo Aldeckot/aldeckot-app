@@ -244,6 +244,29 @@ test('Flux inicia retorno diretamente no cartão do envio entregue', async ({ pa
   await expect(form.locator('[name="destinationCompany"]')).toHaveValue('Matriz');
 });
 
+test('Flux confirma envio pelo assistente de entrega com registro escolhido', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxMonths = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Abrir histórico de Impressora' }).click();
+  const detail = page.locator('.eqd-modal');
+  await expect(detail.getByRole('button', { name: 'Marcar em trânsito' })).toBeVisible();
+  await detail.getByRole('button', { name: 'Confirmar entrega' }).click();
+  const form = page.locator('[data-flux-delivery-form]');
+  await expect(form.locator('[name="itemId"]')).toHaveValue('envio-out');
+  await expect(form.locator('[name="carrier"]')).toBeVisible();
+  await expect(form.locator('[name="notes"]')).toBeVisible();
+});
+
+test('Flux mantém a etapa em trânsito separada da entrega', async ({ page }) => {
+  await page.addInitScript(() => { window.__testFluxMonths = true; });
+  await page.goto('/flux.html?table=flux-oct');
+  await page.getByRole('button', { name: 'Abrir histórico de Impressora' }).click();
+  await page.locator('.eqd-modal').getByRole('button', { name: 'Marcar em trânsito' }).click();
+  const status = page.locator('[data-flux-operation-form] [name="nextStatus"]');
+  await expect(status.locator('option[value="Em Trânsito"]')).toHaveCount(1);
+  await expect(status.locator('option[value="Entregue"]')).toHaveCount(0);
+});
+
 test('Inventário registra limpeza com observação em quadro próprio', async ({ page }) => {
   await page.addInitScript(() => { window.__testInventoryCleaning = true; });
   await page.goto('/inventory.html?table=inv-printers');

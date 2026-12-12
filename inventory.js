@@ -2676,7 +2676,7 @@
     }
   }
 
-  function fluxDeliveryWizard() {
+  function fluxDeliveryWizard(preselectedSendId = '') {
     const pending = data.tables.flatMap(table => table.items.filter(item =>
       item.movement === 'Envio' && ['Pendente', 'Em Trânsito'].includes(item.status))
       .map(item => ({ ...item, tableId: table.id, tableName: table.name })))
@@ -2711,6 +2711,10 @@
     search.addEventListener('input', refresh);
     list.addEventListener('change', showSelected);
     refresh();
+    if (pending.some(item => item.id === preselectedSendId)) {
+      list.value = preselectedSendId;
+      showSelected();
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (form.dataset.busy) return;
@@ -3151,13 +3155,16 @@
 
   function fluxConfirmOperation(item) {
     const finalStatus = item.movement === 'Envio' ? 'Entregue' : 'Recebido';
+    if (item.movement === 'Envio' && item.status !== 'Pendente') return;
     const suggestedTime = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
       .replace(' ', 'T').slice(0, 16);
     const node = modal(`<div class="inv-dialog-head"><h2>Confirmar movimentação</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
       <form data-flux-operation-form><div class="inv-fields flux-operation-fields">
         <div class="inv-detail">Movimentação<b>${escape(item.movement)}</b></div>
-        <label><span>Status operacional *</span><select name="nextStatus" required><option value="">Selecione a próxima etapa</option>${item.status === 'Pendente' ? '<option value="Em Trânsito">Em trânsito</option>' : ''}<option value="${finalStatus}">${finalStatus}</option></select></label>
-        <p class="inv-full flux-operation-hint">${escape(item.status)} · O recebimento efetivo pode ser confirmado diretamente ou após o trânsito.</p>
+        <label><span>Status operacional *</span><select name="nextStatus" required><option value="">Selecione a próxima etapa</option>${item.status === 'Pendente' ? '<option value="Em Trânsito">Em trânsito</option>' : ''}${item.movement === 'Recebimento' ? `<option value="${finalStatus}">${finalStatus}</option>` : ''}</select></label>
+        <p class="inv-full flux-operation-hint">${escape(item.status)} · ${item.movement === 'Envio'
+          ? 'A entrega final é registrada no assistente próprio, com transportadora e observações.'
+          : 'O recebimento efetivo pode ser confirmado diretamente ou após o trânsito.'}</p>
         <label data-flux-operation-final hidden><span>Data e hora efetivas *</span><input name="occurredAt" type="datetime-local" value="${suggestedTime}" disabled></label>
         <label data-flux-operation-final hidden><span>Responsável pelo recebimento *</span><input name="responsible" maxlength="160" disabled></label>
       </div><div class="inv-footer"><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="submit" class="inv-primary">Confirmar movimentação</button></div></form>`, 'equipment-dialog flux-operation-dialog');
@@ -3346,13 +3353,18 @@
     unifyDetailModal(node, item);
     if (canManage() && ['Pendente', 'Em Trânsito'].includes(item.status)) {
       const movementCard = [...node.querySelectorAll('[data-eqd-screen="detail"] .eqd-card')]
-        .find(section => section.querySelector('h3 span')?.textContent === 'Movimentação');
+        .find(section => section.querySelector('h3 span')?.textContent ===
+          (item.movement === 'Envio' ? 'Envio do equipamento' : 'Recebimento do equipamento'));
       if (movementCard) {
         const confirmation = document.createElement('section');
         confirmation.className = 'eqd-card flux-confirm-section';
-        confirmation.innerHTML = `<h3>Confirmar movimentação</h3><p>Estado logístico: <b>${escape(item.status)}</b>. Registre o trânsito ou a confirmação efetiva sem alterar o atendimento técnico.</p><button type="button" class="inv-primary">Confirmar movimentação</button>`;
+        confirmation.innerHTML = `<h3>Confirmar movimentação</h3><p>Estado logístico: <b>${escape(item.status)}</b>. Registre a etapa efetiva sem alterar o atendimento técnico.</p>${item.movement === 'Envio'
+          ? `${item.status === 'Pendente' ? '<button type="button" class="inv-ghost" data-flux-mark-transit>Marcar em trânsito</button>' : ''}<button type="button" class="inv-primary" data-flux-confirm-delivery>Confirmar entrega</button>`
+          : '<button type="button" class="inv-primary" data-flux-confirm-receipt>Confirmar recebimento</button>'}`;
         movementCard.after(confirmation);
-        confirmation.querySelector('button').addEventListener('click', () => fluxConfirmOperation(item));
+        confirmation.querySelector('[data-flux-mark-transit]')?.addEventListener('click', () => fluxConfirmOperation(item));
+        confirmation.querySelector('[data-flux-confirm-delivery]')?.addEventListener('click', () => fluxDeliveryWizard(item.id));
+        confirmation.querySelector('[data-flux-confirm-receipt]')?.addEventListener('click', () => fluxConfirmOperation(item));
       }
     }
   }
