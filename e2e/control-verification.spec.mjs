@@ -157,7 +157,7 @@ test('chamado de origem Gestão TI abre sete abas e salva revisão sem exigir In
 test('sem a migration 098 o chamado retorna ao detalhe legado sem loop',async({page})=>{
   await page.addInitScript(()=>{window.__caseDetailEnabled=true;window.__caseDetailMissing=true;});
   await page.goto('/control.html?table=10000000-0000-4000-8000-000000000010&item=10000000-0000-4000-8000-000000000101&case=10000000-0000-4000-8000-000000000101');
-  await page.getByRole('button',{name:'Histórico',exact:true}).click();
+  await page.getByRole('button',{name:'Abrir histórico completo do equipamento'}).click();
   await expect(page.getByRole('heading',{name:'Histórico do equipamento'})).toBeVisible();
   await expect(page.locator('.control-case-history .control-case-focused')).toHaveCount(1);
   await expect(page.locator('.control-case-detail')).toHaveCount(0);

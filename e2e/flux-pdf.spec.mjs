@@ -125,16 +125,15 @@ test('detalhes pendentes oferecem confirmação logística junto à movimentaç�
   const card = page.locator('[data-eqd-screen="detail"] .flux-confirm-section');
   await expect(card).toBeVisible();
   await expect(card.locator('h3')).toHaveText('Confirmar movimentação');
-  await card.getByRole('button', { name: 'Confirmar movimentação' }).click();
+  await expect(card.getByRole('button', { name: 'Confirmar entrega' })).toBeVisible();
+  await card.getByRole('button', { name: 'Marcar em trânsito' }).click();
   const form = page.locator('[data-flux-operation-form]');
   await expect(form).toBeVisible();
   await expect(form.locator('[name="nextStatus"] option')).toContainText([
-    'Selecione a próxima etapa', 'Em trânsito', 'Entregue'
+    'Selecione a próxima etapa', 'Em trânsito'
   ]);
   await expect(form.locator('[name="occurredAt"]')).toBeDisabled();
-  await form.locator('[name="nextStatus"]').selectOption('Entregue');
-  await expect(form.locator('[name="occurredAt"]')).toBeEnabled();
-  await expect(form.locator('[name="responsible"]')).toBeEnabled();
+  await expect(form.locator('[name="nextStatus"] option[value="Entregue"]')).toHaveCount(0);
 });
 
 test('consulta todas as páginas da base e mantém cada movimentação', async ({ page }) => {

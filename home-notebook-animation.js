@@ -2,7 +2,7 @@
   const mount = document.querySelector('.home-notebook-animation');
   if (!mount) return;
 
-  fetch('assets/home-notebook-waves.svg?v=2.2.41')
+  fetch('assets/home-notebook-waves.svg?v=2.2.42')
     .then(response => response.ok ? response.text() : null)
     .then(markup => {
       if (!markup || !mount.isConnected) return;
