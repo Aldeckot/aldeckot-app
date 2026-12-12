@@ -73,7 +73,13 @@ try {
   Invoke-LocalPodman -PodmanArgs @('exec', '-u', 'postgres', $containerName,
     'psql', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres',
     '-f', '/tmp/sql/flux-operational-137-transaction.sql') | Out-Null
-  Write-Output 'PASS: offline migrations, fictional backfill, case transitions, components, durations, structured resolution, manual reopen, stable-ID recurrence, external service, distinct-case reporting, cross-sector inventory replacement and rollback, central sector catalog, legacy preservation, equipment photo guards, independent Flux receipts, and two-step operational confirmation.'
+  Invoke-LocalPodman -PodmanArgs @('exec', '-u', 'postgres', $containerName,
+    'psql', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres',
+    '-f', '/tmp/sql/inventory-cleaning-observation-146-transaction.sql') | Out-Null
+  Invoke-LocalPodman -PodmanArgs @('exec', '-u', 'postgres', $containerName,
+    'psql', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres',
+    '-f', '/tmp/sql/flux-receipt-details-147-transaction.sql') | Out-Null
+  Write-Output 'PASS: offline migrations, fictional backfill, case transitions, components, durations, structured resolution, manual reopen, stable-ID recurrence, external service, distinct-case reporting, cross-sector inventory replacement and rollback, central sector catalog, legacy preservation, equipment photo guards, independent Flux receipts, two-step operational confirmation, cleaning observations, and atomic receipt details.'
 }
 finally {
   if ($started) {
