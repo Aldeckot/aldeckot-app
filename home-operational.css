@@ -7,15 +7,19 @@ body.home-operational {
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
-/* As ondas e o notebook compartilham a mesma camada, escala e movimento. */
-body.home-operational.home-page:not(.theme-light) .app:not(:has(.theme-switch:checked))::before {
-  background-image: url('assets/home-notebook-waves.svg?v=2.2.39'), var(--aldeckot-wallpaper-dark) !important;
-  background-size: cover, cover !important;
+/* O SVG fica no DOM para que as ondas se animem; sua moldura acompanha o wallpaper. */
+body.home-operational .home-notebook-animation {
+  position: fixed; inset: -3%; z-index: 1; pointer-events: none;
+  animation: home-wallpaper-tour 96s ease-in-out infinite;
+  transform-origin: center center;
 }
+body.home-operational .home-notebook-animation svg {
+  display: block; width: 100%; height: 100%;
+}
+body.home-operational.theme-light .home-notebook-animation,
+body.home-operational .app:has(.theme-switch:checked) .home-notebook-animation { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  body.home-operational.home-page:not(.theme-light) .app:not(:has(.theme-switch:checked))::before {
-    background-image: var(--aldeckot-wallpaper-dark) !important;
-  }
+  body.home-operational .home-notebook-animation { display: none; }
 }
 
 /* Mantém os gráficos alinhados e dá folga ao aro externo do Resumo Global. */
@@ -117,10 +121,10 @@ body.home-operational .app {
 }
 @keyframes home-wallpaper-tour {
   0%, 100% { background-position: 50% 50%; transform: scale(1.045) translate3d(0,0,0); }
-  20% { background-position: 55% 50%; transform: scale(1.055) translate3d(-1.5%,0,0); }
-  40% { background-position: 50% 45%; transform: scale(1.055) translate3d(0,1.4%,0); }
-  60% { background-position: 45% 50%; transform: scale(1.055) translate3d(1.5%,0,0); }
-  80% { background-position: 50% 55%; transform: scale(1.055) translate3d(0,-1.4%,0); }
+  20% { background-position: 50% 50%; transform: scale(1.055) translate3d(-1.5%,0,0); }
+  40% { background-position: 50% 50%; transform: scale(1.055) translate3d(0,1.4%,0); }
+  60% { background-position: 50% 50%; transform: scale(1.055) translate3d(1.5%,0,0); }
+  80% { background-position: 50% 50%; transform: scale(1.055) translate3d(0,-1.4%,0); }
 }
 body.home-operational .app::before {
   content: ''; z-index: -2 !important;
