@@ -13,15 +13,33 @@
       <stop offset=".45" stop-color="#279dff" stop-opacity=".42"/>
       <stop offset="1" stop-color="#1173d8" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="wave-line" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#47aaff" stop-opacity=".15"/>
+      <stop offset=".42" stop-color="#9aebff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#4d9dff" stop-opacity=".4"/>
+    </linearGradient>
+    <filter id="soft-glow" x="-50%" y="-100%" width="200%" height="300%">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
   </defs>
   <g clip-path="url(#notebook-screen)">
     <path fill="url(#deep-wave)" d="M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z">
-      <animate attributeName="d" dur="5.6s" repeatCount="indefinite" values="M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z;M1158 251 C1181 231 1195 244 1210 236 S1239 217 1260 224 L1260 264 L1158 264 Z;M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z"/>
-      <animate attributeName="opacity" dur="5.6s" repeatCount="indefinite" values=".5;.9;.5"/>
+      <animate attributeName="d" calcMode="spline" keyTimes="0;.34;.68;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="12.6s" repeatCount="indefinite" values="M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z;M1158 247 C1180 222 1194 249 1208 235 S1239 216 1260 233 L1260 264 L1158 264 Z;M1158 257 C1185 251 1196 222 1211 243 S1235 237 1260 210 L1260 264 L1158 264 Z;M1158 254 C1180 249 1186 229 1204 230 S1231 242 1260 213 L1260 264 L1158 264 Z"/>
+      <animate attributeName="opacity" dur="12.6s" repeatCount="indefinite" values=".72;.95;.76;.72"/>
     </path>
     <path fill="url(#light-wave)" d="M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z">
-      <animate attributeName="d" dur="7.2s" repeatCount="indefinite" values="M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z;M1158 258 C1182 235 1195 250 1210 240 S1235 235 1260 208 L1260 264 L1158 264 Z;M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z"/>
-      <animate attributeName="opacity" dur="7.2s" repeatCount="indefinite" values=".78;.45;.78"/>
+      <animate attributeName="d" calcMode="spline" keyTimes="0;.34;.68;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="10.8s" repeatCount="indefinite" values="M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z;M1158 257 C1181 234 1197 255 1210 238 S1238 246 1260 208 L1260 264 L1158 264 Z;M1158 263 C1183 255 1197 227 1211 249 S1235 226 1260 219 L1260 264 L1158 264 Z;M1158 260 C1184 256 1192 239 1206 243 S1236 220 1260 220 L1260 264 L1158 264 Z"/>
+      <animate attributeName="opacity" dur="10.8s" repeatCount="indefinite" values=".85;.72;.95;.85"/>
+    </path>
+    <path fill="none" stroke="#39bfff" stroke-opacity=".64" stroke-width="5" filter="url(#soft-glow)" d="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215">
+      <animate attributeName="d" calcMode="spline" keyTimes="0;.34;.68;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="10.8s" repeatCount="indefinite" values="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215;M1158 246 C1183 223 1195 248 1209 233 S1237 220 1260 228;M1158 257 C1183 251 1196 222 1211 244 S1235 237 1260 209;M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215"/>
+    </path>
+    <path fill="none" stroke="url(#wave-line)" stroke-width="1.6" stroke-linecap="round" d="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215">
+      <animate attributeName="d" calcMode="spline" keyTimes="0;.34;.68;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="10.8s" repeatCount="indefinite" values="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215;M1158 246 C1183 223 1195 248 1209 233 S1237 220 1260 228;M1158 257 C1183 251 1196 222 1211 244 S1235 237 1260 209;M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215"/>
+    </path>
+    <path fill="none" stroke="#b3f4ff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round" stroke-dasharray="13 90" d="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215">
+      <animate attributeName="d" calcMode="spline" keyTimes="0;.34;.68;1" keySplines=".42 0 .58 1;.42 0 .58 1;.42 0 .58 1" dur="10.8s" repeatCount="indefinite" values="M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215;M1158 246 C1183 223 1195 248 1209 233 S1237 220 1260 228;M1158 257 C1183 251 1196 222 1211 244 S1235 237 1260 209;M1158 252 C1181 247 1189 225 1207 237 S1234 239 1260 215"/>
+      <animate attributeName="stroke-dashoffset" from="13" to="-90" dur="8.4s" repeatCount="indefinite"/>
     </path>
   </g>
 </svg>
