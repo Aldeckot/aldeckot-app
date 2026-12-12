@@ -518,11 +518,9 @@
           p_operation_id: movementContext.operationId
         });
         if (result.error?.code === 'PGRST202') {
-          // Compatibilidade até a 090 ser autorizada e aplicada na base.
-          result = await client.from('inventory_items').update(payload).eq('id', existingId).select().single();
-        } else {
-          movementRecorded = !result.error;
+          fail('A movimentação de periférico em PDV exige a operação transacional do banco. Nenhuma alteração foi salva. Verifique a migração 090 e tente novamente.');
         }
+        movementRecorded = !result.error;
       } else {
         result = existingId
           ? await client.from('inventory_items').update(payload).eq('id', existingId).select().single()
