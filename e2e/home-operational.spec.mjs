@@ -436,7 +436,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
         })),
         moduleBlur: getComputedStyle(document.querySelector('.module-nav-card')).backdropFilter
       }));
-      expect(surfaces.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v5.png' : 'home-wallpaper-light-v4.png');
+      expect(surfaces.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
       expect(surfaces.wallpaperFilter).not.toContain('blur(');
       expect(surfaces.wallpaperAnimation).toBe('home-wallpaper-tour');
       expect(surfaces.wallpaperDuration).toBe('96s');
