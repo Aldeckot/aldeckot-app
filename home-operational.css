@@ -7,21 +7,6 @@ body.home-operational {
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
-/* O SVG fica no DOM para que as ondas se animem; sua moldura acompanha o wallpaper. */
-body.home-operational .home-notebook-animation {
-  position: fixed; inset: -3%; z-index: 1; pointer-events: none;
-  animation: home-wallpaper-tour 96s ease-in-out infinite;
-  transform-origin: center center;
-}
-body.home-operational .home-notebook-animation svg {
-  display: block; width: 100%; height: 100%;
-}
-body.home-operational.theme-light .home-notebook-animation,
-body.home-operational .app:has(.theme-switch:checked) .home-notebook-animation { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  body.home-operational .home-notebook-animation { display: none; }
-}
-
 /* Mantém os gráficos alinhados e dá folga ao aro externo do Resumo Global. */
 @media(min-width:1151px) {
   body.home-operational .home-center-metrics { transform: translateY(20px); }
