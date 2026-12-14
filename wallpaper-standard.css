@@ -14,51 +14,41 @@
 }
 @keyframes aldeckot-wallpaper-motion {
   0%, 100% {
-    background-position: var(--aldeckot-wallpaper-start-position);
     transform: var(--aldeckot-wallpaper-start-transform);
   }
   50% {
-    background-position: var(--aldeckot-wallpaper-end-position);
     transform: var(--aldeckot-wallpaper-end-transform);
   }
 }
 @keyframes inventory-wallpaper-motion {
   0%, 100% {
-    background-position: var(--aldeckot-wallpaper-start-position);
     transform: var(--aldeckot-wallpaper-start-transform);
   }
   50% {
-    background-position: var(--aldeckot-wallpaper-end-position);
     transform: var(--aldeckot-wallpaper-end-transform);
   }
 }
 @keyframes management-wallpaper {
   0%, 100% {
-    background-position: var(--aldeckot-wallpaper-start-position);
     transform: var(--aldeckot-wallpaper-start-transform);
   }
   50% {
-    background-position: var(--aldeckot-wallpaper-end-position);
     transform: var(--aldeckot-wallpaper-end-transform);
   }
 }
 @keyframes sp-wallpaper {
   0%, 100% {
-    background-position: var(--aldeckot-wallpaper-start-position);
     transform: var(--aldeckot-wallpaper-start-transform);
   }
   50% {
-    background-position: var(--aldeckot-wallpaper-end-position);
     transform: var(--aldeckot-wallpaper-end-transform);
   }
 }
 @keyframes nfe-wallpaper {
   0%, 100% {
-    background-position: var(--aldeckot-wallpaper-start-position);
     transform: var(--aldeckot-wallpaper-start-transform);
   }
   50% {
-    background-position: var(--aldeckot-wallpaper-end-position);
     transform: var(--aldeckot-wallpaper-end-transform);
   }
 }
@@ -73,7 +63,7 @@ body.supplies-open::before {
   background-size: cover !important;
   background-repeat: no-repeat !important;
   transform-origin: center center;
-  will-change: transform, background-position;
+  will-change: transform;
 }
 
 /* NF-e reutiliza a camada do módulo-base e só precisa liberar o plano por baixo. */
@@ -100,7 +90,7 @@ body.settings-page::before {
   background: url('assets/background-dark.png') center / cover no-repeat;
   animation: nfe-wallpaper var(--aldeckot-wallpaper-duration) ease-in-out infinite;
   transform-origin: center center;
-  will-change: transform, background-position;
+  will-change: transform;
 }
 body.settings-page .settings-sidebar {
   background: linear-gradient(165deg, #041626d8, #041120d6) !important;
@@ -129,7 +119,7 @@ body.settings-page.theme-light .settings-main {
   background: url('assets/background-dark.png') center / cover no-repeat;
   animation: nfe-wallpaper var(--aldeckot-wallpaper-duration) ease-in-out infinite;
   transform-origin: center center;
-  will-change: transform, background-position;
+  will-change: transform;
 }
 .login-wallpaper::after {
   z-index: 1;
@@ -146,15 +136,16 @@ body.settings-page.theme-light .settings-main {
   --aldeckot-wallpaper-phase: 0ms;
 }
 @keyframes aldeckot-wallpaper-orbit {
-  0%, 100% { background-position: 50% 50%; transform: scale(1.05) translate3d(0, 0, 0); }
-  25% { background-position: 51% 49.2%; transform: scale(1.07) translate3d(-.75%, -.45%, 0); }
-  50% { background-position: 49.4% 48.9%; transform: scale(1.06) translate3d(.45%, -.85%, 0); }
-  75% { background-position: 48.8% 50.7%; transform: scale(1.075) translate3d(.8%, .35%, 0); }
+  0%, 100% { transform: scale(1.05) translate3d(0, 0, 0); }
+  25% { transform: scale(1.07) translate3d(-.75%, -.45%, 0); }
+  50% { transform: scale(1.06) translate3d(.45%, -.85%, 0); }
+  75% { transform: scale(1.075) translate3d(.8%, .35%, 0); }
 }
 body.home-page .app::before,
 body.inventory-open::before,
 body.management-open::before,
 body.supplies-open::before,
+body.nfe-open::before,
 body.settings-page::before,
 .login-wallpaper::before {
   position: fixed !important;
@@ -166,13 +157,14 @@ body.settings-page::before,
   filter: none !important;
   animation: aldeckot-wallpaper-orbit var(--aldeckot-wallpaper-duration) ease-in-out infinite !important;
   animation-delay: var(--aldeckot-wallpaper-phase) !important;
-  will-change: transform, background-position;
+  will-change: transform;
 }
 body.home-page .app:has(.theme-switch:checked)::before,
 body.theme-light.home-page .app::before,
 body.theme-light.inventory-open::before,
 body.theme-light.management-open::before,
 body.theme-light.supplies-open::before,
+body.theme-light.nfe-open::before,
 body.theme-light.settings-page::before,
 body.theme-light .login-wallpaper::before {
   background-image: var(--aldeckot-wallpaper-light) !important;

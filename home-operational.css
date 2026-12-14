@@ -105,11 +105,11 @@ body.home-operational .app {
   height: 100dvh; min-height: 0; padding: 10px; gap: 12px; overflow: hidden; isolation: isolate;
 }
 @keyframes home-wallpaper-tour {
-  0%, 100% { background-position: 50% 50%; transform: scale(1.045) translate3d(0,0,0); }
-  20% { background-position: 50% 50%; transform: scale(1.055) translate3d(-1.5%,0,0); }
-  40% { background-position: 50% 50%; transform: scale(1.055) translate3d(0,1.4%,0); }
-  60% { background-position: 50% 50%; transform: scale(1.055) translate3d(1.5%,0,0); }
-  80% { background-position: 50% 50%; transform: scale(1.055) translate3d(0,-1.4%,0); }
+  0%, 100% { transform: scale(1.045) translate3d(0,0,0); }
+  20% { transform: scale(1.055) translate3d(-1.5%,0,0); }
+  40% { transform: scale(1.055) translate3d(0,1.4%,0); }
+  60% { transform: scale(1.055) translate3d(1.5%,0,0); }
+  80% { transform: scale(1.055) translate3d(0,-1.4%,0); }
 }
 body.home-operational .app::before {
   content: ''; z-index: -2 !important;

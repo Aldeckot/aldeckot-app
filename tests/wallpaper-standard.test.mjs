@@ -15,9 +15,26 @@ const pages = [
 test('todos os módulos carregam o mesmo wallpaper e sincronizador', () => {
   for (const page of pages) {
     const html = read(page).toString('utf8');
-    assert.match(html, /wallpaper-standard\.css\?v=2\.0\.89/, page);
-    assert.match(html, /wallpaper-standard\.js\?v=2\.0\.89/, page);
+    assert.match(html, /wallpaper-standard\.css\?v=2\.2\.46/, page);
+    assert.match(html, /wallpaper-standard\.js\?v=2\.2\.46/, page);
   }
+});
+
+test('o movimento ativo usa transform sem animar a posição da imagem', () => {
+  const shared = read('wallpaper-standard.css').toString('utf8');
+  const home = read('home-operational.css').toString('utf8');
+  for (const [source, name] of [
+    [shared, 'aldeckot-wallpaper-orbit'],
+    [shared, 'nfe-wallpaper'],
+    [home, 'home-wallpaper-tour']
+  ]) {
+    const frames = source.match(new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1];
+    assert.ok(frames, `${name} deve existir`);
+    assert.match(frames, /transform:/);
+    assert.doesNotMatch(frames, /background-position:/);
+  }
+  assert.doesNotMatch(shared, /will-change:\s*transform,\s*background-position/);
+  assert.match(shared, /body\.nfe-open::before,[\s\S]*?animation:\s*aldeckot-wallpaper-orbit/);
 });
 
 test('os dois temas usam as imagens enviadas em escala e movimento comuns', () => {
