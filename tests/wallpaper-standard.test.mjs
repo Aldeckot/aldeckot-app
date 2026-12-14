@@ -21,12 +21,13 @@ test('todos os módulos carregam o mesmo wallpaper e sincronizador', () => {
   }
 });
 
-test('o wallpaper compartilhado usa transform e a Home mantém a imagem fixa', () => {
+test('o wallpaper compartilhado e a Home usam movimento sem filtros pesados', () => {
   const shared = read('wallpaper-standard.css').toString('utf8');
   const home = read('home-operational.css').toString('utf8');
   for (const [source, name] of [
     [shared, 'aldeckot-wallpaper-orbit'],
-    [shared, 'nfe-wallpaper']
+    [shared, 'nfe-wallpaper'],
+    [home, 'home-wallpaper-pan']
   ]) {
     const frames = source.match(new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1];
     assert.ok(frames, `${name} deve existir`);
@@ -35,8 +36,8 @@ test('o wallpaper compartilhado usa transform e a Home mantém a imagem fixa', (
   }
   assert.doesNotMatch(shared, /will-change:\s*transform,\s*background-position/);
   assert.match(shared, /body\.nfe-open::before,[\s\S]*?animation:\s*aldeckot-wallpaper-orbit/);
-  assert.match(home, /body\.home-operational \.app::before\s*\{[^}]*animation:\s*none !important/);
-  assert.match(home, /@keyframes home-wallpaper-light\s*\{[^}]*opacity:/);
+  assert.match(home, /body\.home-operational \.app::before\s*\{[^}]*filter:\s*none !important;[^}]*animation:\s*home-wallpaper-pan/);
+  assert.doesNotMatch(home, /@keyframes home-wallpaper-light/);
   assert.doesNotMatch(home, /@keyframes home-wallpaper-tour/);
 });
 

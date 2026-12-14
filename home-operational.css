@@ -104,27 +104,24 @@ body.home-operational .app {
   display: grid !important; grid-template-columns: clamp(290px, 23.8vw, 400px) minmax(0,1fr) !important;
   height: 100dvh; min-height: 0; padding: 10px; gap: 12px; overflow: hidden; isolation: isolate;
 }
+@keyframes home-wallpaper-pan {
+  0%, 100% { transform: scale(1.04) translate3d(.7%, .15%, 0); }
+  50% { transform: scale(1.04) translate3d(-.7%, -.25%, 0); }
+}
 body.home-operational .app::before {
   content: ''; z-index: -2 !important;
-  inset: 0 !important;
+  inset: -3% !important;
   filter: none !important;
-  transform: none !important;
-  animation: none !important;
-  will-change: auto !important;
-}
-@keyframes home-wallpaper-light {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .88; }
+  animation: home-wallpaper-pan 52s ease-in-out infinite !important;
+  will-change: transform;
 }
 body.home-operational .app::after {
   background: #050b16a4;
-  animation: home-wallpaper-light 36s ease-in-out infinite;
-  will-change: opacity;
 }
 body.home-operational.theme-light .app::after,
 body.home-operational .app:has(.theme-switch:checked)::after { background: #e8f1fb2b; }
 @media (prefers-reduced-motion: reduce) {
-  body.home-operational .app::after { animation: none; will-change: auto; }
+  body.home-operational .app::before { animation: none !important; will-change: auto; }
 }
 body.home-operational .side {
   min-height: 0; height: 100%; overflow: hidden auto; position: relative; padding: 14px 10px 8px !important;
