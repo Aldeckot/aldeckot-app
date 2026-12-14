@@ -7,6 +7,7 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = name => readFileSync(resolve(root, name));
+const version = JSON.parse(read('package.json')).version;
 const pages = [
   'index.html', 'inventory.html', 'management.html', 'control.html',
   'flux.html', 'nfe.html', 'supplies.html', 'settings.html', 'login.html'
@@ -15,18 +16,17 @@ const pages = [
 test('todos os módulos carregam o mesmo wallpaper e sincronizador', () => {
   for (const page of pages) {
     const html = read(page).toString('utf8');
-    assert.match(html, /wallpaper-standard\.css\?v=2\.2\.46/, page);
-    assert.match(html, /wallpaper-standard\.js\?v=2\.2\.46/, page);
+    assert.ok(html.includes(`wallpaper-standard.css?v=${version}`), page);
+    assert.ok(html.includes(`wallpaper-standard.js?v=${version}`), page);
   }
 });
 
-test('o movimento ativo usa transform sem animar a posição da imagem', () => {
+test('o wallpaper compartilhado usa transform e a Home mantém a imagem fixa', () => {
   const shared = read('wallpaper-standard.css').toString('utf8');
   const home = read('home-operational.css').toString('utf8');
   for (const [source, name] of [
     [shared, 'aldeckot-wallpaper-orbit'],
-    [shared, 'nfe-wallpaper'],
-    [home, 'home-wallpaper-tour']
+    [shared, 'nfe-wallpaper']
   ]) {
     const frames = source.match(new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1];
     assert.ok(frames, `${name} deve existir`);
@@ -35,6 +35,9 @@ test('o movimento ativo usa transform sem animar a posição da imagem', () => {
   }
   assert.doesNotMatch(shared, /will-change:\s*transform,\s*background-position/);
   assert.match(shared, /body\.nfe-open::before,[\s\S]*?animation:\s*aldeckot-wallpaper-orbit/);
+  assert.match(home, /body\.home-operational \.app::before\s*\{[^}]*animation:\s*none !important/);
+  assert.match(home, /@keyframes home-wallpaper-light\s*\{[^}]*opacity:/);
+  assert.doesNotMatch(home, /@keyframes home-wallpaper-tour/);
 });
 
 test('os dois temas usam as imagens enviadas em escala e movimento comuns', () => {
