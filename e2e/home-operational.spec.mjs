@@ -412,8 +412,10 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
       const surfaces = await page.evaluate(() => ({
         wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage,
         wallpaperFilter: getComputedStyle(document.querySelector('.app'), '::before').filter,
+        wallpaperTransform: getComputedStyle(document.querySelector('.app'), '::before').transform,
         wallpaperAnimation: getComputedStyle(document.querySelector('.app'), '::before').animationName,
-        wallpaperDuration: getComputedStyle(document.querySelector('.app'), '::before').animationDuration,
+        lightAnimation: getComputedStyle(document.querySelector('.app'), '::after').animationName,
+        lightDuration: getComputedStyle(document.querySelector('.app'), '::after').animationDuration,
         brandAnimation: getComputedStyle(document.querySelector('.brand b')).animationName,
         accountBackground: getComputedStyle(document.querySelector('.auth-home-account')).backgroundColor,
         calendarHeight: document.querySelector('.home-calendar').getBoundingClientRect().height,
@@ -438,8 +440,10 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 },
       }));
       expect(surfaces.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
       expect(surfaces.wallpaperFilter).not.toContain('blur(');
-      expect(surfaces.wallpaperAnimation).toBe('home-wallpaper-tour');
-      expect(surfaces.wallpaperDuration).toBe('96s');
+      expect(surfaces.wallpaperTransform).toBe('none');
+      expect(surfaces.wallpaperAnimation).toBe('none');
+      expect(surfaces.lightAnimation).toBe('home-wallpaper-light');
+      expect(surfaces.lightDuration).toBe('36s');
       expect(surfaces.brandAnimation).toBe('home-brand-chroma');
       expect(surfaces.accountBackground).toBe('rgba(0, 0, 0, 0)');
       if (size.width >= 1151) expect(surfaces.summaryRingClearance).toBeGreaterThanOrEqual(2);
