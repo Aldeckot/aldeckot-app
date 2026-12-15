@@ -176,6 +176,12 @@
   let inventoryBranchSchema = null;
   let inventorySharingSchema = null;
   const inventory = {
+    async operationalPending(itemId) {
+      await init();
+      return check(await client.rpc('inventory_operational_pending', {
+        p_item_id: itemId
+      }));
+    },
     async previewLocalRegularization(itemId, values) {
       await init();
       return check(await client.rpc('preview_local_regularization', {
@@ -505,6 +511,7 @@
       if (!existingId || hasOwn(values, 'tag')) payload.tag = values.tag || '';
       if (inventoryBranchSchema && hasOwn(values, 'branchId')) payload.branch_id = values.branchId || null;
       let movementRecorded = false;
+      let atomicAlreadyApplied = false;
       let result;
       const peripheralTag = String(values.tag || movementContext?.previousTag || '').trim().toUpperCase();
       const peripheralMovement = existingId && movementContext
@@ -522,9 +529,21 @@
         }
         movementRecorded = !result.error;
       } else {
-        result = existingId
-          ? await client.from('inventory_items').update(payload).eq('id', existingId).select().single()
-          : await client.from('inventory_items').insert(payload).select().single();
+        const response = await client.rpc('save_inventory_item_atomic', {
+          p_table_id: tableId, p_item_id: existingId || null,
+          p_values: payload,
+          p_expected_updated_at: values.expectedUpdatedAt || null,
+          p_log_message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Inventário.'),
+          p_cleaning: values.pendingCleaning || null,
+          p_request_id: values.saveRequestId
+        });
+        if (response.error?.code === 'PGRST202') {
+          fail('A edição transacional requer a migração 150. Nenhuma alteração foi salva.');
+        }
+        const atomic = check(response);
+        result = { data: atomic.item, error: null };
+        movementRecorded = true;
+        atomicAlreadyApplied = Boolean(atomic.alreadyApplied);
       }
       const saved = check(result);
       if (!movementRecorded) {
@@ -536,7 +555,7 @@
       }
       try { await this.moveTableToTop(tableId); }
       catch (error) { console.warn('Equipamento salvo; não foi possível reordenar a categoria.', error); }
-      await recordItemActivity({
+      if (!atomicAlreadyApplied) await recordItemActivity({
         module: 'inventory',
         itemId: saved.id,
         operation: existingId ? 'update' : 'create',
@@ -650,6 +669,18 @@
         if (!/42P01|PGRST205/.test(String(error?.code || ''))
           && !/control_case_resolutions.*(?:does not exist|schema cache)/i.test(error?.message || '')) throw error;
         enriched = { ...enriched, resolutions: [], resolutionsAvailable: false };
+      }
+      if (enriched.case?.followup_kind === 'maintenance'
+        && ['inventory','management'].includes(enriched.case?.source_module)) {
+        try {
+          const pending = check(await client.rpc('control_case_operational_pending', {
+            p_case_id: caseId
+          }));
+          enriched = { ...enriched, operationalPending: pending };
+        } catch (error) {
+          if (!/42883|PGRST202/.test(String(error?.code || ''))) throw error;
+          enriched = { ...enriched, operationalPending: [] };
+        }
       }
       try {
         const priorityChanges = check(await client.from('control_case_priority_changes')
@@ -777,6 +808,18 @@
       return check(await client.rpc('close_control_case_with_tasks', {
         p_case_id: caseId, p_reason: reason, p_request_id: requestId,
         p_open_task_ids: openTaskIds, p_decision: decision
+      }));
+    },
+
+    async closeCaseOperational(caseId, values, requestId, openTaskIds, decision) {
+      await init();
+      return check(await client.rpc('close_control_case_operational', {
+        p_case_id: caseId, p_reason: values.reason, p_request_id: requestId,
+        p_open_task_ids: openTaskIds, p_decision: decision,
+        p_final_status: values.finalStatus,
+        p_target_location: values.targetLocation,
+        p_target_sector: values.targetSector,
+        p_destination_reason: values.destinationReason
       }));
     },
 
@@ -1425,6 +1468,12 @@
     return payload;
   };
   const flux = {
+    async maintenanceTimeline(itemId) {
+      await init();
+      return check(await client.rpc('flux_maintenance_timeline', {
+        p_flux_item_id: itemId
+      }));
+    },
     async load() {
       await init();
       const fields = 'id, name, icon, position, created_at, flux_items(id, movement, equipment, model, brand, serial, tag, sender_company, destination_company, sender_responsible, receiver_responsible, send_date, received_date, shipping_type, reason, status, notes, position, created_at, updated_at, flux_item_logs(id, message, created_at))';

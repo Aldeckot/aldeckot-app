@@ -1481,18 +1481,32 @@
       field.dataset.tone = choiceTone('cleaning', cleaning);
       field.innerHTML = '<span>Tipo de Limpeza</span><div class="inv-choice-select"><i></i><select name="cleaning" data-inv-cleaning-choice>' + cleanings.map(option => '<option' + (cleaning === option ? ' selected' : '') + '>' + escape(option) + '</option>').join('') + '</select></div>';
       if (entry && window.AldeckotEquipmentCleaning) {
-        field.classList.add('equipment-cleaning-edit');
+        field.classList.add('equipment-cleaning-edit','inventory-cleaning-card');
         const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-        field.innerHTML = '<span>Limpeza atual</span>' + cleaningPill(cleaning) +
+        field.innerHTML = '<h3>Controle de Limpeza</h3><span>Limpeza atual</span>' + cleaningPill(cleaning) +
           '<input type="hidden" name="cleaning" value="' + escape(cleaning) + '">' +
           '<span>Classificação da limpeza</span><div class="inv-choice-select"><select data-inv-cleaning-type>' +
           cleanings.map(option => '<option' + (cleaning === option ? ' selected' : '') + '>' + escape(option) + '</option>').join('') +
           '</select></div><span>Data em que foi realizada</span><input type="date" data-inv-cleaning-date max="' + today + '" value="' + today + '">' +
           '<small data-inv-cleaning-last>Consultando última limpeza…</small>' +
-          '<button type="button" class="inv-ghost" data-register-inventory-cleaning>Registrar limpeza</button>';
+          '<label><span>Observações da limpeza</span><textarea data-inv-cleaning-observations maxlength="500"></textarea></label>' +
+          '<button type="button" class="inv-ghost" data-register-inventory-cleaning>Registrar limpeza</button>' +
+          '<small data-inv-cleaning-pending role="status">O registro será salvo junto das demais alterações.</small>';
         const typeSelect = field.querySelector('[data-inv-cleaning-type]');
         const dateInput = field.querySelector('[data-inv-cleaning-date]');
+        const clearQueuedCleaning = () => {
+          const form = field.closest('form');
+          if (!form?.__pendingCleaning) return;
+          delete form.__pendingCleaning;
+          form.dataset.cleaningNeedsRestage = 'true';
+          field.classList.remove('is-pending');
+          field.querySelector('[data-inv-cleaning-pending]').textContent =
+            'Dados alterados. Clique em Registrar limpeza novamente antes de salvar.';
+        };
+        typeSelect.addEventListener('change', clearQueuedCleaning);
+        field.querySelector('[data-inv-cleaning-observations]')?.addEventListener('input', clearQueuedCleaning);
         dateInput.addEventListener('change', () => { dateInput.dataset.changed = 'true'; });
+        dateInput.addEventListener('change', clearQueuedCleaning);
         const syncDate = () => { dateInput.disabled = typeSelect.value === 'Não realizada'; dateInput.required = !dateInput.disabled; };
         typeSelect.addEventListener('change', syncDate);
         syncDate();
@@ -1500,31 +1514,17 @@
           if (field.isConnected) field.querySelector('[data-inv-cleaning-last]').textContent =
             summary?.lastPerformedAt ? 'Última limpeza: ' + dateTimeValue(summary.lastPerformedAt) : 'Nenhuma limpeza concluída registrada.';
         }).catch(() => { if (field.isConnected) field.querySelector('[data-inv-cleaning-last]').textContent = 'Histórico de limpeza indisponível.'; });
-        const initialValues = Object.fromEntries(new FormData(node.querySelector('[data-inv-item-form]')));
-        field.querySelector('button').onclick = async () => {
+        field.querySelector('button').onclick = () => {
           const form = field.closest('form');
-          const pending = Object.fromEntries(new FormData(form));
-          const otherChanges = ['equipment','model','brand','serial','tag','sector','location',
-            'status','priority','situation','notes'].some(name =>
-            String(pending[name] ?? '').trim() !== String(initialValues[name] ?? '').trim());
-          if (otherChanges) {
-            window.AldeckotMessage.show('Salve as outras alterações do equipamento antes de registrar a limpeza.');
-            return;
-          }
           const selectedType = typeSelect.value;
           const performedOn = dateInput.disabled ? null : dateInput.value;
           if (!performedOn && selectedType !== 'Não realizada') { dateInput.reportValidity(); return; }
-          const button = field.querySelector('button');
-          button.disabled = true;
-          try {
-            await window.AldeckotSupabase.cleaning.recordOnDate({ item: entry, type: selectedType,
-              performedOn, id: crypto.randomUUID() });
-            if (!await reloadInventory()) throw new Error('Inventário indisponível.');
-            closeModal();
-            renderInventory();
-            window.AldeckotMessage.show('Limpeza registrada com a data informada.');
-          } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
-          finally { if (button.isConnected) button.disabled = false; }
+          form.__pendingCleaning = { type: selectedType, performedOn,
+            observations: field.querySelector('[data-inv-cleaning-observations]').value.trim() };
+          delete form.dataset.cleaningNeedsRestage;
+          field.querySelector('[data-inv-cleaning-pending]').textContent =
+            'Limpeza pronta para salvar junto das demais alterações.';
+          field.classList.add('is-pending');
         };
       }
       notesField.before(field);
@@ -1537,6 +1537,31 @@
       notesField?.before(branchField);
     }
     node.dataset.itemId = entry?.id || '';
+    if (entry && moduleApi().operationalPending) {
+      const pendingPanel=document.createElement('section');
+      pendingPanel.className='inv-operational-pending';
+      pendingPanel.setAttribute('role','status');
+      pendingPanel.textContent='Consultando pendências operacionais…';
+      node.querySelector('.equipment-fields')?.prepend(pendingPanel);
+      moduleApi().operationalPending(entry.id).then(pending => {
+        if (!pendingPanel.isConnected) return;
+        const cases=pending.cases || [];
+        const sends=pending.flux || [];
+        if (!cases.length && !sends.length) { pendingPanel.remove(); return; }
+        pendingPanel.innerHTML='<strong>Alteração operacional bloqueada até regularizar as pendências</strong>'+
+          cases.map(c => `<p>Chamado de manutenção aberto: ${escape(c.state || 'Em andamento')}.
+            <a href="control.html?item=${encodeURIComponent(c.controlItemId || '')}&case=${encodeURIComponent(c.id)}">Acessar chamado</a></p>`).join('')+
+          sends.map(f => { const observation=String(f.observations || '')
+            .replace(/^\[\[aldeckot:item-priority:(?:alta|media|estavel)\]\]\r?\n?/i,'').trim();
+            return `<p>Retorno pendente no Flux: envio em ${escape(f.sentAt || 'data não informada')}
+            para ${escape(f.destination || 'destino não informado')} (${escape(f.reason || 'motivo não informado')}).
+            ${observation ? `<span>Observação: ${escape(observation)}.</span>` : ''}
+            <a href="flux.html?item=${encodeURIComponent(f.id)}">Registrar retorno no Flux</a></p>`; }).join('');
+      }).catch(error => {
+        if (pendingPanel.isConnected) pendingPanel.textContent=
+          `Não foi possível consultar pendências: ${backendMessage(error)}`;
+      });
+    }
   }
 
   function transferForm(item) {
@@ -1818,6 +1843,19 @@
         '<p class="inv-full control-board-feedback">A classificação operacional depende da ativação da nova estrutura.</p>');
     }
     setupControlEquipmentSearch(node, value);
+    if (entry && entry.followUpKind !== 'verification') {
+      for (const name of ['equipment','model','brand','serial','tag','sector']) {
+        const input=fields?.querySelector(`input[name="${name}"]`);
+        if (input) input.readOnly=true;
+      }
+      const statusSelect=fields?.querySelector('select[name="status"]');
+      if (statusSelect) {
+        statusSelect.disabled=true;
+        statusSelect.insertAdjacentHTML('afterend',`<input type="hidden" name="status" value="${escape(status)}">`);
+        statusSelect.closest('label')?.insertAdjacentHTML('beforeend',
+          '<small>Altere a condição final pelo encerramento formal do chamado.</small>');
+      }
+    }
   }
 
   function controlBoardFields(item, disabled = false) {
@@ -2118,6 +2156,31 @@
     }).catch(error => console.warn('Detalhes técnicos indisponíveis:', error));
     void loadUnifiedPhoto(node, item);
     void loadUnifiedHistory(node, item);
+    if (fluxMode) void loadFluxMaintenanceTimeline(node, item);
+  }
+
+  async function loadFluxMaintenanceTimeline(node, item) {
+    const target=node.querySelector('[data-eqd-flux-timeline]');
+    if (!target || !moduleApi().maintenanceTimeline) return;
+    try {
+      const events=await moduleApi().maintenanceTimeline(item.id);
+      if (!target.isConnected || node.dataset.itemId!==item.id) return;
+      target.innerHTML=events.length ? `<ol class="eqd-movement-timeline">${events.map(entry =>
+        `<li><strong>${escape(entry.event)}</strong><small>${escape(entry.module)}${entry.at ? ' · '+escape(dateTimeValue(entry.at)) : ''}</small>
+        ${entry.destination ? `<p>Destino: ${escape(entry.destination)}</p>` : ''}
+        ${entry.diagnosis ? `<p>Diagnóstico: ${escape(entry.diagnosis)}</p>` : ''}
+        ${Array.isArray(entry.interventions) && entry.interventions.length ? `<ul>${entry.interventions.map(step=>`<li>${escape(step.type)} · ${escape(dateTimeValue(step.at))}: ${escape(step.description)}${step.result ? ` — ${escape(step.result)}` : ''}</li>`).join('')}</ul>` : ''}
+        ${entry.solution ? `<p>Solução: ${escape(entry.solution)}</p>` : ''}
+        ${entry.tests ? `<p>Testes: ${escape(entry.tests)}</p>` : ''}
+        ${entry.observations ? `<p>Observações técnicas: ${escape(entry.observations)}</p>` : ''}
+        ${entry.finalStatus ? `<p>Condição final: ${escape(entry.finalStatus)}</p>` : ''}
+        ${entry.returnConfirmed ? '<p>Retorno físico confirmado.</p>' : ''}
+        ${entry.caseId && entry.controlItemId ? `<a class="eqd-linked-record" href="control.html?item=${encodeURIComponent(entry.controlItemId)}&case=${encodeURIComponent(entry.caseId)}">Consultar chamado</a>` : ''}</li>`
+      ).join('')}</ol>` : '<p class="eqd-empty">Nenhum chamado vinculado a esta movimentação.</p>';
+    } catch (error) {
+      if (target.isConnected) target.textContent='Não foi possível consultar a linha do tempo agora.';
+      console.warn('Linha do tempo do Flux indisponível:',error);
+    }
   }
 
   function decorateUnifiedEditor(host, form) {
@@ -2621,9 +2684,8 @@
           ? cases.map(entry => `<div class="inv-log${entry.id === selectedCaseId ? ' control-case-focused' : ''}"${entry.id === selectedCaseId ? ' aria-current="true"' : ''}><b>${escape(entry.ticket_state || 'Estado legado a revisar')}${entry.id === selectedCaseId ? ' · Chamado selecionado' : ''}</b><span>${escape(dateTimeValue(entry.opened_at))} · ${escape(entry.followup_kind === 'verification' ? 'Verificação' : 'Manutenção')}${entry.closed_at ? ` · encerrado em ${escape(dateTimeValue(entry.closed_at))}` : ''}${entry.requires_review ? ' · vínculo de origem a revisar' : ''}</span>${window.AldeckotControlCaseDetail && !controlCaseDetailUnavailable ? `<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button>` : ''}</div>`).join('')
           : '<div class="inv-log">Nenhum chamado registrado.</div>';
         history.querySelector('.control-case-focused')?.scrollIntoView({ block: 'nearest' });
-        if (selectedCaseId && cases.some(entry => entry.id === selectedCaseId)
-          && window.AldeckotControlCaseDetail && typeof moduleApi().caseDetail === 'function'
-          && !controlCaseDetailUnavailable) void showControlCaseDetail(item, selectedCaseId);
+        // O equipamento permanece a tela inicial, inclusive em links para
+        // chamados encerrados. O histórico oferece a abertura explícita.
       }).catch(error => {
         if (!node.isConnected || node.dataset.itemId !== item.id) return;
         if (/42P01|PGRST205/.test(String(error?.code || '')) || /control_cases.*(?:does not exist|schema cache)/i.test(error?.message || '')) {
@@ -2640,9 +2702,8 @@
     if (column) {
       const classification = document.createElement('section');
       classification.className = 'eqd-card control-classification-card';
-      classification.innerHTML = `<h3>Classificação operacional</h3><div class="eqd-card-body"><p>Status: <b>${escape(controlBoard.statusFor(item) || 'A revisar')}</b></p><p>Situação: <b>${escape(controlBoard.situationFor(item) || 'Sem situação definida')}</b></p>${canManage() && data.controlBoardReady ? '<button type="button" class="inv-primary" data-control-edit-classification>Editar classificação</button>' : ''}</div>`;
+      classification.innerHTML = `<h3>Classificação operacional</h3><div class="eqd-card-body"><p>Status: <b>${escape(controlBoard.statusFor(item) || 'A revisar')}</b></p><p>Situação: <b>${escape(controlBoard.situationFor(item) || 'Sem situação definida')}</b></p>${canManage() && data.controlBoardReady ? `<button type="button" class="inv-primary" data-inv-edit-item="${escape(item.id)}">Editar classificação e observações</button>` : ''}</div>`;
       column.append(classification);
-      classification.querySelector('[data-control-edit-classification]')?.addEventListener('click', () => controlClassificationForm(item));
       const caseCard = document.createElement('section');
       caseCard.className = 'eqd-card control-case-action-card';
       caseCard.innerHTML = '<h3>Chamado técnico</h3><div class="eqd-card-body" role="status">Consultando chamados vinculados…</div>';
@@ -2651,8 +2712,16 @@
       relatedControlCases(node, item).then(cases => {
         if (!caseCard.isConnected || node.dataset.itemId !== item.id) return;
         const current = cases.find(entry => !entry.closed_at) || cases[0];
+        if (current && !current.closed_at && canManage()) {
+          const closeButton=document.createElement('button');
+          closeButton.type='button';
+          closeButton.className='inv-primary';
+          closeButton.dataset.controlOpenCase=current.id;
+          closeButton.textContent='Fechar chamado';
+          classification.querySelector('.eqd-card-body')?.append(closeButton);
+        }
         caseCard.querySelector('.eqd-card-body').innerHTML = current
-          ? `<p>Estado: <b>${escape(current.ticket_state || 'A revisar')}</b></p><p>Aberto em ${escape(dateTimeValue(current.opened_at))}</p><button type="button" class="inv-primary" data-control-open-case="${escape(current.id)}">${canManage() && !current.closed_at ? 'Editar e concluir chamado' : 'Ver detalhes do chamado'}</button>`
+          ? `<p>Estado: <b>${escape(current.ticket_state || 'A revisar')}</b></p><p>Aberto em ${escape(dateTimeValue(current.opened_at))}</p><button type="button" class="inv-primary" data-control-open-case="${escape(current.id)}">${current.closed_at ? 'Consultar encerramento' : 'Acompanhar chamado'}</button>`
           : '<p>Nenhum chamado técnico vinculado a este equipamento.</p>';
       }).catch(() => {
         if (caseCard.isConnected) caseCard.querySelector('.eqd-card-body').textContent = 'Não foi possível consultar os chamados agora.';
@@ -3718,9 +3787,11 @@
   async function saveItem(form) {
     if (fluxMode && form.dataset.fluxBusy === 'true') return;
     if (!controlMode && !fluxMode && form.querySelector('[data-inv-cleaning-type]')?.value !== undefined
-      && (form.querySelector('[data-inv-cleaning-type]').value !== form.querySelector('[name="cleaning"]')?.value
+      && !form.__pendingCleaning &&
+      (form.dataset.cleaningNeedsRestage === 'true' ||
+        form.querySelector('[data-inv-cleaning-type]').value !== form.querySelector('[name="cleaning"]')?.value
         || form.querySelector('[data-inv-cleaning-date]')?.dataset.changed === 'true')) {
-      window.AldeckotMessage.show('Use “Registrar limpeza” para gravar a classificação e a data no histórico.');
+      window.AldeckotMessage.show('Clique em “Registrar limpeza” para incluir este registro no salvamento.');
       return;
     }
     const table = activeTable(); const values = Object.fromEntries(new FormData(form)); const modalNode = form.closest('.inv-modal'); const id = modalNode.dataset.itemId; const old = id ? table.items.find(entry => entry.id === id) : null; let item = { ...values, id: id || `item-${Date.now()}`, date: old?.date || new Date().toISOString().slice(0, 10) };
@@ -3748,6 +3819,10 @@
     const pdvMovement = !controlMode && !fluxMode && old
       && String(old.location || '').trim() !== String(item.location || '').trim()
       && (usesPdv(old.location) || usesPdv(item.location));
+    if ((pdvMovement || verificationStart) && form.__pendingCleaning) {
+      window.AldeckotMessage.show('A movimentação ou verificação usa uma conferência própria. Conclua essa operação antes de registrar a limpeza. Os campos continuam preenchidos.');
+      return;
+    }
     const movementReason = String(values.movementReason || '').trim();
     if (pdvMovement && movementReason.length < 5) {
       window.AldeckotMessage.show('Explique o motivo da mudança de Local antes de salvar.');
@@ -3763,6 +3838,16 @@
       }
     }
     const valuesToSave = { ...item };
+    if (!controlMode && !fluxMode) {
+      const draftSignature = JSON.stringify({ ...values, pendingCleaning: form.__pendingCleaning || null });
+      if (form.dataset.saveSignature !== draftSignature) {
+        form.dataset.saveSignature = draftSignature;
+        form.dataset.saveRequestId = crypto.randomUUID();
+      }
+      valuesToSave.saveRequestId = form.dataset.saveRequestId;
+      valuesToSave.expectedUpdatedAt = old?.updatedAt || null;
+      valuesToSave.pendingCleaning = form.__pendingCleaning || null;
+    }
     if (fluxMode) {
       valuesToSave.sourceModule = modalNode.dataset.sourceModule || null;
       valuesToSave.sourceRecordId = modalNode.dataset.sourceRecordId || null;
@@ -5110,15 +5195,29 @@
         || form.dataset.busy==='true') return;
       const open=(node.__caseDetail.tasks || []).filter(t=>
         ['Pendente','Em andamento'].includes(t.task_state));
-      const reason=String(new FormData(form).get('reason') || '').trim();
-      const keepOpen=Boolean(new FormData(form).get('keepOpen'));
+      const values=new FormData(form);
+      const reason=String(values.get('reason') || '').trim();
+      const keepOpen=Boolean(values.get('keepOpen'));
+      const operational=node.__caseDetail?.case?.followup_kind==='maintenance'
+        && ['inventory','management'].includes(node.__caseDetail?.case?.source_module);
+      const closureValues={reason,
+        finalStatus:String(values.get('finalStatus') || '').trim(),
+        targetLocation:String(values.get('targetLocation') || '').trim(),
+        targetSector:String(values.get('targetSector') || '').trim(),
+        destinationReason:String(values.get('destinationReason') || '').trim()};
       if (reason.length<3 || (open.length && !keepOpen)) {
         window.AldeckotMessage.show('Revise as pendências e confirme sua decisão.');
         return;
       }
+      if (operational && (!['Ativo','Reserva'].includes(closureValues.finalStatus)
+        || !closureValues.targetLocation || !closureValues.targetSector
+        || closureValues.destinationReason.length<5)) {
+        window.AldeckotMessage.show('Informe condição, Local, Setor e motivo do destino.');
+        return;
+      }
       const ids=open.map(t=>t.id).sort();
       const decision=open.length?'Manter abertas':null;
-      const signature=JSON.stringify({reason,ids,decision});
+      const signature=JSON.stringify({closureValues,ids,decision});
       if (form.dataset.payload!==signature) {
         form.dataset.requestId=crypto.randomUUID();
         form.dataset.payload=signature;
@@ -5126,8 +5225,11 @@
       form.dataset.busy='true';
       const submit=form.querySelector('[type="submit"]');
       submit.disabled=true;
-      moduleApi().closeCaseWithTasks(node.dataset.caseId,reason,
-        form.dataset.requestId,ids,decision)
+      (operational
+        ? moduleApi().closeCaseOperational(node.dataset.caseId,closureValues,
+          form.dataset.requestId,ids,decision)
+        : moduleApi().closeCaseWithTasks(node.dataset.caseId,reason,
+          form.dataset.requestId,ids,decision))
         .then(()=>moduleApi().caseDetail(node.dataset.caseId))
         .then(detail=>{
           if (!node.isConnected) return;
@@ -5136,10 +5238,29 @@
           const notice=document.createElement('p');
           notice.className='control-case-success';
           notice.setAttribute('role','status');
-          notice.textContent='Chamado concluído. Pendências abertas foram preservadas.';
+          notice.textContent='Chamado concluído. A condição operacional foi sincronizada e as pendências abertas foram preservadas.';
           node.querySelector('.control-case-detail > header')?.after(notice);
           if (!state.active) void refreshControlOperational();
-        }).catch(error=>window.AldeckotMessage.show(backendMessage(error)))
+        }).catch(error=>{
+          const message=backendMessage(error);
+          const sendId=/Envio:\s*([0-9a-f-]{36})/i.exec(message)?.[1];
+          let feedback=form.querySelector('[data-control-closure-feedback]');
+          if (!feedback) {
+            feedback=document.createElement('p');
+            feedback.dataset.controlClosureFeedback='';
+            feedback.className='control-case-warning';
+            feedback.setAttribute('role','alert');
+            form.querySelector('[type="submit"]')?.before(feedback);
+          }
+          feedback.textContent=message;
+          if (sendId) {
+            const link=document.createElement('a');
+            link.className='inv-primary';
+            link.href=`flux.html?item=${encodeURIComponent(sendId)}`;
+            link.textContent='Registrar retorno no Flux';
+            feedback.append(' ',link);
+          }
+        })
         .finally(()=>{delete form.dataset.busy;if(submit.isConnected)submit.disabled=false;});
       return;
     }

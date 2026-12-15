@@ -95,12 +95,25 @@
         <label><span>Condição final confirmada${inventoryCase?' *':''}</span><select name="finalCondition" required>${conditionOptions}</select></label>
         <label class="wide"><span>Observações</span><textarea name="observations" maxlength="2000"></textarea></label></div>
         <button type="submit" class="inv-primary">Salvar resolução</button></form>` : '';
+    const operationalClosure=c.followup_kind==='maintenance' &&
+      ['inventory','management'].includes(c.source_module);
+    const pendingFlux=(data.operationalPending || []).map(move =>
+      `<p class="control-case-warning">Retorno pendente: envio em ${escape(move.sentAt || 'data não informada')}
+      para ${escape(move.destination || 'destino não informado')}. Motivo: ${escape(move.reason || 'não informado')}.
+      ${move.observations ? `Observação: ${escape(move.observations)}.` : ''}
+      <a href="flux.html?item=${encodeURIComponent(move.id)}">Registrar retorno no Flux</a></p>`).join('');
     const closure=canEdit && data.tasksAvailable && c.ticket_state==='Resolvido'
       ? `<form data-control-case-close class="control-case-closure"><h3>Concluir chamado</h3>
+        ${pendingFlux}
+        ${operationalClosure ? `<p>O encerramento atualizará o equipamento e será bloqueado se houver retorno pendente no Flux.</p>
+        <div class="control-case-form-grid"><label><span>Condição operacional final *</span><select name="finalStatus" required><option value="">Selecione</option><option value="Ativo"${resolution?.final_condition==='Ativo'?' selected':''}>Ativo</option><option value="Reserva"${resolution?.final_condition==='Reserva'?' selected':''}>Reserva</option></select></label>
+        <label><span>Local final *</span><input name="targetLocation" value="${escape(data.location || i.location || '')}" maxlength="160" required></label>
+        <label><span>Setor final *</span><input name="targetSector" value="${escape(i.sector || c.sector || '')}" maxlength="160" required></label>
+        <label class="wide"><span>Motivo da definição operacional *</span><textarea name="destinationReason" minlength="5" maxlength="500" required></textarea></label></div>` : ''}
         ${openTasks(data).length ? `<p>Há ${openTasks(data).length} pendência(s) aberta(s). Revise antes de concluir:</p><ul>${openTasks(data).map(t=>`<li>${escape(t.description)} · ${escape(t.task_state)}${t.due_at ? ' · Prazo '+escape(date(t.due_at)) : ''}</li>`).join('')}</ul><label class="control-case-consent"><input type="checkbox" name="keepOpen" required> Manter estas pendências abertas após concluir o chamado; nenhuma será marcada como concluída.</label>`
           : '<p>Não há pendências abertas neste chamado.</p>'}
         <label><span>Justificativa de encerramento *</span><textarea name="reason" minlength="3" maxlength="2000" required></textarea></label>
-        <button type="submit" class="inv-primary">Concluir chamado</button></form>` : '';
+        <button type="submit" class="inv-primary">Fechar chamado</button></form>` : '';
     return `<div class="control-case-fields">
       ${field('ID do chamado',c.id)}${field('Equipamento',i.equipment || c.equipment)}
       ${field('TAG',i.tag || c.tag)}${field('Número de série',i.serial || c.serial)}

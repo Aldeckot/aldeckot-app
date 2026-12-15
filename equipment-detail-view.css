@@ -76,3 +76,10 @@ body.inventory-open .inv-dialog.eqd-dialog.inv-status-glow{border-color:#6dcfff!
 .control-classification-card button:hover,.control-case-action-card button:hover{background:linear-gradient(110deg,#0a699c,#0a8ac9)}
 .theme-light .control-classification-card p,.theme-light .control-case-action-card p{color:#365f79}
 .theme-light .control-classification-card b,.theme-light .control-case-action-card b{color:#153b57}
+.eqd-movement-timeline { margin: 0; padding: 0 0 0 20px; display: grid; gap: 12px; }
+.eqd-movement-timeline li { padding: 0 0 10px 4px; border-bottom: 1px solid rgba(85, 181, 231, .22); }
+.eqd-movement-timeline strong, .eqd-movement-timeline small { display: block; }
+.eqd-movement-timeline small { color: #9dcce8; margin-top: 2px; }
+.eqd-movement-timeline p { margin: 5px 0; }
+.eqd-movement-timeline .eqd-linked-record { display: inline-block; margin-top: 6px; }
+:where(.light-mode, [data-theme="light"]) .eqd-movement-timeline small { color: #42667d; }
