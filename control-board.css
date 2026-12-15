@@ -190,6 +190,23 @@ body.inventory-open[data-module="control"] .control-board-table .control-data td
 .control-board-table td:first-child button { background: transparent; color: inherit; font: inherit; font-weight: 680; text-align: left; padding: 0; border: 0; cursor: pointer; }
 .control-board-table .control-data tbody tr:hover { transform: none; }
 body.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:hover td { background: #0c2742 !important; }
+body.theme-light.inventory-open[data-module="control"] .control-board-table {
+  background: linear-gradient(115deg, #f6fbffec, #e9f4fbdc) !important;
+  border-color: #80aeca;
+  box-shadow: 0 9px 24px #294d6624;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-table .inventory-data-wrap { background: transparent !important; }
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data th {
+  background: linear-gradient(180deg, #d9ebf5, #c9e0ee) !important;
+  color: #173f58 !important;
+  border-color: #abc8d9 !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data td {
+  background: #f5faffc7 !important;
+  color: #193b53 !important;
+  border-color: #b8d1df !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:hover td { background: #dceef9 !important; }
 .control-board-pill {
   --tone: #2294ff;
   display: inline-block;
@@ -227,6 +244,7 @@ body.inventory-open[data-module="control"] .control-board-table .control-data tb
 .control-board-pagination button:disabled { opacity: .43; }
 .control-board-pagination label { justify-self: end; white-space: nowrap; }
 .control-board-pagination select { min-height: 32px; padding: 0 5px; margin-left: 5px; }
+.theme-light .control-board-pagination { background: #eaf5fbe8; border-top-color: #accbdc; color: #23445a; }
 .control-board-panel { padding: 11px 14px 12px; min-width: 0; }
 .control-board-panel:nth-child(2) { padding-bottom: 10px; }
 .control-board-panel h3 { margin: 0 0 10px; font-size: clamp(14px,1.2vw,19px); line-height: 1.15; }
