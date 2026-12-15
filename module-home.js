@@ -10,6 +10,8 @@
     .toLocaleLowerCase('pt-BR').trim();
   const date = value => value && !Number.isNaN(Date.parse(value))
     ? new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  const dateOnly = value => value && !Number.isNaN(Date.parse(value))
+    ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : '—';
   const tone = value => String(value || '').toLowerCase().replaceAll(' ', '-');
   function listing(tables, state) {
     const query = normalize(state.query);
@@ -29,8 +31,12 @@
   }
   function rowsMarkup(tables, state, module) {
     const rows = listing(tables, state).rows;
-    const cols = module === 'flux' ? 8 : 7;
+    const cols = module === 'control' ? 10 : module === 'flux' ? 8 : 7;
     if (!rows.length) return `<tr><td colspan="${cols}" class="inventory-empty-row">Nenhum equipamento encontrado.</td></tr>`;
+    if (module === 'control') {
+      const board = typeof window !== 'undefined' ? window.AldeckotControlBoard : require('./control-board.js');
+      return rows.map(item => board.row(item, dateOnly, { tableId: item.tableId, tableName: item.tableName })).join('');
+    }
     return rows.map(item => {
       const common = `data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId)}"`;
       const status = `<span class="inventory-status ${tone(item.status)}">${escape(item.status)}</span>`;
@@ -44,6 +50,10 @@
     return `<span>${total} ${total === 1 ? 'item encontrado' : 'itens encontrados'}</span><nav aria-label="Páginas da consulta"><button type="button" data-inv-module-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Página anterior">‹</button><span>Página ${page} de ${pages}</span><button type="button" data-inv-module-page="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Próxima página">›</button></nav>`;
   }
   function markup(tables, state, module, moduleName) {
+    if (module === 'control') {
+      const board = typeof window !== 'undefined' ? window.AldeckotControlBoard : require('./control-board.js');
+      return `<section class="control-board-table inventory-module-data inventory-module-data-control" aria-label="Equipamentos do Controle TI"><div class="inventory-data-wrap"><table class="inventory-data control-data">${board.tableHead()}<tbody>${rowsMarkup(tables, state, module)}</tbody></table></div><footer class="control-board-pagination inventory-module-pagination">${paginationMarkup(tables, state, moduleName)}</footer></section>`;
+    }
     const headings = module === 'flux'
       ? '<th>TABELA</th><th>MOV.</th><th>EQUIPAMENTO</th><th>TAG</th><th>REMETENTE</th><th>DESTINO</th><th>STATUS</th><th>ÚLTIMA ALTERAÇÃO</th>'
       : '<th>TABELA</th><th>EQUIPAMENTO</th><th>TAG</th><th>MODELO</th><th>SETOR</th><th>STATUS</th><th>ÚLTIMA ALTERAÇÃO</th>';

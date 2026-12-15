@@ -65,11 +65,14 @@ test('entrada global consulta no servidor, mostra cinco recentes e pagina sem ca
 
 test('entrada global não exibe quadro redundante nem botão Ver todos', () => {
   const markup = view.split('function globalMarkup() {')[1]?.split('function ')[0];
+  const navigation = view.split('function moduleHomeNavigationMarkup() {')[1]?.split('function renderInventory()')[0];
   assert.ok(markup);
+  assert.ok(navigation);
   assert.doesNotMatch(markup, /inventory-global-heading/);
-  assert.match(markup, /inventory-global-search[^`]*data-inv-global-search/);
+  assert.doesNotMatch(markup, /inventory-global-search/);
+  assert.match(navigation, /module-home-search[^`]*data-inv-global-search/);
   assert.doesNotMatch(markup, /inventory-global-view-button|Ver todos/);
-  assert.match(globalStyles, /\.inventory-global-search\{display:flex;align-items:center;justify-content:center/);
+  assert.match(globalStyles, /\.inventory-global-data\{min-width:0\}/);
 });
 
 test('migração mantém um registro original, RLS e vínculos da mesma categoria', () => {

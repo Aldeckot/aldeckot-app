@@ -49,28 +49,28 @@
 
   function headerScene() {
     const circuits = [
-      'M14 43h52l16-16h53l26 25h41', 'M39 82h61l17-16h48l13-14h24',
-      'M258 52h34l24-25h48l16 16h66', 'M258 52h28l13 14h40l17 16h65',
-      'M118 13h42l15 15h23l17 12', 'M245 67l21 21h42l12 12h32'
+      'M14 43h74l16-16h86l42 25h78', 'M39 82h92l17-16h76l20-14h66',
+      'M390 52h50l36-25h72l18 16h120', 'M390 52h44l24 14h66l21 16h116',
+      'M158 13h55l22 15h43l32 12', 'M390 67l32 21h68l17 12h58'
     ];
     const nodes = [
-      ['wrench', 113, 27, '#51dfff', -.8], ['monitor', 157, 73, '#8cb9ff', -3.2],
-      ['shield', 302, 73, '#55ecc6', -1.2], ['bolt', 347, 27, '#ffdf67', -2.7],
-      ['parts', 402, 65, '#be98ff', -4.1]
+      ['wrench', 158, 27, '#51dfff', -.8], ['monitor', 226, 73, '#8cb9ff', -3.2],
+      ['shield', 478, 73, '#55ecc6', -1.2], ['bolt', 548, 27, '#ffdf67', -2.7],
+      ['parts', 610, 65, '#be98ff', -4.1]
     ];
-    return `<svg class="control-scene-art" viewBox="0 0 460 104" aria-hidden="true" focusable="false">
+    return `<svg class="control-scene-art" viewBox="0 0 700 104" aria-hidden="true" focusable="false">
       <g class="control-scene-traces">${circuits.map(path => `<path d="${path}"/>`).join('')}</g>
       <g class="control-scene-signals">${circuits.map((path, index) =>
         `<path d="${path}" pathLength="100" style="--delay:-${index * .65}s"/>`).join('')}</g>
       <g class="control-scene-terminals">
-        <circle cx="14" cy="43" r="2"/><circle cx="39" cy="82" r="2"/><circle cx="118" cy="13" r="2"/>
-        <circle cx="352" cy="100" r="2"/><circle cx="421" cy="82" r="2"/><circle cx="446" cy="43" r="2"/>
+        <circle cx="14" cy="43" r="2"/><circle cx="39" cy="82" r="2"/><circle cx="158" cy="13" r="2"/>
+        <circle cx="565" cy="100" r="2"/><circle cx="661" cy="82" r="2"/><circle cx="686" cy="43" r="2"/>
       </g>
-      <circle class="control-scene-ring" cx="230" cy="52" r="38"/>
-      <circle class="control-scene-pulse" cx="230" cy="52" r="32"/>
+      <circle class="control-scene-ring" cx="350" cy="52" r="38"/>
+      <circle class="control-scene-pulse" cx="350" cy="52" r="32"/>
       <g class="control-scene-core">
-        <rect x="202" y="24" width="56" height="56" rx="14"/>
-        <g transform="translate(212 34) scale(1.5)">${paths.chip}</g>
+        <rect x="322" y="24" width="56" height="56" rx="14"/>
+        <g transform="translate(332 34) scale(1.5)">${paths.chip}</g>
       </g>
       ${nodes.map(([symbol, x, y, tone, delay]) => `<g transform="translate(${x} ${y})">
         <g class="control-scene-node" style="--tone:${tone};--delay:${delay}s">
@@ -93,15 +93,16 @@
       : `<span aria-label="${escape(emptyLabel)}" title="${escape(emptyLabel)}">${escape(empty)}</span>`;
     return `<span class="control-board-pill ${palette[value]?.[0] || 'cleaning'}">${escape(value)}</span>`;
   }
-  function row(item, dateValue) {
+  function row(item, dateValue, context = {}) {
     const cleaning = itemCleaning(item);
-    const cells = [`<button type="button" data-control-open-item="${escape(item.id)}">${escape(item.equipment || '—')}</button>`,
+    const period = context.tableName ? `<small class="control-board-row-period">${escape(context.tableName)}</small>` : '';
+    const cells = [`<button type="button" data-control-open-item="${escape(item.id)}">${escape(item.equipment || '—')}</button>${period}`,
       ...[item.model, item.brand, item.tag, item.sector].map(value => escape(value || '—')),
       dateValue(item.entryDate), dateValue(item.exitDate), cleaning
         ? `<span class="cleaning-pill" data-cleaning="${escape(cleaning)}">${escape(cleaning)}</span>` : '—',
       pill(statusFor(item), statuses, { legacy: item.status }),
       pill(situationFor(item), situations, { emptyLabel: 'Sem situação definida' })];
-    return `<tr data-inv-item="${escape(item.id)}">${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+    return `<tr data-inv-item="${escape(item.id)}"${context.tableId ? ` data-inv-table-id="${escape(context.tableId)}"` : ''}>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
   }
   function tableMarkup(table, tables, state) {
     return `<div class="module-table-nav control-board-nav">${tableControls.homeButton('Início do Controle TI')}</div>
@@ -210,7 +211,7 @@
         `<option value="${size}"${pageSize === size ? ' selected' : ''}>${size}</option>`).join('')}</select></label>`;
   }
 
-  const api = { statuses, situations, statusFor, situationFor, statusCounts, distributions, matches, periods, options, pill, row,
+  const api = { statuses, situations, statusFor, situationFor, statusCounts, distributions, matches, periods, options, pill, row, tableHead,
     tableMarkup, sidebar, pagination, headerScene, pdfDialog, pdfReport };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotControlBoard = api;

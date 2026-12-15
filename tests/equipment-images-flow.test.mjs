@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const source = name => readFileSync(resolve(root, name), 'utf8');
 const images = require(resolve(root, 'equipment-images.js'));
 const home = require(resolve(root, 'module-home.js'));
+const controlBoard = require(resolve(root, 'control-board.js'));
 
 test('imagem segue o vínculo real e dá prioridade ao PC no terminal', () => {
   assert.deepEqual(images.sourceOf({ managementRecordId: 'pc-1', inventoryItemId: 'inv-1' }, 'control'),
@@ -133,5 +134,9 @@ test('Homes de Controle TI e Flux buscam e paginam em todas as tabelas', () => {
   for (const module of ['flux', 'control']) {
     assert.doesNotMatch(home.markup(tables, { query: '', view: 'recent', page: 1, pageSize: 25 }, module, module), /inventory-global-view-button|Ver todos|Ver recentes/);
   }
+  const controlHome = home.markup(tables, { query: '', view: 'recent', page: 1, pageSize: 25 }, 'control', 'Controle TI');
+  assert.ok(controlHome.includes(controlBoard.tableHead()));
+  assert.match(controlHome, /data-inv-table-id="a"/);
+  assert.match(controlHome, /control-board-row-period/);
   assert.match(source('inventory.js'), /data-inv-module-home/);
 });
