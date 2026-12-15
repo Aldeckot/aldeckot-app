@@ -638,7 +638,7 @@ body.home-operational .home-side > .home-global {
   width: min(100%,300px) !important;
   height: 135px !important;
   min-height: 0 !important;
-  align-self: center !important;
+  align-self: end !important;
   justify-self: end !important;
   overflow: visible !important;
   scrollbar-width: none;
