@@ -4376,6 +4376,7 @@
       ? ['module_tables', 'flux_items', 'flux_item_logs', 'flux_backups', 'flux_backup_settings']
       : ['module_tables', 'inventory_items', 'inventory_item_logs', 'inventory_branches', 'inventory_backups', 'inventory_backup_settings'];
   window.addEventListener('aldeckot:realtime-change', event => {
+    if (!document.body.dataset.module) return;
     if (!controlMode && !fluxMode && event.detail?.table === 'module_records') {
       void refreshInstallationDetail(
         document.querySelector('.inv-equipment-detail-dialog')?.closest('.inv-modal'));
