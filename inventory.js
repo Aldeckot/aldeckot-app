@@ -2950,7 +2950,7 @@
     }
     const choices = [
       ['send', 'plane', 'Envio de equipamento', 'Registrar a saída para outra unidade.', 'blue'],
-      ['receive', 'entry', 'Recebimento pendente', 'Criar uma entrada para confirmar depois.', 'green'],
+      ['receive', 'entry', 'Recebimento pendente', 'Informar o envio de origem e confirmar a entrada depois.', 'green'],
       ['received', 'history', 'Registrar recebimento', 'Confirmar uma entrada já realizada.', 'purple']
     ];
     const node = modal(`<div class="flux-transfer-head"><div class="flux-transfer-emblem">${fluxIcon('swap')}</div><div><h2>Nova Transferência</h2><p>Escolha como o equipamento será movimentado.</p></div><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
@@ -2972,6 +2972,7 @@
           if (form) {
             form.elements.movement.value = 'Recebimento';
             form.closest('.flux-dialog').querySelector('.inv-dialog-head h2').textContent = 'Novo recebimento pendente';
+            form.insertAdjacentHTML('afterbegin', '<p class="flux-pending-guidance">Informe quem enviou o equipamento e a data de saída na origem. Os dados de recebimento serão preenchidos ao confirmar a chegada.</p>');
           }
         }
       }
