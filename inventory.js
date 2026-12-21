@@ -2700,17 +2700,17 @@
     }
     applyStatusModalGlow(node, item.status);
     unifyDetailModal(node, item);
+    const leftColumn = node.querySelector('[data-eqd-screen="detail"] .eqd-column:first-child');
     const column = node.querySelector('[data-eqd-screen="detail"] .eqd-column:last-child');
     if (column) {
       const classification = document.createElement('section');
       classification.className = 'eqd-card control-classification-card';
       classification.innerHTML = `<h3>Classificação operacional</h3><div class="eqd-card-body"><p>Status: <b>${escape(controlBoard.statusFor(item) || 'A revisar')}</b></p><p>Situação: <b>${escape(controlBoard.situationFor(item) || 'Sem situação definida')}</b></p>${canManage() && data.controlBoardReady ? `<button type="button" class="inv-primary" data-inv-edit-item="${escape(item.id)}">Editar classificação e observações</button>` : ''}</div>`;
-      column.append(classification);
+      (leftColumn || column).append(classification);
       const caseCard = document.createElement('section');
       caseCard.className = 'eqd-card control-case-action-card';
       caseCard.innerHTML = '<h3>Chamado técnico</h3><div class="eqd-card-body" role="status">Consultando chamados vinculados…</div>';
-      column.append(caseCard);
-      column.firstElementChild?.after(caseCard, classification);
+      column.firstElementChild?.after(caseCard);
       relatedControlCases(node, item).then(cases => {
         if (!caseCard.isConnected || node.dataset.itemId !== item.id) return;
         const current = cases.find(entry => !entry.closed_at) || cases[0];
@@ -3461,7 +3461,7 @@
     unifyDetailModal(node, item);
     if (canManage() && item.movement === 'Envio'
       && eligibleFluxReturns().some(candidate => candidate.id === item.id)) {
-      const column = node.querySelector('[data-eqd-screen="detail"] .eqd-column:first-child');
+      const column = node.querySelector('[data-eqd-screen="detail"] .eqd-column:last-child');
       if (column) {
         const returnCard = document.createElement('section');
         returnCard.className = 'eqd-card flux-return-section';

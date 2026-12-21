@@ -103,10 +103,10 @@
       '<div data-eqd-flux-timeline role="status">Consultando eventos vinculados…</div>');
     const attendance = card('Atendimento técnico', 'maintenance', `<div class="eqd-fields">${field('Tipo', item.followUpKind === 'verification' ? 'Verificação' : 'Manutenção')}${field('Prioridade', item.priority)}${field('Entrada', item.entryDate)}${field('Saída', item.exitDate)}${item.diagnosis ? field('Diagnóstico', item.diagnosis, 'eqd-wide') : ''}</div>`);
     const receiptWithoutSend = module === 'flux' && receipt && !send;
-    const leftCards = module === 'flux' ? identification + sendCard + (receiptWithoutSend ? statusCard + notes + recent : '') : module === 'control' ? identification + locationCard + attendance : identification + locationCard + cleaningCard + trace;
+    const leftCards = module === 'flux' ? identification + sendCard + (receiptWithoutSend ? statusCard + notes + recent : '') : module === 'control' ? identification + locationCard + attendance : identification + locationCard + cleaningCard + notes;
     const rightCards = module === 'flux' ? receiptCard + (receiptWithoutSend ? '' : statusCard + notes + recent)
       : module === 'control' ? statusCard + card('Situação e limpeza', 'class', `<div class="eqd-fields">${field('Situação', situation)}${field('Limpeza', cleaning)}</div>`) + notes + recent
-      : statusCard + maintenance + classification + notes + recent;
+      : statusCard + trace + maintenance + classification + recent;
     const detailTitle = module === 'flux' ? 'Detalhes da Movimentação' : module === 'control' ? 'Atendimento Técnico' : 'Detalhes do Equipamento';
     return `<div class="eqd-root" data-eqd-root>
       <header class="eqd-titlebar"><div class="eqd-brand" aria-label="Aldeckot"><img class="eqd-brand-logo" src="assets/aldeckot-symbol.png?v=2.0.73" alt=""><b>Aldeckot</b></div><span class="eqd-title-divider"></span><h2>${detailTitle}</h2><button type="button" class="eqd-close" data-inv-close aria-label="Fechar detalhes">×</button></header>
