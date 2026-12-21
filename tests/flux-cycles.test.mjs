@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
-const { groups, historyEvents, filterHistory } = require('../flux-cycles.js');
+const { groups, historyEvents, filterHistory, directionTone } = require('../flux-cycles.js');
 
 const asset = { equipmentUid: 'equipment-1', equipment: 'Impressora de balcão',
   serial: 'S-01', senderCompany: 'Matriz', destinationCompany: 'Filial de ensaio' };
@@ -95,4 +95,27 @@ test('série igual sem vínculo explícito não junta registros legados', () => 
     { id: 'old-2', serial: 'S', movement: 'Envio' }
   ] }], 'nov');
   assert.equal(result.length, 2);
+});
+
+test('setas usam o vínculo e a competência mensal, inclusive na virada do ano', () => {
+  const sent = { id: 'send-1', sendDate: '2026-12-30' };
+  assert.equal(directionTone(null, { movement: 'Recebimento', receivedDate: '2027-01-02' }), 'entry');
+  assert.equal(directionTone(sent, null), '');
+  assert.equal(directionTone(sent, { returnOf: 'send-1', receivedDate: '2026-12-31' }), 'entry');
+  assert.equal(directionTone(sent, { returnOf: 'send-1', receivedDate: '2027-01-02' }), 'cross-period');
+  assert.equal(directionTone(sent, { returnOf: 'another-send', receivedDate: '2027-01-02' }), 'entry');
+  assert.equal(directionTone({ id: 'send-2', sendDate: '2027-01-04' },
+    { returnOf: 'send-2', receivedDate: '2027-01-02' }), 'entry');
+});
+
+test('retorno vinculado permanece no ciclo do envio mesmo com identidade legada divergente', () => {
+  const result = groups([{ id: 'dez', items: [
+    { id: 'send', equipmentUid: 'original', movement: 'Envio', sendDate: '2026-12-28' }
+  ] }, { id: 'jan', items: [
+    { id: 'return', equipmentUid: 'legacy', movement: 'Recebimento', returnOf: 'send', receivedDate: '2027-01-03' }
+  ] }], 'jan');
+  assert.equal(result.length, 1);
+  assert.equal(result[0].cycle.send.id, 'send');
+  assert.equal(result[0].cycle.entry.id, 'return');
+  assert.equal(directionTone(result[0].cycle.send, result[0].cycle.entry), 'cross-period');
 });

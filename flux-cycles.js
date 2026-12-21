@@ -17,7 +17,7 @@
     records.forEach(item => {
       const parentId = item.returnOf || (item.sourceModule === 'flux' ? item.sourceRecordId : null);
       const parent = parentId && byId.get(parentId);
-      const linked = linkedKey(item) || (parent && linkedKey(parent));
+      const linked = parent ? linkedKey(parent) : linkedKey(item);
       const key = linked || `record:${parent?.id || item.id}`;
       if (!grouped.has(key)) grouped.set(key, { key, items: [] });
       grouped.get(key).items.push(item);
@@ -58,6 +58,15 @@
     return `${parts.year}-${parts.month}-${parts.day}`;
   }
 
+  function directionTone(send, receipt) {
+    if (!receipt) return '';
+    if (!send || !receipt.returnOf || receipt.returnOf !== send.id) return 'entry';
+    const sentMonth = String(send.sendDate || '').slice(0, 7);
+    const receivedMonth = String(receipt.receivedDate || (receipt.receivedAt && localDay(receipt.receivedAt)) || '').slice(0, 7);
+    return /^\d{4}-\d{2}$/.test(sentMonth) && /^\d{4}-\d{2}$/.test(receivedMonth)
+      && receivedMonth > sentMonth ? 'cross-period' : 'entry';
+  }
+
   function historyEvents(tables) {
     return tables.flatMap(table => table.items.flatMap(item => {
       const base = { item, tableId: table.id, tableName: table.name };
@@ -91,7 +100,7 @@
         .some(value => normalize(value).includes(search))));
   }
 
-  const api = { groups, compareHistory, historyEvents, filterHistory, localDay };
+  const api = { groups, compareHistory, historyEvents, filterHistory, localDay, directionTone };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.AldeckotFluxCycles = api;
 })();

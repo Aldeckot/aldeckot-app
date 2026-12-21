@@ -26,3 +26,11 @@ test('recebimento confirmado mostra motivo, transportadora e condição sem perd
     assert.match(html, new RegExp(value));
   assert.match(html, /Condição do equipamento/);
 });
+
+test('trajetória do Flux fica após os quadros de envio e recebimento', () => {
+  const html = render({ id: 'send-1', movement: 'Envio', equipment: 'Pin Pad', sendDate: '2026-12-07' },
+    { module: 'flux', fluxCycle: { send: { id: 'send-1', sendDate: '2026-12-07' } } });
+  assert.ok(html.indexOf('Envio do equipamento') < html.indexOf('Recebimento do equipamento'));
+  assert.ok(html.indexOf('Recebimento do equipamento') < html.indexOf('eqd-flux-timeline'));
+  assert.match(html, /data-eqd-flux-timeline/);
+});

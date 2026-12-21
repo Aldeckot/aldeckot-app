@@ -1262,6 +1262,7 @@
     const inbound = cycle?.entry || (item.movement === 'Recebimento' ? item : null);
     const direction = inbound?.returnOf && outbound ? 'returned'
       : item.movement === 'Recebimento' ? 'entry' : 'send';
+    const receiptTone = window.AldeckotFluxCycles?.directionTone(outbound, inbound) || 'entry';
     const sent = outbound?.sendDate ? dateValue(outbound.sendDate) : '—';
     const sender = escape(outbound?.senderCompany || inbound?.senderCompany || item.senderCompany || 'Origem não informada');
     const destination = escape(inbound?.destinationCompany || outbound?.destinationCompany || 'Destino não informado');
@@ -1272,7 +1273,7 @@
     const arrivalDisplay = outbound?.deliveredAt && !inbound
       ? dateTimeValue(outbound.deliveredAt) : arrivalDate ? dateValue(arrivalDate) : 'Sem confirmação';
     return `<div class="flux-card-entry"><article class="flux-card" data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId || '')}" tabindex="0" role="button" aria-label="Abrir histórico de ${escape(item.equipment)}">
-      <span class="flux-card-directions ${direction}" aria-hidden="true">${outbound ? `<span class="flux-card-direction send">${fluxIcon('direction')}</span>` : ''}${inbound ? `<span class="flux-card-direction ${inbound.returnOf ? 'entry' : 'direct'}">${fluxIcon('direction')}</span>` : ''}</span>
+      <span class="flux-card-directions ${direction}" aria-hidden="true">${outbound ? `<span class="flux-card-direction send">${fluxIcon('direction')}</span>` : ''}${inbound ? `<span class="flux-card-direction ${receiptTone}">${fluxIcon('direction')}</span>` : ''}</span>
       <div class="flux-card-identity"><b>${escape(item.equipment)}</b><small>${escape([item.brand, item.model].filter(Boolean).join(' · ') || 'Marca não informada')}</small><span>TAG: ${escape(item.tag || 'não informada')}</span></div>
       <div class="flux-card-route">
         <div class="flux-card-step send"><div class="flux-card-pill">${fluxIcon('send')}<div><b>Saída</b><time>${sent}</time></div></div><small title="${sender}">${sender}</small></div>
@@ -2943,16 +2944,30 @@
 
   function fluxTransferChoice() {
     const periods = tableControls.periods(data.tables);
-    const node = modal(`<div class="inv-dialog-head"><h2>Nova Transferência</h2><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div><p class="inv-log-intro">Escolha o tipo de movimentação do equipamento.</p><label class="inv-choice-field"><span>Mês da movimentação</span><select data-flux-transfer-table ${periods.length ? '' : 'disabled'}>${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label><div class="inv-actions"><button type="button" class="inv-primary" data-flux-transfer-kind="send" ${periods.length ? '' : 'disabled'}>Envio de equipamento</button><button type="button" class="inv-ghost" data-flux-transfer-kind="receive" ${periods.length ? '' : 'disabled'}>Recebimento pendente</button><button type="button" class="inv-ghost" data-flux-transfer-kind="received">Registrar recebimento já ocorrido</button></div>`, 'equipment-dialog flux-dialog');
+    if (!periods.length) {
+      window.AldeckotMessage.show('Crie primeiro uma tabela mensal no Flux.');
+      return;
+    }
+    const choices = [
+      ['send', 'plane', 'Envio de equipamento', 'Registrar a saída para outra unidade.', 'blue'],
+      ['receive', 'entry', 'Recebimento pendente', 'Criar uma entrada para confirmar depois.', 'green'],
+      ['received', 'history', 'Registrar recebimento', 'Confirmar uma entrada já realizada.', 'purple']
+    ];
+    const node = modal(`<div class="flux-transfer-head"><div class="flux-transfer-emblem">${fluxIcon('swap')}</div><div><h2>Nova Transferência</h2><p>Escolha como o equipamento será movimentado.</p></div><button type="button" class="inv-close" data-inv-close aria-label="Fechar">×</button></div>
+      <label class="flux-transfer-period"><span class="flux-transfer-period-icon">${fluxIcon('calendar')}</span><span class="flux-transfer-period-copy"><b>Mês da movimentação</b><small>Período em que o registro ficará salvo no Flux.</small></span><select data-flux-transfer-table aria-label="Mês da movimentação">${periods.map(table => `<option value="${escape(table.id)}" ${table.id === state.active ? 'selected' : ''}>${escape(table.name)}</option>`).join('')}</select></label>
+      <fieldset class="flux-transfer-choices"><legend>Tipo de movimentação</legend>${choices.map(([kind, icon, title, description, tone], index) => `<label class="flux-transfer-choice ${tone}"><input type="radio" name="fluxTransferKind" value="${kind}" ${index === 0 ? 'checked' : ''}><span class="flux-transfer-choice-icon">${fluxIcon(icon)}</span><strong>${title}</strong><small>${description}</small><span class="flux-transfer-check" aria-hidden="true">✓</span></label>`).join('')}</fieldset>
+      <div class="flux-transfer-footer"><p role="status">${fluxIcon('history')} Selecione uma opção para continuar. Nenhum registro será salvo nesta etapa.</p><div><button type="button" class="inv-ghost" data-inv-close>Cancelar</button><button type="button" class="inv-primary" data-flux-transfer-continue>Continuar <span aria-hidden="true">→</span></button></div></div>`, 'equipment-dialog flux-dialog flux-transfer-dialog');
     node.addEventListener('click', event => {
-      const choice = event.target.closest('[data-flux-transfer-kind]');
-      if (!choice) return;
-      if (choice.dataset.fluxTransferKind !== 'received') {
-        state.active = node.querySelector('[data-flux-transfer-table]')?.value || null;
-        if (!state.active) return;
+      if (!event.target.closest('[data-flux-transfer-continue]')) return;
+      const kind = node.querySelector('input[name="fluxTransferKind"]:checked')?.value;
+      if (!kind) return;
+      const selectedTableId = node.querySelector('[data-flux-transfer-table]')?.value || null;
+      if (selectedTableId) state.active = selectedTableId;
+      if (kind !== 'received') {
+        if (!selectedTableId) return;
         renderInventory();
         itemForm();
-        if (choice.dataset.fluxTransferKind === 'receive') {
+        if (kind === 'receive') {
           const form = document.querySelector('.flux-dialog [data-inv-item-form]');
           if (form) {
             form.elements.movement.value = 'Recebimento';
@@ -3297,7 +3312,9 @@
         await reloadInventory();
         renderInventory();
         const updated = activeTable()?.items.find(row => row.id === item.id);
-        if (updated) details(updated);
+        if (updated?.situation === 'Aquisição' && updated.status === 'Recebido' && canManage())
+          await fluxAcquisitionWizard(updated);
+        else if (updated) details(updated);
         window.AldeckotMessage.show('Movimentação confirmada e registrada no histórico.');
       } catch (error) {
         window.AldeckotMessage.show(backendMessage(error));
@@ -3420,7 +3437,7 @@
       }
     }
     mountSourcePhoto(node, item);
-    if (item.situation === 'Aquisição' && canManage()) {
+    if (item.situation === 'Aquisição' && item.status === 'Recebido' && canManage()) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'inv-primary';
@@ -3543,7 +3560,7 @@
   }
 
   async function fluxAcquisitionWizard(item) {
-    if (!fluxMode || !canManage() || item.situation !== 'Aquisição') return;
+    if (!fluxMode || !canManage() || item.situation !== 'Aquisição' || item.status !== 'Recebido') return;
     let intent;
     let categories;
     let supplyOptions = { items: [], variants: [] };
@@ -3973,8 +3990,7 @@
       if (!controlMode && !fluxMode && state.branchId && values.branchId) state.branchId = values.branchId;
       renderInventory();
       const updatedItem = activeTable()?.items.find(entry => entry.id === saved.id);
-      if (updatedItem && fluxMode && updatedItem.situation === 'Aquisição' && canManage()) await fluxAcquisitionWizard(updatedItem);
-      else if (updatedItem) details(updatedItem);
+      if (updatedItem) details(updatedItem);
       if (peripheralSync?.state === 'updated' || peripheralSync?.state === 'already-synced') window.AldeckotMessage.show(`${peripheralSync.type} sincronizado no computador ${peripheralSync.location}.`);
       if (peripheralSync?.state === 'target-not-found') window.AldeckotMessage.show(`Equipamento salvo, mas não há computador na Gestão TI com o nome “${peripheralSync.location}”.`);
       if (peripheralSync?.state === 'cleared') window.AldeckotMessage.show('Vínculo do periférico removido da Gestão TI.');

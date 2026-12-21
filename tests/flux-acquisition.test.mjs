@@ -40,7 +40,11 @@ test('um evento correlaciona Flux e Inventário sem segunda entrada em Supriment
 test('assistente salva escolha pendente, prevê conflitos e exige confirmação', () => {
   const ui = read('inventory.js');
   const api = read('supabase-client.js');
-  assert.match(ui, /updatedItem\.situation === 'Aquisição'.*fluxAcquisitionWizard\(updatedItem\)/);
+  const saveFlow = ui.split('const saved = verificationCompletion')[1].split('function download')[0];
+  const receiptFlow = ui.split('function fluxConfirmOperation(item)')[1].split('function linkedFluxCycle')[0];
+  assert.doesNotMatch(saveFlow, /fluxAcquisitionWizard\(updatedItem\)/);
+  assert.match(receiptFlow, /updated\?\.situation === 'Aquisição' && updated\.status === 'Recebido'/);
+  assert.match(receiptFlow, /await fluxAcquisitionWizard\(updated\)/);
   assert.match(ui, /setAcquisitionIntent\(itemId, destination, tableId, managementArea, managementKind\)/);
   assert.match(ui, /if \(item\.status !== 'Recebido'\)/);
   assert.match(ui, /previewInventoryAcquisition\(itemId\)/);
