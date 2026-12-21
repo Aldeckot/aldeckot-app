@@ -27,6 +27,17 @@ test('recebimento confirmado mostra motivo, transportadora e condição sem perd
   assert.match(html, /Condição do equipamento/);
 });
 
+test('recebimento sem envio distribui os quadros entre as duas colunas', () => {
+  const receipt = { id: 'receipt-2', movement: 'Recebimento', equipment: 'Pin Pad',
+    status: 'Recebido', receivedDate: '2026-12-16', notes: 'Novo equipamento' };
+  const columns = render(receipt, { module: 'flux' }).split('<div class="eqd-column">');
+  assert.equal(columns.length, 3);
+  for (const title of ['Identificação', 'Envio do equipamento', 'Status Operacional', 'Observações', 'Histórico Resumido'])
+    assert.ok(columns[1].includes(title), `${title} deve ocupar a coluna esquerda`);
+  assert.ok(columns[2].includes('Recebimento do equipamento'));
+  assert.ok(!columns[2].includes('Histórico Resumido'));
+});
+
 test('trajetória do Flux fica após os quadros de envio e recebimento', () => {
   const html = render({ id: 'send-1', movement: 'Envio', equipment: 'Pin Pad', sendDate: '2026-12-07' },
     { module: 'flux', fluxCycle: { send: { id: 'send-1', sendDate: '2026-12-07' } } });

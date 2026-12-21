@@ -102,8 +102,9 @@
     const movementTimeline = card('Movimentação', 'history',
       '<div data-eqd-flux-timeline role="status">Consultando eventos vinculados…</div>');
     const attendance = card('Atendimento técnico', 'maintenance', `<div class="eqd-fields">${field('Tipo', item.followUpKind === 'verification' ? 'Verificação' : 'Manutenção')}${field('Prioridade', item.priority)}${field('Entrada', item.entryDate)}${field('Saída', item.exitDate)}${item.diagnosis ? field('Diagnóstico', item.diagnosis, 'eqd-wide') : ''}</div>`);
-    const leftCards = module === 'flux' ? identification + sendCard : module === 'control' ? identification + locationCard + attendance : identification + locationCard + cleaningCard + trace;
-    const rightCards = module === 'flux' ? receiptCard + statusCard + notes + recent
+    const receiptWithoutSend = module === 'flux' && receipt && !send;
+    const leftCards = module === 'flux' ? identification + sendCard + (receiptWithoutSend ? statusCard + notes + recent : '') : module === 'control' ? identification + locationCard + attendance : identification + locationCard + cleaningCard + trace;
+    const rightCards = module === 'flux' ? receiptCard + (receiptWithoutSend ? '' : statusCard + notes + recent)
       : module === 'control' ? statusCard + card('Situação e limpeza', 'class', `<div class="eqd-fields">${field('Situação', situation)}${field('Limpeza', cleaning)}</div>`) + notes + recent
       : statusCard + maintenance + classification + notes + recent;
     const detailTitle = module === 'flux' ? 'Detalhes da Movimentação' : module === 'control' ? 'Atendimento Técnico' : 'Detalhes do Equipamento';
