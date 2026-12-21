@@ -72,10 +72,10 @@
     + '<div class="home-center-metrics"><section class="home-operations home-panel is-collapsed" aria-label="Central de Operações"><header class="home-panel-head"><h2>' + icons.operations + 'Central de Operações</h2>'
     + '<div class="home-operations-actions"><button class="home-small-button home-operations-toggle" data-home-operation-toggle type="button" aria-label="Mostrar filtros da Central de Operações" aria-expanded="false" title="Mostrar filtros da Central de Operações"><span aria-hidden="true">⌄</span></button><button class="home-small-button" data-home-operation-clear type="button"><span aria-hidden="true">◇</span> Limpar</button>'
     + '<button class="home-small-button home-refresh" data-home-refresh type="button" aria-label="Atualizar indicadores"><span aria-hidden="true">⟳</span> Atualizar</button></div></header>'
-    + '<div data-home-operations class="home-operations-analytic"></div></section></div>'
+    + '<div data-home-operations class="home-operations-analytic"><p class="home-state aldeckot-inline-loading" role="status">Carregando operações…</p></div></section></div>'
     + '</div>'
     + '<aside class="home-side"><section class="home-calendar home-panel" aria-label="Calendário"></section>'
-    + '<section class="home-global home-panel" aria-label="Resumo Global"><div data-home-summary><p class="home-state aldeckot-inline-loading" role="status">Carregando equipamentos…</p></div></section>'
+    + '<div class="home-side-space" aria-hidden="true"></div>'
     + '<section class="agenda-upcoming-panel home-panel" aria-label="Próximos agendamentos" hidden></section>'
     + '<section class="home-alert-panel home-panel" aria-label="Alertas críticos">' + heading('Alertas críticos', 'alert', 'alerts') + '<div data-home-alerts></div></section>'
     + '<section class="home-recent-panel home-panel" data-home-recent-items aria-label="Últimos itens atualizados">' + heading('Últimos itens atualizados', 'clock', '')
@@ -148,23 +148,6 @@
       + '</b><small>' + escape(row.detail) + '</small></span><span class="home-row-date"><time title="' + escape(at(stamp)) + '">' + escape(relative(stamp) || 'Sem data') + '</time>'
       + '<small>' + escape(model.dateKey(stamp) || '') + '</small></span><span class="home-label status-' + statusClass(tag) + '">' + escape(tag) + '</span><span class="home-row-chevron" aria-hidden="true">›</span></button>';
   };
-  function renderSummary() {
-    const available = current.availability.equipment?.available;
-    const total = current.sets.equipment.length;
-    const groups = [...current.status];
-    if (current.sets['status:Outros'].length) groups.push({ name: 'Outros', color: '#a08dec' });
-    let cursor = 0;
-    const slices = groups.map(group => {
-      const size = total ? current.sets['status:' + group.name].length / total * 100 : 0;
-      const start = cursor; cursor += size; return group.color + ' ' + start + '% ' + cursor + '%';
-    });
-    const gradient = available && total ? 'conic-gradient(' + slices.join(',') + ')' : 'conic-gradient(#244362 0% 100%)';
-    patch('[data-home-summary]', '<div class="home-summary-body"><button class="home-donut" type="button" data-home-set="equipment" style="--home-donut:' + gradient + '" aria-label="Consultar todos os equipamentos"><span><strong>'
-      + (available ? total : '—') + '</strong><small>Equipamentos</small></span></button><div class="home-summary-legend">'
-      + groups.map(group => '<button type="button" data-home-set="status:' + group.name + '" style="--status-color:' + group.color + '"><i></i><span>' + group.name + '</span><b>'
-        + (available ? current.sets['status:' + group.name].length : '—') + '</b><small>' + (available ? (total ? Math.round(current.sets['status:' + group.name].length / total * 100) : 0) + '%' : '—') + '</small></button>').join('')
-      + '</div></div>' + stateNote('equipment'));
-  }
   function renderOperations() {
     if (!operationsModel) return;
     operations = operationsModel.build(source, operationsFilters);
@@ -221,7 +204,6 @@
   }
   function render() {
     recordMap.clear();
-    renderSummary();
     renderOperations();
     patch('[data-home-recent-list]', stateNote('recent') + (current.sets.recent.length
       ? current.sets.recent.slice(0, 3).map(row => listRow(row)).join('') : '<p class="home-state">Nenhum registro atualizado disponível.</p>'));

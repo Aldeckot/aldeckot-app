@@ -7,7 +7,7 @@ body.home-operational {
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
-/* Mantém os gráficos alinhados e dá folga ao aro externo do Resumo Global. */
+/* Mantém a Central de Operações na faixa inferior do cenário. */
 @media(min-width:1151px) {
   body.home-operational .home-center-metrics { transform: translateY(20px); }
   body.home-operational .home-global {
@@ -734,4 +734,22 @@ body.home-operational.theme-light .home-operations-donut button :is(strong,small
   body.home-operational .home-side:has(> .agenda-upcoming-panel[hidden]) {
     grid-template-rows: repeat(4,auto) !important;
   }
+}
+
+/* Reserva a pausa visual entre calendário e alertas após remover o Resumo Global. */
+body.home-operational .home-side-space { min-height: 0; pointer-events: none; }
+@media(min-width:1151px) and (min-height:650px) {
+  body.home-operational .home-operations.is-collapsed:not(.show-controls) .home-operations-chart {
+    transform: translateY(clamp(34px,7vh,54px));
+    transition: transform .24s ease;
+  }
+  body.home-operational .home-operations-legend button {
+    padding-block: 0;
+    min-height: 16px;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+}
+@media(max-width:720px) {
+  body.home-operational .home-side-space { display: none; }
 }
