@@ -175,3 +175,19 @@ body.inventory-open .inventory-scan-art { filter: drop-shadow(0 0 8px #16bdff7a)
 @keyframes inventory-flow-card { 0%,100% { opacity: .8; transform: translateY(1px); } 50% { opacity: 1; transform: translateY(-3px); } }
 @keyframes inventory-flow-scan { 0%,100% { opacity: .15; transform: translateY(0); } 50% { opacity: .9; transform: translateY(79px); } }
 @media (prefers-reduced-motion:reduce) { .inventory-flow-line,.inventory-flow-particle,.inventory-flow-card,.inventory-flow-scan { animation: none; } .inventory-flow-particle { display: none; } }
+
+/* Inventário: rede de localização com núcleo patrimonial. */
+.inventory-network-traces { opacity: .8; }
+.inventory-network-pulses path { stroke-dasharray: 2 190; animation: inventory-network-travel 8s linear infinite; filter: drop-shadow(0 0 4px #58dfff); }
+.inventory-network-pulses path:nth-child(2) { animation-delay: -4s; stroke: #a8a1ff; }
+.inventory-network-nodes circle { animation: inventory-network-node 4s ease-in-out infinite; filter: drop-shadow(0 0 5px #54dfff); }
+.inventory-network-nodes circle:nth-child(even) { animation-delay: -2s; }
+.inventory-network-satellite rect { fill: #08233c; stroke: #4dbfe9; stroke-width: 1.5; }
+.inventory-network-satellite path,.inventory-network-satellite circle { fill: none; stroke: #8edfff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.inventory-network-location rect { stroke: #a48bfa; }
+.inventory-network-location path,.inventory-network-location circle { stroke: #c1b0ff; }
+.inventory-network-core-frame { fill: url(#inventory-core-fill); stroke: #69def7; stroke-width: 1.8; filter: drop-shadow(0 0 9px #1cbfff8c); }
+.inventory-network-core>path { fill: none; stroke: #9befff; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes inventory-network-travel { to { stroke-dashoffset: -384; } }
+@keyframes inventory-network-node { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion:reduce) { .inventory-network-pulses path,.inventory-network-nodes circle { animation: none; } }

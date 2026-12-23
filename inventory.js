@@ -1168,16 +1168,19 @@
 
   function inventoryScanScene() {
     return `<svg class="inventory-scan-art" viewBox="0 0 620 112" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs><linearGradient id="inventory-flow-panel" x2="1" y2="1"><stop stop-color="#10507e"/><stop offset="1" stop-color="#0b173c"/></linearGradient></defs>
-      <path class="inventory-flow-line" d="M106 56H514"/>
-      <circle class="inventory-flow-particle" cx="106" cy="56" r="3"/>
-      <circle class="inventory-flow-particle second" cx="106" cy="56" r="3"/>
-      <g class="inventory-flow-end inventory-flow-source"><rect x="28" y="30" width="80" height="52" rx="10"/><path d="M43 44h42M43 54h29M43 64h37"/><circle cx="91" cy="67" r="4"/></g>
-      <g class="inventory-flow-card inventory-flow-card-one"><rect x="153" y="19" width="86" height="74" rx="12"/><path d="m196 35 15 9v17l-15 9-15-9V44l15-9Zm-15 9 15 9 15-9m-15 9v17"/><path d="M168 80h56"/></g>
-      <g class="inventory-flow-card inventory-flow-card-two"><rect x="267" y="12" width="86" height="88" rx="12"/><path d="M284 36h52M284 48h38M284 60h28"/><circle cx="325" cy="72" r="11"/><path d="m320 72 4 4 7-8"/></g>
-      <g class="inventory-flow-card inventory-flow-card-three"><rect x="381" y="19" width="86" height="74" rx="12"/><path d="M424 33c-10 0-17 7-17 17 0 11 17 29 17 29s17-18 17-29c0-10-7-17-17-17Z"/><circle cx="424" cy="50" r="6"/></g>
-      <g class="inventory-flow-end inventory-flow-destination"><rect x="514" y="30" width="80" height="52" rx="10"/><path d="m536 55 12 11 23-25"/></g>
-      <rect class="inventory-flow-scan" x="267" y="13" width="86" height="4" rx="2"/>
+      <defs><linearGradient id="inventory-network-stroke" x1="0" x2="1"><stop stop-color="#1b91d0" stop-opacity=".1"/><stop offset=".48" stop-color="#54d8f8"/><stop offset="1" stop-color="#767cf2" stop-opacity=".15"/></linearGradient><linearGradient id="inventory-core-fill" x2="1" y2="1"><stop stop-color="#104366"/><stop offset="1" stop-color="#06172e"/></linearGradient></defs>
+      <g class="inventory-network-traces" fill="none" stroke="url(#inventory-network-stroke)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 29h80l19 18h83l29-20h72"/><path d="M2 83h93l20-19h95l25 22h52"/>
+        <path d="M616 29h-83l-19 18h-82l-29-20h-72"/><path d="M618 83h-94l-19-19h-93l-26 22h-55"/>
+        <path d="M88 12h105l28 17M89 100h103l28-17M532 12H427l-28 17M531 100H428l-28-17" opacity=".55"/>
+      </g>
+      <g class="inventory-network-pulses" fill="none" stroke="#7ee7fa" stroke-width="2" stroke-linecap="round">
+        <path d="M4 29h80l19 18h83l29-20h72"/><path d="M618 83h-94l-19-19h-93l-26 22h-55"/>
+      </g>
+      <g class="inventory-network-nodes" fill="#49c9f3"><circle cx="84" cy="29" r="2.5"/><circle cx="115" cy="64" r="2.5"/><circle cx="514" cy="47" r="2.5"/><circle cx="505" cy="64" r="2.5"/><circle cx="193" cy="12" r="2"/><circle cx="428" cy="100" r="2"/></g>
+      <g class="inventory-network-satellite inventory-network-tag" transform="translate(101 24)"><rect width="52" height="48" rx="10"/><path d="M15 14h17l7 7v13H15zM31 14v8h8M20 28h14"/></g>
+      <g class="inventory-network-satellite inventory-network-location" transform="translate(464 24)"><rect width="52" height="48" rx="10"/><path d="M26 10c-8 0-13 5-13 12 0 9 13 19 13 19s13-10 13-19c0-7-5-12-13-12Z"/><circle cx="26" cy="22" r="4"/></g>
+      <g class="inventory-network-core" transform="translate(273 6)"><rect class="inventory-network-core-frame" width="74" height="100" rx="17"/><rect x="7" y="7" width="60" height="86" rx="12" fill="none" stroke="#58d6f4" stroke-opacity=".33" stroke-dasharray="3 5"/><path d="m37 24 20 11v22L37 68 17 57V35l20-11Zm-20 11 20 11 20-11M37 46v22"/><path d="M19 79h36"/></g>
     </svg>`;
   }
 

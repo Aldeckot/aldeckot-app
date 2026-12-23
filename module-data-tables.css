@@ -1,0 +1,95 @@
+/* Mesma linguagem visual para as tabelas operacionais dos módulos. */
+body.inventory-open .inventory-layout.table-selected .inventory-data-wrap,
+body.inventory-open[data-module="control"] .control-board-table,
+body.nfe-open .nfe-table-wrap,
+body.supplies-open .sp-table-wrap {
+  border: 1px solid #315c7b !important;
+  border-radius: 13px;
+  background: linear-gradient(112deg,#081b2ff2,#041324f7 80%) !important;
+  box-shadow: inset 0 1px #7dcfff20, 0 8px 22px #0005 !important;
+  overflow: auto;
+}
+body.inventory-open .inventory-layout.table-selected .inventory-data,
+body.inventory-open[data-module="control"] .control-board-table .control-data,
+body.nfe-open .nfe-table,
+body.supplies-open .sp-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+body.inventory-open .inventory-layout.table-selected .inventory-data :is(th,td),
+body.inventory-open[data-module="control"] .control-board-table .control-data :is(th,td),
+body.nfe-open .nfe-table :is(th,td),
+body.supplies-open .sp-table :is(th,td) {
+  height: 42px;
+  padding: 7px 10px !important;
+  border-bottom: 1px solid #29455f !important;
+  color: #eaf5ff !important;
+  line-height: 1.25;
+  text-align: left !important;
+  vertical-align: middle;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+body.inventory-open .inventory-layout.table-selected .inventory-data th,
+body.inventory-open[data-module="control"] .control-board-table .control-data th,
+body.nfe-open .nfe-table th,
+body.supplies-open .sp-table th {
+  background: linear-gradient(180deg,#0d2b47,#061a2d) !important;
+  color: #cfe8fa !important;
+  font-size: 10px;
+  font-weight: 730;
+  text-transform: uppercase;
+}
+body.inventory-open .inventory-layout.table-selected .inventory-data td,
+body.inventory-open[data-module="control"] .control-board-table .control-data td,
+body.nfe-open .nfe-table td,
+body.supplies-open .sp-table td {
+  background: #071a2bdb !important;
+  font-size: 12px;
+}
+body.inventory-open .inventory-layout.table-selected .inventory-data tbody tr:nth-child(even) td,
+body.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:nth-child(even) td,
+body.nfe-open .nfe-table tbody tr:nth-child(even) td,
+body.supplies-open .sp-table tbody tr:nth-child(even) td { background: #0b2035e8 !important; }
+body.inventory-open .inventory-layout.table-selected .inventory-data tbody tr:hover td,
+body.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:hover td,
+body.nfe-open .nfe-table tbody tr:hover td,
+body.supplies-open .sp-table tbody tr:hover td { background: #123757 !important; }
+body.inventory-open .inventory-layout.table-selected .inventory-data :is(th,td):first-child,
+body.inventory-open[data-module="control"] .control-board-table .control-data :is(th,td):first-child,
+body.nfe-open .nfe-table :is(th,td):first-child,
+body.supplies-open .sp-table :is(th,td):first-child { padding-left: 15px !important; }
+body.theme-light.inventory-open .inventory-layout.table-selected .inventory-data-wrap,
+body.theme-light.inventory-open[data-module="control"] .control-board-table,
+body.theme-light.nfe-open .nfe-table-wrap,
+body.theme-light.supplies-open .sp-table-wrap {
+  border-color: #83adc8 !important;
+  background: linear-gradient(115deg,#f4faff,#e5f1f8) !important;
+  box-shadow: 0 8px 22px #294d6624 !important;
+}
+body.theme-light.inventory-open .inventory-layout.table-selected .inventory-data th,
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data th,
+body.theme-light.nfe-open .nfe-table th,
+body.theme-light.supplies-open .sp-table th {
+  background: linear-gradient(180deg,#d9ebf5,#c9e0ee) !important;
+  border-color: #abc8d9 !important;
+  color: #173f58 !important;
+}
+body.theme-light.inventory-open .inventory-layout.table-selected .inventory-data td,
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data td,
+body.theme-light.nfe-open .nfe-table td,
+body.theme-light.supplies-open .sp-table td {
+  background: #f5faff !important;
+  border-color: #b8d1df !important;
+  color: #193b53 !important;
+}
+body.theme-light.inventory-open .inventory-layout.table-selected .inventory-data tbody tr:nth-child(even) td,
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:nth-child(even) td,
+body.theme-light.nfe-open .nfe-table tbody tr:nth-child(even) td,
+body.theme-light.supplies-open .sp-table tbody tr:nth-child(even) td { background: #eaf4fa !important; }
+body.theme-light.inventory-open .inventory-layout.table-selected .inventory-data tbody tr:hover td,
+body.theme-light.inventory-open[data-module="control"] .control-board-table .control-data tbody tr:hover td,
+body.theme-light.nfe-open .nfe-table tbody tr:hover td,
+body.theme-light.supplies-open .sp-table tbody tr:hover td { background: #d9ecf7 !important; }

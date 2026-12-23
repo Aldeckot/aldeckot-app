@@ -1,6 +1,6 @@
 (() => {
   // Fonte única da versão exibida nas telas do Aldeckot.
-  const value = '2.2.63';
+  const value = '2.2.64';
   const label = 'V' + value;
   window.AldeckotSystemVersion = Object.freeze({ value, label });
 
