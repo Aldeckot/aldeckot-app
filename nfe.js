@@ -78,6 +78,7 @@
     advancedOpen: Boolean(query.get('pdv') || query.get('dateFrom') || query.get('dateTo')),
     loading: true,
     error: '',
+    updatedAt: '',
     modalFile: null,
     refreshTimer: 0,
     investigationFilters: { pdv: '', operator: '', dateFrom: '', dateTo: '' },
@@ -103,80 +104,22 @@
   }
 
   function reasonBadge(value) {
-    return `<span class="nfe-reason ${reasonClass(value)}"><i>●</i>${escape(value || 'Não informado')}</span>`;
+    const row = window.AldeckotNfeOverview.summarize(state.dashboard).rows.find(row => row.name === value);
+    return `<span class="nfe-reason ${reasonClass(value)}" style="--reason-color:${row?.color || '#91adc4'}"><i></i>${escape(window.AldeckotNfeOverview.label(value) || 'Não informado')}</span>`;
   }
 
-  function metric(label, value, detail, icon) {
-    return `<article class="nfe-metric"><span class="nfe-metric-icon">${icon}</span><small>${label}</small><b>${number(value)}</b><span>${escape(detail)}</span></article>`;
-  }
-
-  function visibleReasonCounts() {
-    const all = state.dashboard.reasons || {};
-    return reasons.map(reason => [reason, Number(all[reason] || 0)]);
-  }
-
-  function render() {
-    const activeSearch = document.activeElement?.matches?.('[data-nfe-query]') ? {
-      start: document.activeElement.selectionStart,
-      end: document.activeElement.selectionEnd
-    } : null;
-    const dominant = visibleReasonCounts().sort((a, b) => b[1] - a[1])[0] || ['', 0];
-    const canManage = isAdmin();
-    const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));
-    const tableBody = state.loading
-      ? '<tr><td colspan="7" class="nfe-empty"><b>Atualizando ocorrências…</b>A Central Fiscal está consultando a base corporativa.</td></tr>'
-      : state.error
-        ? `<tr><td colspan="7" class="nfe-empty"><b>Não foi possível carregar a Central Fiscal</b>${escape(state.error)}</td></tr>`
-        : !state.items.length
-          ? '<tr><td colspan="7" class="nfe-empty"><b>Nenhuma ocorrência encontrada</b>Os filtros atuais não retornaram registros.</td></tr>'
-          : state.items.map(item => `<tr class="nfe-row" data-nfe-open="${item.id}"><td><span class="nfe-row-name"><b>${escape(item.nfeNumber)}</b><small>${escape(item.pdv)}</small></span></td><td>${escape(item.operator)}</td><td>${escape(item.fiscal)}</td><td>${shortDate(item.occurredAt)}</td><td>${reasonBadge(item.reason)}</td><td>${escape(item.pdfName)}</td><td><button class="nfe-mini-button" type="button" data-nfe-open-action="${item.id}">Ver</button></td></tr>`).join('');
-    const alertHtml = state.alerts.length
-      ? state.alerts.map(alert => `<article class="nfe-alert-card"><b>🚨 ${escape(alert.pdv)}</b><span>${number(alert.occurrences)} ocorrências nesta semana</span><small>Última: ${dateTime(alert.latestAt)}</small></article>`).join('')
-      : '<p class="nfe-empty" style="padding:20px 4px">Nenhum PDV atingiu o limite semanal.</p>';
-    root.innerHTML = `<header class="nfe-header">
-      ${nfeHeaderSummaryMarkup()}
-      <div class="nfe-header-actions"><span class="nfe-sync"><i></i>Tempo real</span><button class="nfe-icon-button" type="button" data-nfe-theme title="Alternar tema" aria-label="Alternar tema">◐</button><button class="nfe-icon-button" type="button" data-nfe-export="excel" title="Exportar Excel" aria-label="Exportar Excel">⇩</button><button class="nfe-icon-button" type="button" data-nfe-export="pdf" title="Exportar PDF" aria-label="Exportar PDF"><img class="pdf-export-icon" src="assets/pdf-export.svg" width="20" height="20" alt=""></button>${canManage ? '<button class="nfe-icon-button" type="button" data-nfe-backup title="Backup Fiscal" aria-label="Backup Fiscal">◫</button>' : ''}<button class="nfe-icon-button" type="button" data-nfe-home title="Voltar para Home" aria-label="Voltar para Home">⌂</button></div>
-    </header>
-    <div class="nfe-grid"><section class="nfe-workspace">
-      <section class="nfe-metrics">${metric('Total de ocorrências', state.dashboard.total, 'Base corporativa', '▦')}${metric('Registradas hoje', state.dashboard.today, 'Atualização em tempo real', '◷')}${metric('No mês atual', state.dashboard.month, 'Histórico fiscal', '◫')}${metric('Motivo mais recorrente', dominant[1], dominant[0] || 'Sem ocorrências', '◉')}</section>
-      <section class="nfe-toolbar">
-        <label class="nfe-search-wrap"><input class="nfe-input" data-nfe-query value="${escape(state.filters.query)}" placeholder="Buscar NF-e, PDV, operador, fiscal…" autocomplete="off"></label>
-        <select class="nfe-select" data-nfe-reason><option value="">Motivo ▾</option>${reasons.map(reason => `<option value="${escape(reason)}"${state.filters.reason === reason ? ' selected' : ''}>${escape(reason)}</option>`).join('')}</select>
-        <button class="nfe-action-button" type="button" data-nfe-advanced>Filtros avançados</button>
-        ${canManage ? '<button class="nfe-action-button primary" type="button" data-nfe-new>＋ Nova NF-e</button>' : ''}
-        <section class="nfe-advanced" ${state.advancedOpen ? '' : 'hidden'} data-nfe-advanced-panel><div class="nfe-advanced-grid"><label class="nfe-field">PDV<input class="nfe-input" data-nfe-filter="pdv" value="${escape(state.filters.pdv)}" placeholder="Ex.: Caixa 12"></label><label class="nfe-field">Operador<input class="nfe-input" data-nfe-filter="operator" value="${escape(state.filters.operator)}" placeholder="Nome do operador"></label><label class="nfe-field">De<input class="nfe-input" data-nfe-filter="dateFrom" value="${escape(state.filters.dateFrom)}" type="date"></label><label class="nfe-field">Até<input class="nfe-input" data-nfe-filter="dateTo" value="${escape(state.filters.dateTo)}" type="date"></label></div></section>
-      </section>
-      <section class="nfe-table-panel"><header class="nfe-table-head"><div><h2>Últimas ocorrências</h2><p>${state.loading ? 'Carregando dados…' : `${number(state.total)} registro${state.total === 1 ? '' : 's'} localizado${state.total === 1 ? '' : 's'} na base`}</p></div><button class="nfe-action-button" type="button" data-nfe-clear-filters>Limpar filtros</button></header><div class="nfe-table-wrap"><table class="nfe-table"><thead><tr><th>NF-e / PDV</th><th>Operador</th><th>Fiscal</th><th>Data</th><th>Motivo</th><th>PDF</th><th></th></tr></thead><tbody>${tableBody}</tbody></table></div><footer class="nfe-pagination"><span>Página ${state.page} de ${totalPages}</span><button type="button" data-nfe-page="prev" ${state.page === 1 || state.loading ? 'disabled' : ''}>‹</button><button type="button" data-nfe-page="next" ${state.page >= totalPages || state.loading ? 'disabled' : ''}>›</button></footer></section>
-    </section><aside class="nfe-side"><section class="nfe-side-panel"><h2>Ocorrências por motivo</h2><p>Selecione um motivo para filtrar a tabela</p><div class="nfe-reason-list">${visibleReasonCounts().map(([reason, count]) => `<div class="nfe-reason-row"><button type="button" data-nfe-quick-reason="${escape(reason)}"><i class="nfe-reason-dot"></i>${escape(reason)}</button><b>${number(count)}</b></div>`).join('')}</div></section><section class="nfe-side-panel nfe-side-alert"><h2>PDVs para investigar</h2><p>Mais de três ocorrências no mesmo PDV nesta semana</p><div class="nfe-alert-list">${alertHtml}</div></section></aside></div>`;
-    bindEvents();
-  }
-
-  function bindEvents() {
-    root.querySelector('[data-nfe-home]')?.addEventListener('click', () => go('index.html'));
-    root.querySelector('[data-nfe-theme]')?.addEventListener('click', () => document.getElementById('themeSwitch')?.click());
-    root.querySelector('[data-nfe-new]')?.addEventListener('click', () => openForm());
-    root.querySelector('[data-nfe-backup]')?.addEventListener('click', openBackup);
-    root.querySelector('[data-nfe-advanced]')?.addEventListener('click', () => { state.advancedOpen = !state.advancedOpen; render(); });
-    root.querySelector('[data-nfe-clear-filters]')?.addEventListener('click', () => { state.filters = { query: '', reason: '', pdv: '', operator: '', dateFrom: '', dateTo: '' }; state.page = 1; state.advancedOpen = false; refresh(); });
-    root.querySelector('[data-nfe-query]')?.addEventListener('input', event => {
-      state.filters.query = event.target.value;
-      window.clearTimeout(state.searchTimer);
-      state.searchTimer = window.setTimeout(() => { state.page = 1; refresh(); }, 260);
-    });
-    root.querySelector('[data-nfe-reason]')?.addEventListener('change', event => { state.filters.reason = event.target.value; state.page = 1; refresh(); });
-    root.querySelectorAll('[data-nfe-filter]').forEach(input => input.addEventListener('change', event => { state.filters[event.target.dataset.nfeFilter] = event.target.value; state.page = 1; refresh(); }));
-    root.querySelectorAll('[data-nfe-quick-reason]').forEach(button => button.addEventListener('click', () => { state.filters.reason = button.dataset.nfeQuickReason; state.page = 1; refresh(); }));
-    root.querySelectorAll('[data-nfe-open]').forEach(button => button.addEventListener('click', () => openDetails(button.dataset.nfeOpen)));
-    root.querySelectorAll('[data-nfe-open-action]').forEach(button => button.addEventListener('click', event => { event.stopPropagation(); openDetails(button.dataset.nfeOpenAction); }));
-    root.querySelector('[data-nfe-page="prev"]')?.addEventListener('click', () => { state.page -= 1; refresh(); });
-    root.querySelector('[data-nfe-page="next"]')?.addEventListener('click', () => { state.page += 1; refresh(); });
-    root.querySelectorAll('[data-nfe-export]').forEach(button => button.addEventListener('click', () => button.dataset.nfeExport === 'excel' ? exportExcel() : exportPdf()));
-  }
-
-  /* Composição visual corporativa: mantém as mesmas operações, mas organiza tudo
-     em uma hierarquia única e com ícones SVG consistentes. */
-  function metric(label, value, detail, iconName, tone) {
-    return `<article class="nfe-metric nfe-metric-${tone}"><div class="nfe-metric-main"><span class="nfe-metric-icon">${icon(iconName)}</span><div><small>${escape(label)}</small><b>${number(value)}</b><span>${escape(detail)}</span></div><span class="nfe-metric-mark">${icon('chart')}</span></div><footer><span><i>↗</i> Dados em tempo real</span><svg viewBox="0 0 150 32" aria-hidden="true"><path d="M1 26C14 24 16 17 27 20s11 7 22 3 12-13 23-8 13 13 25 7 12-10 22-6 10 8 20 3 10-12 20-11"/></svg></footer></article>`;
+  function overviewMarkup(overview) {
+    const condition = window.AldeckotNfeOverview.condition(state);
+    const ready = Boolean(state.updatedAt) && !state.error;
+    let offset = 0;
+    const arcs = overview.rows.filter(row => row.count > 0).map(row => {
+      const arc = `<circle cx="60" cy="60" r="48" pathLength="100" fill="none" stroke="${row.color}" stroke-width="13" stroke-dasharray="${row.percent} ${100 - row.percent}" stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)"/>`;
+      offset += row.percent;
+      return arc;
+    }).join('');
+    const metric = (label, value, glyph, tone, text = false) => `<div class="nfe-summary-metric ${tone}"><span class="nfe-summary-icon">${icon(glyph)}</span><div><small>${label}</small><strong class="${text ? 'is-text' : ''}">${ready ? escape(text ? value : number(value)) : '—'}</strong></div></div>`;
+    return `<div class="nfe-overview"><section class="nfe-operation-panel" aria-labelledby="nfe-operation-title"><h2 id="nfe-operation-title">${icon('monitor')}Status da Operação</h2><div class="nfe-operation-condition ${condition.tone}"><i></i><strong>${condition.title}</strong></div><p>${condition.detail}</p><small>Última atualização: <time datetime="${escape(state.updatedAt)}">${state.updatedAt ? dateTime(state.updatedAt) : 'Aguardando consulta'}</time></small></section>
+    <section class="nfe-overview-panel" aria-labelledby="nfe-overview-title"><h2 id="nfe-overview-title">${icon('bars')}Ocorrências registradas</h2><div class="nfe-overview-content"><div class="nfe-distribution"><div class="nfe-summary-donut" role="img" aria-label="${ready ? number(overview.total) + ' ocorrências no total; distribuição detalhada ao lado' : 'Aguardando dados'}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--nfe-summary-track)" stroke-width="13"/>${ready ? arcs : ''}</svg><span><b>${ready ? number(overview.total) : '—'}</b><small>Total</small></span></div><div class="nfe-summary-legend">${overview.rows.map(row => `<button type="button" data-nfe-quick-reason="${escape(row.name)}" aria-pressed="${state.filters.reason === row.name}" style="--reason-color:${row.color}"><i></i><span>${escape(row.label)}</span><b>${ready ? number(row.count) : '—'}</b><small>${ready ? Math.round(row.percent) + '%' : '—'}</small></button>`).join('')}</div></div><div class="nfe-summary-metrics">${metric('Total de ocorrências', overview.total, 'document', 'blue')}${metric('Registradas hoje', overview.today, 'calendar', 'purple')}${metric('No mês atual', overview.month, 'bars', 'green')}${metric('Motivo mais recorrente', overview.dominant, 'alert', 'gold', true)}</div></div></section></div>`;
   }
 
   function render() {
@@ -184,8 +127,7 @@
       start: document.activeElement.selectionStart,
       end: document.activeElement.selectionEnd
     } : null;
-    const counts = visibleReasonCounts();
-    const dominant = [...counts].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+    const overview = window.AldeckotNfeOverview.summarize(state.dashboard);
     const canManage = isAdmin();
     const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));
     const tableBody = state.loading
@@ -200,40 +142,28 @@
           }).join('');
     const alertHtml = state.alerts.length
       ? state.alerts.map(alert => `<article class="nfe-alert-card"><b>${icon('monitor')}${escape(alert.pdv)}</b><span>${number(alert.occurrences)} ocorrências nesta semana</span><small>Última: ${dateTime(alert.latestAt)}</small></article>`).join('')
-      : `<div class="nfe-alert-empty">${icon('alert')}<b>Nenhum PDV atingiu<br>o limite semanal.</b></div>`;
+      : `<div class="nfe-alert-empty">${icon('check')}<b>Nenhum PDV atingiu o limite semanal.</b></div>`;
     root.innerHTML = `<header class="nfe-header">
       ${nfeHeaderSummaryMarkup()}
       <div class="nfe-header-actions"><span class="module-mascot-dock nfe-mascot-dock nfe-header-mascot" data-module-mascot-dock aria-label="Mascote ALDECKOT"><img class="module-mascot-image" src="assets/mascot-dark.png" alt="" aria-hidden="true"><button class="nfe-icon-button module-notification-toggle" type="button" data-nfe-notifications title="Central de notificações" aria-label="Abrir Central de notificações" aria-expanded="false">${icon('bell')}<span class="module-notification-badge" hidden></span></button></span><span class="nfe-sync"><i></i>Tempo real</span>${canManage ? `<button class="nfe-icon-button" type="button" data-nfe-backup title="Backup Fiscal" aria-label="Backup Fiscal">${icon('inventoryBackup')}</button>` : ''}<button class="nfe-icon-button" type="button" data-nfe-home title="Voltar para Home" aria-label="Voltar para Home">${icon('home')}</button></div>
     </header>
+    ${overviewMarkup(overview)}
     <div class="nfe-grid"><section class="nfe-workspace">
-      <section class="nfe-metrics">${metric('Total de ocorrências', state.dashboard.total, 'Base corporativa', 'document', 'blue')}${metric('Registradas hoje', state.dashboard.today, 'Atualização em tempo real', 'calendar', 'blue')}${metric('No mês atual', state.dashboard.month, 'Histórico fiscal', 'bars', 'green')}${metric('Motivo mais recorrente', dominant[1], dominant[0] || 'Sem ocorrências', 'alert', 'gold')}</section>
-      <section class="nfe-toolbar"><div class="nfe-quick-filters"><button class="nfe-filter-chip ${!state.filters.reason ? 'is-active' : ''}" type="button" data-nfe-quick-all>${icon('filter')}Todos</button>${reasons.map(reason => `<button class="nfe-filter-chip ${reasonClass(reason)} ${state.filters.reason === reason ? 'is-active' : ''}" type="button" data-nfe-quick-reason="${escape(reason)}"><i></i>${escape(reason)}</button>`).join('')}</div><div class="nfe-toolbar-actions"><button class="nfe-action-button" type="button" data-nfe-advanced>${icon('filter')}Filtros avançados</button>${canManage ? `<button class="nfe-action-button primary" type="button" data-nfe-new>${icon('plus')}Nova NF-e</button>` : ''}</div><section class="nfe-advanced" ${state.advancedOpen ? '' : 'hidden'} data-nfe-advanced-panel><div class="nfe-advanced-grid"><label class="nfe-field">PDV<input class="nfe-input" data-nfe-filter="pdv" value="${escape(state.filters.pdv)}" placeholder="Ex.: Caixa 12"></label><label class="nfe-field">Operador<input class="nfe-input" data-nfe-filter="operator" value="${escape(state.filters.operator)}" placeholder="Nome do operador"></label><label class="nfe-field">De<input class="nfe-input" data-nfe-filter="dateFrom" value="${escape(state.filters.dateFrom)}" type="date"></label><label class="nfe-field">Até<input class="nfe-input" data-nfe-filter="dateTo" value="${escape(state.filters.dateTo)}" type="date"></label></div></section></section>
+      <section class="nfe-toolbar"><div class="nfe-quick-filters"><button class="nfe-filter-chip ${!state.filters.reason ? 'is-active' : ''}" type="button" data-nfe-quick-all aria-pressed="${!state.filters.reason}">${icon('filter')}Todos</button>${overview.rows.map(({name: reason, color}) => `<button style="--reason-color:${color}" aria-pressed="${state.filters.reason === reason}" class="nfe-filter-chip ${reasonClass(reason)} ${state.filters.reason === reason ? 'is-active' : ''}" type="button" data-nfe-quick-reason="${escape(reason)}"><i></i>${escape(window.AldeckotNfeOverview.label(reason))}</button>`).join('')}</div><div class="nfe-toolbar-actions"><button class="nfe-action-button" type="button" data-nfe-advanced>${icon('filter')}Filtros avançados</button>${canManage ? `<button class="nfe-action-button primary" type="button" data-nfe-new>${icon('plus')}Nova NF-e</button>` : ''}</div><section class="nfe-advanced" ${state.advancedOpen ? '' : 'hidden'} data-nfe-advanced-panel><div class="nfe-advanced-grid"><label class="nfe-field">PDV<input class="nfe-input" data-nfe-filter="pdv" value="${escape(state.filters.pdv)}" placeholder="Ex.: Caixa 12"></label><label class="nfe-field">Operador<input class="nfe-input" data-nfe-filter="operator" value="${escape(state.filters.operator)}" placeholder="Nome do operador"></label><label class="nfe-field">De<input class="nfe-input" data-nfe-filter="dateFrom" value="${escape(state.filters.dateFrom)}" type="date"></label><label class="nfe-field">Até<input class="nfe-input" data-nfe-filter="dateTo" value="${escape(state.filters.dateTo)}" type="date"></label></div></section></section>
       <section class="nfe-table-panel"><header class="nfe-table-head"><div class="nfe-table-title">${icon('server')}<div><h2>Últimas ocorrências</h2><p>${state.loading ? 'Carregando dados…' : `${number(state.total)} registro${state.total === 1 ? '' : 's'} localizado${state.total === 1 ? '' : 's'} na base`}</p></div></div><div class="nfe-table-actions"><div class="nfe-export-wrap"><button class="nfe-action-button" type="button" data-nfe-export-toggle>${icon('download')}Exportar${icon('chevron')}</button><div class="nfe-export-menu" data-nfe-export-menu hidden><button type="button" data-nfe-export="excel">${icon('document')}Excel</button><button type="button" data-nfe-export="pdf"><img class="pdf-export-icon" src="assets/pdf-export.svg" width="20" height="20" alt="">PDF</button></div></div><button class="nfe-action-button" type="button" data-nfe-clear-filters>${icon('broom')}Limpar filtros</button></div></header><div class="nfe-table-wrap"><table class="nfe-table"><thead><tr><th>NF-e / PDV</th><th>Operador</th><th>Código</th><th>Fiscal</th><th>Data / Hora</th><th>Motivo</th><th>PDF</th><th>Ações</th></tr></thead><tbody>${tableBody}</tbody></table></div><footer class="nfe-pagination"><label><select class="nfe-page-size" data-nfe-page-size>${pageSizes.map(size => `<option value="${size}"${state.pageSize === size ? ' selected' : ''}>${size}</option>`).join('')}</select> por página</label><span>Página ${state.page} de ${totalPages}</span><button type="button" data-nfe-page="first" ${state.page === 1 || state.loading ? 'disabled' : ''}>${icon('chevronsLeft')}</button><button type="button" data-nfe-page="prev" ${state.page === 1 || state.loading ? 'disabled' : ''}>${icon('chevronLeft')}</button><b>${state.page}</b><button type="button" data-nfe-page="next" ${state.page >= totalPages || state.loading ? 'disabled' : ''}>${icon('chevronRight')}</button><button type="button" data-nfe-page="last" ${state.page >= totalPages || state.loading ? 'disabled' : ''}>${icon('chevronsRight')}</button></footer></section>
-    </section><aside class="nfe-side"><section class="nfe-side-panel nfe-reasons-panel"><header>${icon('filter')}<div><h2>Ocorrências por motivo</h2><p>Selecione um motivo para filtrar a tabela</p></div></header><div class="nfe-reason-list">${counts.map(([reason, count]) => `<button class="nfe-reason-row ${reasonClass(reason)}" type="button" data-nfe-quick-reason="${escape(reason)}"><span class="nfe-side-reason-icon">${icon({ sasii: 'server', 'pin-pad': 'terminal', travamento: 'monitor', cartao: 'card' }[reasonClass(reason)])}</span><span>${escape(reason)}</span><b>${number(count)}</b></button>`).join('')}</div></section><section class="nfe-side-panel nfe-side-alert"><header>${icon('monitor')}<div><h2>PDVs para investigar</h2><p>Mais de 3 ocorrências do mesmo PDV nesta semana</p></div></header><div class="nfe-alert-list">${alertHtml}</div><button class="nfe-alert-history" type="button" data-nfe-alert-history>Ver histórico completo${icon('chevron')}</button></section></aside></div>`;
-    const side = root.querySelector('.nfe-side');
-    if (side) {
-      const palette = ['#ab66ff', '#27a3f5', '#27d79d', '#ffc53e', '#ff7180', '#67d9e9'];
-      const rows = counts.map(([label, count], index) => ({ label, count, color: palette[index % palette.length] }));
-      side.querySelector('.nfe-reasons-panel')?.remove();
-      side.insertAdjacentHTML('afterbegin', window.AldeckotModulePanels.bars('Ocorrências registradas', [
-        { label: 'Hoje', count: state.dashboard.today, color: '#29d9ba' },
-        { label: 'Mês atual', count: state.dashboard.month, color: '#42a8ff' },
-        { label: 'Total', count: state.dashboard.total, color: '#a46bfa' }
-      ]) + window.AldeckotModulePanels.donut('Distribuição por Motivo', rows)
-        + window.AldeckotModulePanels.actions([
-          { id: 'new', icon: 'plus', label: 'Nova NF-e', disabled: !canManage },
-          { id: 'search', icon: 'search', label: 'Buscar ocorrência' },
-          { id: 'export', icon: 'report', label: 'Exportar PDF' },
-          { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage },
-          { id: 'history', icon: 'history', label: 'Histórico de investigações' }
-        ], 'data-nfe-home-action'));
-    }
+    </section><aside class="nfe-side">${window.AldeckotModulePanels.actions([
+      { id: 'new', icon: 'plus', label: 'Nova NF-e', disabled: !canManage },
+      { id: 'search', icon: 'search', label: 'Buscar ocorrência' },
+      { id: 'export', icon: 'report', label: 'Exportar PDF' },
+      { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage },
+      { id: 'history', icon: 'history', label: 'Histórico de investigações' }
+    ], 'data-nfe-home-action')}<section class="nfe-side-panel nfe-side-alert ${state.alerts.length && !state.error ? 'has-alerts' : ''}"><header>${icon(state.alerts.length && !state.error ? 'alert' : 'monitor')}<div><h2>PDVs para investigar</h2><p>Mais de 3 ocorrências no mesmo PDV nesta semana</p></div></header><div class="nfe-investigation-count"><b>${state.loading || state.error ? '—' : number(state.alerts.length)}</b><span>PDVs no limite de investigação</span></div><div class="nfe-alert-list">${state.loading ? '<p>Consultando reincidências…</p>' : state.error ? '<p>Não foi possível verificar as reincidências.</p>' : alertHtml}</div><button class="nfe-alert-history" type="button" data-nfe-alert-history>Ver histórico completo${icon('chevron')}</button></section></aside></div>`;
     const tableHead = root.querySelector('.nfe-table-head');
     const tableActions = tableHead?.querySelector('.nfe-table-actions');
     if (tableHead && tableActions) {
       const tableSearch = document.createElement('label');
       tableSearch.className = 'nfe-global-search nfe-table-search';
-      tableSearch.innerHTML = `${icon('search')}<input class="nfe-input" data-nfe-query value="${escape(state.filters.query)}" placeholder="Buscar NF-e, PDV, operador, fiscal…" autocomplete="off"><kbd>Ctrl + K</kbd>`;
+      tableSearch.innerHTML = `${icon('search')}<input class="nfe-input" data-nfe-query value="${escape(state.filters.query)}" placeholder="NF-e, PDV, código ou operador…" aria-label="Buscar ocorrência fiscal" autocomplete="off">`;
       tableHead.insertBefore(tableSearch, tableActions);
     }
     bindEvents();
@@ -299,6 +229,7 @@
         state.items = records.items;
         state.total = records.count;
       }
+      state.updatedAt = new Date().toISOString();
       state.dashboard = dashboard;
       state.alerts = alerts;
       state.error = '';
@@ -316,7 +247,7 @@
     modal.innerHTML = content;
     window.AldeckotActionMenus?.enhance(modal);
     modal.hidden = false;
-    modal.querySelector('[data-nfe-close]')?.addEventListener('click', closeModal);
+    modal.querySelectorAll('[data-nfe-close]').forEach(button => button.addEventListener('click', closeModal));
     modal.onclick = closeOnBackdrop;
   }
   function closeOnBackdrop(event) { if (event.target === modal) closeModal(); }
