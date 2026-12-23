@@ -239,10 +239,10 @@ test('pendências vencidas, conclusão auditada e encerramento exigem decisão e
   await expect(detail.locator('[data-control-case-close]')).toContainText('Trocar fonte fictícia');
   const close=detail.locator('[data-control-case-close]');
   await close.locator('[name="reason"]').fill('Problema principal resolvido.');
-  await close.getByRole('button',{name:'Concluir chamado'}).click();
+  await close.getByRole('button',{name:'Fechar chamado'}).click();
   expect(await page.evaluate(()=>window.__closureCalls.length)).toBe(0);
   await close.locator('[name="keepOpen"]').check();
-  await close.getByRole('button',{name:'Concluir chamado'}).click();
+  await close.getByRole('button',{name:'Fechar chamado'}).click();
   await expect(detail).toContainText('Chamado concluído');
   const result=await page.evaluate(()=>({
     calls:window.__closureCalls,tasks:window.__tasks,

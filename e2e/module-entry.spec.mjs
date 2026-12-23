@@ -197,9 +197,11 @@ test('Home do Controle TI separa situação operacional da limpeza', async ({ pa
   await table.locator('tbody tr').click();
   await expect(page.locator('.control-classification-card')).toBeVisible();
   await expect(page.locator('.control-case-action-card')).toBeVisible();
+  await page.locator('.control-classification-card').scrollIntoViewIfNeeded();
   await expect(page.locator('.control-classification-card')).toBeInViewport();
+  await page.locator('.control-case-action-card').scrollIntoViewIfNeeded();
   await expect(page.locator('.control-case-action-card')).toBeInViewport();
-  await page.locator('.control-case-action-card').getByRole('button', { name: 'Editar e concluir chamado' }).click();
+  await page.locator('.control-case-action-card').getByRole('button', { name: 'Acompanhar chamado' }).click();
   await expect(page.locator('.control-case-detail').getByRole('button', { name: 'Diagnóstico' })).toBeVisible();
 });
 
@@ -254,7 +256,7 @@ test('Flux mostra envio e recebimento vinculados em meses distintos', async ({ p
   await page.goto('/flux.html?table=flux-oct');
   const card = page.locator('.flux-card').first();
   await expect(card.locator('.flux-card-direction.send')).toHaveCount(1);
-  await expect(card.locator('.flux-card-direction.entry')).toHaveCount(1);
+  await expect(card.locator('.flux-card-direction:not(.send)')).toHaveCount(1);
   await expect(card.locator('.flux-card-status')).toHaveClass(/entregue/);
   await expect(card.locator('.flux-card-status')).toHaveCSS('color', 'rgb(74, 234, 156)');
   await page.getByRole('button', { name: 'Abrir histórico de Pin Pad' }).click();
@@ -346,7 +348,7 @@ test('Inventário registra limpeza com observação em quadro próprio', async (
   await page.goto('/inventory.html?table=inv-printers');
   await page.locator('tr[data-inv-item]').click();
   let modal = page.locator('.eqd-modal');
-  await expect(modal.getByRole('heading', { name: 'Limpeza do equipamento' })).toBeVisible();
+  await expect(modal.getByRole('heading', { name: 'Controle de Limpeza' })).toBeVisible();
   await modal.getByRole('button', { name: 'Registrar nova limpeza' }).click();
   const form = page.locator('[data-inv-cleaning-form]');
   await form.locator('[name="type"]').selectOption('Regular');

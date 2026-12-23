@@ -104,7 +104,8 @@ test('mês sem eventos informa ausência e bloqueia o PDF', async ({ page }) => 
 test('nova movimentação começa pendente e sem recebimento fictício', async ({ page }) => {
   await page.goto('/flux.html?table=flux-dec');
   await page.getByRole('button', { name: 'Nova Transferência' }).click();
-  await page.getByRole('button', { name: 'Recebimento pendente' }).click();
+  await page.getByRole('radio', { name: /Recebimento pendente/ }).check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   const form = page.locator('.flux-dialog [data-inv-item-form]');
   await expect(form).toBeVisible();
   await expect(form.locator('[name="movement"]')).toHaveValue('Recebimento');

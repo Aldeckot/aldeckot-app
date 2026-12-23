@@ -1100,8 +1100,14 @@
     const pendingItem = state.pendingItemId && table?.items.find(item => item.id === state.pendingItemId);
     if (pendingItem) {
       state.pendingItemId = null;
-      if (window.history?.replaceState) window.history.replaceState({}, '', moduleConfig.page);
-      details(pendingItem);
+      const requestedCase = controlMode ? moduleRoute.get('case') : null;
+      if (requestedCase && window.AldeckotControlCaseDetail
+        && typeof backend().control?.caseDetail === 'function') {
+        void showControlCaseDetail(pendingItem, requestedCase);
+      } else {
+        if (window.history?.replaceState) window.history.replaceState({}, '', moduleConfig.page);
+        details(pendingItem);
+      }
     } else if (state.pendingItemId && table && !controlMode && !fluxMode) {
       const wanted = state.pendingItemId;
       state.pendingItemId = null;
@@ -4396,7 +4402,7 @@
       ? ['module_tables', 'flux_items', 'flux_item_logs', 'flux_backups', 'flux_backup_settings']
       : ['module_tables', 'inventory_items', 'inventory_item_logs', 'inventory_branches', 'inventory_backups', 'inventory_backup_settings'];
   window.addEventListener('aldeckot:realtime-change', event => {
-    if (!document.body.dataset.module) return;
+    if (!document.body.dataset.module && !document.body.dataset.inventoryPage) return;
     if (!controlMode && !fluxMode && event.detail?.table === 'module_records') {
       void refreshInstallationDetail(
         document.querySelector('.inv-equipment-detail-dialog')?.closest('.inv-modal'));

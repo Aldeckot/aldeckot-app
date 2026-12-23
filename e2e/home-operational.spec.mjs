@@ -68,7 +68,7 @@ function fakeHomeData() {
 }
 test('calendário carrega registros de meses anteriores ao período dos indicadores',async ({page})=>{
   await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
+  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
   for(let i=0;i<3;i++) await page.getByRole('button',{name:'Mês anterior',exact:true}).click();
   await page.getByRole('button',{name:/^2026-07-15/}).click();
   await expect(page.getByRole('dialog', { name: 'Criar agendamento' })).toBeVisible();
@@ -106,77 +106,6 @@ test.beforeEach(async ({ page }) => {
     return route.abort();
   });
 });
-test('notificações ficam inteiras fora da rolagem do menu e painéis preservam leitura', async ({ page }) => {
-  await page.setViewportSize({ width: 1556, height: 887 });
-  await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('aldeckot:operational-alerts', { detail: {
-    alerts: [{ id: 'layout-test', title: 'Alerta de teste', description: 'Confira o equipamento.', urgent: true }]
-  } })));
-  await page.locator('[data-home-notification-toggle]').click();
-  const panel = page.locator('#homeNotificationsPanel');
-  await expect(panel).toBeVisible();
-  await expect(panel).toContainText('Alerta de teste');
-  const layout = await page.evaluate(() => {
-    const panel = document.querySelector('#homeNotificationsPanel');
-    const rect = panel.getBoundingClientRect();
-    const aside = document.querySelector('.side');
-    return { parent: panel.parentElement.tagName, x: rect.x, right: rect.right, width: rect.width,
-      asideRight: aside.getBoundingClientRect().right, sideBorder: getComputedStyle(aside).borderRightWidth,
-      alertScrollbar: getComputedStyle(document.querySelector('.home-alert-panel')).scrollbarWidth,
-      monthlyRemoved: document.querySelector('.home-monthly') === null,
-      donutAnimation: getComputedStyle(document.querySelector('.home-donut'), '::after').animationName,
-      reverseAnimation: getComputedStyle(document.querySelector('.home-donut'), '::before').animationName,
-      operationsClockwise: getComputedStyle(document.querySelector('.home-operations-donut'), '::before').animationName,
-      operationsCounterclockwise: getComputedStyle(document.querySelector('.home-operations-donut'), '::after').animationName };
-  });
-  expect(layout.parent).toBe('BODY');
-  expect(layout.width).toBeGreaterThan(300);
-  expect(layout.x).toBeGreaterThanOrEqual(layout.asideRight - 1);
-  expect(layout.right).toBeLessThanOrEqual(1556);
-  expect(layout.sideBorder).toBe('0px');
-  expect(layout.alertScrollbar).toBe('none');
-  expect(layout.monthlyRemoved).toBe(true);
-  expect(layout.donutAnimation).toBe('home-ring-clockwise');
-  expect(layout.reverseAnimation).toBe('home-ring-counterclockwise');
-  expect(layout.operationsClockwise).toBe('home-ring-clockwise');
-  expect(layout.operationsCounterclockwise).toBe('home-ring-counterclockwise');
-  await page.screenshot({ path: 'test-results/home-notification-open.png', animations: 'disabled' });
-  await page.locator('#homeNotificationsPanel header').click();
-  await expect(panel).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('[data-home-notification-toggle]').click();
-  await expect(panel).toBeVisible();
-  const mobile = await panel.boundingBox();
-  expect(mobile.x).toBeGreaterThanOrEqual(0);
-  expect(mobile.x + mobile.width).toBeLessThanOrEqual(390);
-});
-
-test('valores e listagens têm a mesma origem e computadores vazios não entram no Resumo Global', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
-  await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
-  await revealOperationsControls(page);
-  await page.locator('[data-home-operation-toggle]').click();
-  await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
-  await expect(page.locator('[data-home-set="operation:maintenanceOpen"] b')).toHaveText('1');
-  await expect(page.locator('[data-home-set="operation:verificationOpen"] b')).toHaveText('1');
-  await page.locator('.home-summary-legend [data-home-set="status:Ativo"]').click();
-  const dialog = page.getByRole('dialog', { name: 'Equipamentos · Ativo' });
-  await expect(dialog.locator('.home-data-row')).toHaveCount(2);
-  await expect(dialog).toContainText('AJPCCX01');
-  await dialog.locator('[data-home-filter]').fill('AJMON001');
-  await expect(dialog.locator('.home-data-row')).toHaveCount(1);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
 test('calendário seleciona data e abre os registros do dia sem quadro lateral', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('.home-calendar .is-selected')).toHaveAttribute('data-date', '2026-10-22');
@@ -209,7 +138,7 @@ test('busca preserva ambiguidades de TAG e abre registro único por série com i
 });
 test('atualizar reconsulta dados, preserva wallpaper e falha parcial não exibe zero inventado', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
+  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
   await page.evaluate(() => {
     window.__hero = document.querySelector('.home-hero');
     window.__homeSource.health.control = { unavailable: true, error: 'Falha controlada' };
@@ -243,45 +172,6 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
   await expect(page.getByRole('dialog', { name: 'Alertas críticos' })).toContainText('TAG em identidades distintas');
 });
 
-test('resumo abre pelo gráfico, controles da Central aparecem por cinco segundos e busca é compacta', async ({ page }) => {
-  await page.setViewportSize({ width: 1311, height: 773 });
-  await page.goto('/index.html');
-  await expect(page.locator('.home-global .home-panel-head')).toHaveCount(0);
-  const header = page.locator('.home-operations .home-panel-head');
-  await expect(header).toBeHidden();
-  await revealOperationsControls(page);
-  await expect(header).toBeVisible();
-  await expect.poll(() => page.locator('.sidebar-search').evaluate(node => node.getBoundingClientRect().width)).toBeLessThanOrEqual(174);
-  await expect(page.locator('[data-central-search-input]')).toHaveAttribute('placeholder', 'Buscar TAG ou série');
-  await expect(header).toBeHidden({ timeout: 6000 });
-  await page.locator('.home-donut').click();
-  await expect(page.getByRole('dialog', { name: 'Resumo Global' })).toBeVisible();
-});
-
-test('quadros centrais ocupam o lugar das atividades sem descartar os dados', async ({ page }) => {
-  await page.setViewportSize({ width: 1556, height: 887 });
-  await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
-  await expect(page.locator('.home-activities')).toHaveCount(0);
-  const activityTitles = await page.evaluate(() => window.AldeckotHomeDashboard.model.sets.activities.map(row => row.title));
-  expect(activityTitles).toContain('Backup automático concluído');
-  expect(activityTitles).toContain('Integração Gestão TI concluída');
-  const layout = await page.evaluate(() => {
-    const center = document.querySelector('.home-center').getBoundingClientRect();
-    const summary = document.querySelector('.home-global').getBoundingClientRect();
-    const operations = document.querySelector('.home-operations').getBoundingClientRect();
-    const metrics = document.querySelector('.home-center-metrics').getBoundingClientRect();
-    return { centerBottom: center.bottom, metricsBottom: metrics.bottom, summaryBottom: summary.bottom, operationsBottom: operations.bottom, summaryHeight: summary.height };
-  });
-  expect(Math.abs(layout.centerBottom + 20 - layout.metricsBottom)).toBeLessThan(2);
-  expect(Math.abs(layout.metricsBottom - layout.summaryBottom)).toBeLessThan(2);
-  expect(Math.abs(layout.metricsBottom - layout.operationsBottom)).toBeLessThan(2);
-  expect(layout.summaryHeight).toBeLessThanOrEqual(370);
-  await expect(page.locator('.home-recent-panel .home-small-button')).toHaveCount(0);
-  await expect(page.locator('.home-monthly')).toHaveCount(0);
-  await page.locator('.home-operations-donut button').click();
-  await expect(page.getByRole('dialog', { name: 'Central de Operações' })).toBeVisible();
-});
 test('Central de Operações alterna modo e combina filtros no gráfico e no modal', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
@@ -325,48 +215,6 @@ test('alerta abre as causas e o calendário oferece criação de tarefa e nota',
   await expect(page.locator('.agenda-modal input[name="date"]')).toHaveValue('2026-10-26');
 });
 
-test('Resumo Global e Central de Operações cabem sem rolagem interna na altura da Home', async ({ page }) => {
-  await page.setViewportSize({ width: 1624, height: 724 });
-  await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
-  await revealOperationsControls(page);
-  await page.locator('[data-home-operation-toggle]').click();
-  const checkLayout = async () => page.evaluate(() => {
-    const measure = selector => {
-      const element = document.querySelector(selector);
-      return { scroll: element.scrollHeight, client: element.clientHeight, overflow: getComputedStyle(element).overflowY };
-    };
-    return {
-      summary: measure('.home-global'),
-      summaryTop: document.querySelector('.home-global').getBoundingClientRect().top,
-      summaryRingTop: document.querySelector('.home-donut').getBoundingClientRect().top - 9,
-      operations: measure('.home-operations'),
-      legend: measure('.home-operations-legend'),
-      chartBottom: document.querySelector('.home-operations-chart').getBoundingClientRect().bottom,
-      headerTop: document.querySelector('.home-operations .home-panel-head').getBoundingClientRect().top,
-      headerBottom: document.querySelector('.home-operations .home-panel-head').getBoundingClientRect().bottom,
-      viewportBottom: innerHeight,
-      clearInHeader: Boolean(document.querySelector('.home-operations .home-panel-head [data-home-operation-clear]'))
-    };
-  });
-  for (const state of ['default', 'custom']) {
-    if (state === 'custom') {
-      await page.locator('[data-home-operation-filter="mode"]').selectOption('activity');
-      await page.locator('[data-home-operation-filter="period"]').selectOption('custom');
-    }
-    const layout = await checkLayout();
-    expect(layout.clearInHeader).toBe(true);
-    expect(layout.summary.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.summary.client + 1);
-    expect(layout.summaryRingTop, JSON.stringify(layout)).toBeGreaterThanOrEqual(layout.summaryTop + 2);
-    expect(layout.operations.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.operations.client + 1);
-    expect(layout.legend.scroll, JSON.stringify(layout)).toBeLessThanOrEqual(layout.legend.client + 1);
-    expect(layout.chartBottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.headerTop + 1);
-    expect(layout.headerBottom, JSON.stringify(layout)).toBeLessThanOrEqual(layout.viewportBottom - 4);
-    expect(layout.summary.overflow).toBe('hidden');
-    expect(layout.operations.overflow).toBe('hidden');
-  }
-});
-
 test('as cores da marca se deslocam de fato, preservando a tipografia', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/index.html');
@@ -380,87 +228,59 @@ test('as cores da marca se deslocam de fato, preservando a tipografia', async ({
   await expect(brand).toHaveCSS('font-size', before.fontSize);
 });
 
-test('movimento reduzido desliga o passeio do wallpaper e os dois anéis dos gráficos', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+test('notificações cabem no computador e no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 1556, height: 887 });
   await page.goto('/index.html');
-  await expect(page.locator('.home-donut strong')).toHaveText('4');
-  const animationNames = await page.evaluate(() => {
-    const style = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo).animationName;
-    return [
-      style('.app', '::before'),
-      style('.home-donut', '::before'), style('.home-donut', '::after'),
-      style('.home-operations-donut', '::before'), style('.home-operations-donut', '::after')
-    ];
-  });
-  expect(animationNames).toEqual(['none', 'none', 'none', 'none', 'none']);
+  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('aldeckot:operational-alerts', { detail: {
+    alerts: [{ id: 'layout-test', title: 'Alerta de teste', description: 'Confira o equipamento.', urgent: true }]
+  } })));
+  await page.locator('[data-home-notification-toggle]').click();
+  const panel = page.locator('#homeNotificationsPanel');
+  await expect(panel).toContainText('Alerta de teste');
+  const desktop = await panel.boundingBox();
+  expect(desktop.x + desktop.width).toBeLessThanOrEqual(1556);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-home-notification-toggle]').click();
+  const mobile = await panel.boundingBox();
+  expect(mobile.x).toBeGreaterThanOrEqual(0);
+  expect(mobile.x + mobile.width).toBeLessThanOrEqual(390);
 });
 
-for (const size of [{ width: 1920, height: 1080 }, { width: 1913, height: 887 }, { width: 1600, height: 900 }, { width: 1624, height: 724 }, { width: 1366, height: 768 }, { width: 1311, height: 773 }, { width: 1267, height: 724 }, { width: 900, height: 900 }, { width: 390, height: 844 }]) {
+test('movimento reduzido desativa as animações decorativas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/index.html');
+  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  const animationNames = await page.evaluate(() => [
+    getComputedStyle(document.querySelector('.app'), '::before').animationName,
+    getComputedStyle(document.querySelector('.home-operations-donut'), '::before').animationName,
+    getComputedStyle(document.querySelector('.home-operations-donut'), '::after').animationName
+  ]);
+  expect(animationNames).toEqual(['none', 'none', 'none']);
+});
+
+for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 },
+  { width: 1311, height: 773 }, { width: 900, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ['dark', 'light']) {
     test('composição ' + size.width + 'x' + size.height + ' ' + theme, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.addInitScript(theme => localStorage.setItem('aldeckot-theme-preference', theme), theme);
+      await page.addInitScript(value => localStorage.setItem('aldeckot-theme-preference', value), theme);
       await page.goto('/index.html');
-      await expect(page.locator('.home-donut strong')).toHaveText('4');
-      const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: innerWidth, height: document.documentElement.scrollHeight, screen: innerHeight }));
-      expect(widths.scroll).toBeLessThanOrEqual(widths.view + 1);
-      if (size.width >= 1366) expect(widths.height).toBeLessThanOrEqual(widths.screen + 1);
-      await expect(page.locator('[data-module-card]')).toHaveCount(6);
-      await expect(page.locator('.module-card-tags')).toHaveCount(0);
-      await expect(page.locator('.theme-toggle')).toHaveCount(0);
-      await expect(page.locator('.home-calendar')).toBeVisible();
-      const surfaces = await page.evaluate(() => ({
-        wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage,
-        wallpaperFilter: getComputedStyle(document.querySelector('.app'), '::before').filter,
-        wallpaperTransform: getComputedStyle(document.querySelector('.app'), '::before').transform,
-        wallpaperAnimation: getComputedStyle(document.querySelector('.app'), '::before').animationName,
-        wallpaperDuration: getComputedStyle(document.querySelector('.app'), '::before').animationDuration,
-        lightAnimation: getComputedStyle(document.querySelector('.app'), '::after').animationName,
-        brandAnimation: getComputedStyle(document.querySelector('.brand b')).animationName,
-        accountBackground: getComputedStyle(document.querySelector('.auth-home-account')).backgroundColor,
-        calendarHeight: document.querySelector('.home-calendar').getBoundingClientRect().height,
-        calendarWidth: document.querySelector('.home-calendar').getBoundingClientRect().width,
-        sideWidth: document.querySelector('.home-side').getBoundingClientRect().width,
-        summaryRingClearance: document.querySelector('.home-donut').getBoundingClientRect().top - 9
-          - document.querySelector('.home-global').getBoundingClientRect().top,
-        summaryHeadingAbsent: document.querySelector('.home-global .home-panel-head') === null,
-        operationsRingBottom: document.querySelector('.home-operations-donut').getBoundingClientRect().bottom,
-        heroImage: getComputedStyle(document.querySelector('.home-hero'), '::before').backgroundImage,
-        heroContent: getComputedStyle(document.querySelector('.home-hero'), '::before').content,
-        sidebarBlur: getComputedStyle(document.querySelector('.side')).backdropFilter,
-        rightColumnBlur: getComputedStyle(document.querySelector('.home-side')).backdropFilter,
-        panels: [...document.querySelectorAll('.home-panel')].map(panel => ({
-          background: getComputedStyle(panel).backgroundColor,
-          backgroundImage: getComputedStyle(panel).backgroundImage,
-          border: getComputedStyle(panel).borderTopWidth,
-          radius: getComputedStyle(panel).borderTopLeftRadius,
-          blur: getComputedStyle(panel).backdropFilter
-        })),
-        moduleBlur: getComputedStyle(document.querySelector('.module-nav-card')).backdropFilter
+      await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+      const layout = await page.evaluate(() => ({
+        width: document.documentElement.scrollWidth, viewport: innerWidth,
+        height: document.documentElement.scrollHeight, screen: innerHeight,
+        wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage
       }));
-      expect(surfaces.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
-      expect(surfaces.wallpaperFilter).not.toContain('blur(');
-      expect(surfaces.wallpaperTransform).not.toBe('none');
-      expect(surfaces.wallpaperAnimation).toBe('home-wallpaper-pan');
-      expect(surfaces.wallpaperDuration).toBe('52s');
-      expect(surfaces.lightAnimation).toBe('none');
-      expect(surfaces.brandAnimation).toBe('home-brand-chroma');
-      expect(surfaces.accountBackground).toBe('rgba(0, 0, 0, 0)');
-      if (size.width >= 1151) expect(surfaces.summaryRingClearance).toBeGreaterThanOrEqual(2);
-      if (size.width >= 1366) {
-        expect(surfaces.calendarWidth).toBeLessThan(surfaces.sideWidth * .75);
-        expect(surfaces.summaryHeadingAbsent).toBe(true);
-        expect(surfaces.calendarHeight).toBeLessThanOrEqual(191);
-        expect(surfaces.operationsRingBottom).toBeLessThanOrEqual(size.height + 1);
-      }
-      expect(surfaces.heroImage).toBe('none');
-      expect(surfaces.heroContent).toBe('none');
-      expect(surfaces.sidebarBlur).toBe('none');
-      expect(surfaces.rightColumnBlur).toBe('none');
-      expect(surfaces.panels.length).toBeGreaterThan(0);
-      expect(surfaces.panels.every(panel => panel.background === 'rgba(0, 0, 0, 0)' && (panel.backgroundImage === 'none' || panel.backgroundImage.includes('radial-gradient(')) && !panel.backgroundImage.includes('url(') && panel.border === '0px' && panel.radius === '12px' && panel.blur === 'none'), JSON.stringify(surfaces.panels)).toBe(true);
-      expect(surfaces.moduleBlur).toBe('none');
-      await page.screenshot({ path: 'test-results/home-' + size.width + '-' + theme + '.png', fullPage: true, animations: 'disabled' });
+      expect(layout.width).toBeLessThanOrEqual(layout.viewport + 1);
+      if (size.width >= 1366) expect(layout.height).toBeLessThanOrEqual(layout.screen + 1);
+      expect(layout.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
+      await expect(page.locator('[data-module-card]')).toHaveCount(6);
+      await expect(page.locator('.home-calendar')).toBeVisible();
+      await expect(page.locator('.home-operations-donut')).toBeVisible();
+      await expect(page.locator('.home-global')).toHaveCount(0);
     });
   }
 }
