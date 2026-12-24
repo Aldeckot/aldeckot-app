@@ -104,15 +104,10 @@ body.home-operational .app {
   display: grid !important; grid-template-columns: clamp(290px, 23.8vw, 400px) minmax(0,1fr) !important;
   height: 100dvh; min-height: 0; padding: 10px; gap: 12px; overflow: hidden; isolation: isolate;
 }
-@keyframes home-wallpaper-pan {
-  0%, 100% { transform: scale(1.04) translate3d(.7%, .15%, 0); }
-  50% { transform: scale(1.04) translate3d(-.7%, -.25%, 0); }
-}
 body.home-operational .app::before {
   content: ''; z-index: -2 !important;
-  inset: -3% !important;
+  inset: -4% !important;
   filter: none !important;
-  animation: home-wallpaper-pan 52s ease-in-out infinite !important;
   will-change: transform;
 }
 body.home-operational .app::after {
@@ -583,9 +578,9 @@ body.home-operational .central-search-control { display: grid; grid-template-col
 body.home-operational .side .sidebar-search { width: 100% !important; max-width: none !important; height: 44px; min-width: 0; }
 body.home-operational .side .sidebar-search .input {
   height: 44px; padding: 0 17px !important; border: 1px solid #d6e4f45c !important; border-radius: 999px !important;
-  background: linear-gradient(165deg,#eef8ff26 0%,#a1b6d212 43%,#63a1c31c 100%),#18344c1c !important;
-  box-shadow: inset 0 1px 1px #fff8,inset 0 -1px 1px #8ceeff48,0 5px 14px #00132232 !important;
-  backdrop-filter: blur(8px) saturate(115%); -webkit-backdrop-filter: blur(8px) saturate(115%);
+  background: linear-gradient(150deg,#eef8ff18 0%,#a1b6d208 48%,#63a1c312 100%) !important;
+  box-shadow: inset 0 1px 0 #ffffff70,inset 0 -1px 0 #8ceeff36,0 4px 12px #0013222b !important;
+  backdrop-filter: blur(3px) saturate(108%); -webkit-backdrop-filter: blur(3px) saturate(108%);
   color: #fff !important; font-size: 14px;
 }
 body.home-operational .side .sidebar-search .input::placeholder { color: #f6faffd9 !important; }
@@ -593,17 +588,17 @@ body.home-operational .side .sidebar-search:focus-within .input { border-color: 
 body.home-operational .central-search-submit {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 1px solid #d6e4f473; border-radius: 50%; cursor: pointer;
-  background: radial-gradient(circle at 32% 24%,#f5f9ff3b 0%,#a5bdd71b 34%,#45698530 100%),#193b5626;
-  box-shadow: inset 0 1px 1px #fff9,inset 0 -1px 1px #8ceeff70,0 5px 16px #00132245;
-  backdrop-filter: blur(8px) saturate(115%); -webkit-backdrop-filter: blur(8px) saturate(115%);
+  background: radial-gradient(circle at 32% 24%,#f5f9ff27 0%,#a5bdd70d 38%,#45698515 100%);
+  box-shadow: inset 0 1px 0 #ffffff80,inset 0 -1px 0 #8ceeff4d,0 4px 12px #00132234;
+  backdrop-filter: blur(3px) saturate(108%); -webkit-backdrop-filter: blur(3px) saturate(108%);
   color: #f8fcff; transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 body.home-operational .central-search-submit:hover { background-color: #2b64866e; transform: translateY(-1px); }
 body.home-operational .central-search-submit:focus-visible { outline: 2px solid #a9eaff; outline-offset: 3px; }
 body.home-operational .central-search-submit svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; }
-body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(150deg,#ffffff73,#d9e9f538),#e4eff733 !important; border-color: #94b2c7b8 !important; box-shadow: inset 0 1px 1px #fff,inset 0 -1px 1px #a8d9edab,0 5px 16px #38576d2e !important; color: #18354e !important; }
+body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(150deg,#ffffff52,#d9e9f524) !important; border-color: #94b2c7b8 !important; box-shadow: inset 0 1px 0 #fff,inset 0 -1px 0 #a8d9edab,0 4px 12px #38576d24 !important; color: #18354e !important; }
 body.home-operational.theme-light .side .sidebar-search .input::placeholder { color: #3a536e !important; }
-body.home-operational.theme-light .central-search-submit { background: radial-gradient(circle at 32% 24%,#ffffff91 0%,#edf6fc52 40%,#b5cddd4d 100%),#e5f1f93d; border-color: #94b2c7b8; box-shadow: inset 0 1px 1px #fff,inset 0 -1px 1px #a8d9edab,0 5px 16px #38576d2e; color: #21445f; }
+body.home-operational.theme-light .central-search-submit { background: radial-gradient(circle at 32% 24%,#ffffff69 0%,#edf6fc2c 40%,#b5cddd20 100%); border-color: #94b2c7b8; box-shadow: inset 0 1px 0 #fff,inset 0 -1px 0 #a8d9edab,0 4px 12px #38576d24; color: #21445f; }
 @media(max-width:980px) {
   body.home-operational .central-search,
   body.home-operational .central-search:focus-within { width: min(100%,300px) !important; max-width: 300px; }

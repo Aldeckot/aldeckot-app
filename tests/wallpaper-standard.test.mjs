@@ -26,8 +26,7 @@ test('o wallpaper compartilhado e a Home usam movimento sem filtros pesados', ()
   const home = read('home-operational.css').toString('utf8');
   for (const [source, name] of [
     [shared, 'aldeckot-wallpaper-orbit'],
-    [shared, 'nfe-wallpaper'],
-    [home, 'home-wallpaper-pan']
+    [shared, 'nfe-wallpaper']
   ]) {
     const frames = source.match(new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1];
     assert.ok(frames, `${name} deve existir`);
@@ -36,14 +35,15 @@ test('o wallpaper compartilhado e a Home usam movimento sem filtros pesados', ()
   }
   assert.doesNotMatch(shared, /will-change:\s*transform,\s*background-position/);
   assert.match(shared, /body\.nfe-open::before,[\s\S]*?animation:\s*aldeckot-wallpaper-orbit/);
-  assert.match(home, /body\.home-operational \.app::before\s*\{[^}]*filter:\s*none !important;[^}]*animation:\s*home-wallpaper-pan/);
+  assert.match(home, /body\.home-operational \.app::before\s*\{[^}]*inset:\s*-4% !important;/);
+  assert.doesNotMatch(home, /animation:\s*home-wallpaper-pan/);
   assert.doesNotMatch(home, /@keyframes home-wallpaper-light/);
   assert.doesNotMatch(home, /@keyframes home-wallpaper-tour/);
 });
 
 test('os dois temas usam as imagens enviadas em escala e movimento comuns', () => {
   const css = read('wallpaper-standard.css').toString('utf8');
-  assert.match(css, /--aldeckot-wallpaper-duration:\s*28s/);
+  assert.match(css, /--aldeckot-wallpaper-duration:\s*112s/);
   assert.match(css, /background-dark\.png\?v=2\.0\.89/);
   assert.match(css, /background-light-v2\.png\?v=2\.0\.89/);
   assert.match(css, /@keyframes aldeckot-wallpaper-orbit\s*\{[\s\S]*?25%[\s\S]*?50%[\s\S]*?75%/);
@@ -74,13 +74,13 @@ test('a fase do movimento acompanha o relógio ao navegar e voltar à aba', () =
   const window = { addEventListener: (name, callback) => listeners.set(name, callback) };
   runInNewContext(read('wallpaper-standard.js').toString('utf8'), {
     document, window, Date: { now: () => now },
-    getComputedStyle: () => ({ getPropertyValue: () => '28s' })
+    getComputedStyle: () => ({ getPropertyValue: () => '112s' })
   });
-  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-5000ms');
+  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-33000ms');
   now = 34_000;
   listeners.get('pageshow')();
-  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-6000ms');
+  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-34000ms');
   now = 35_000;
   listeners.get('visibilitychange')();
-  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-7000ms');
+  assert.equal(styleValues.get('--aldeckot-wallpaper-phase'), '-35000ms');
 });
