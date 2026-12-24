@@ -292,7 +292,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1495, height: 830 },
       }));
       expect(layout.width).toBeLessThanOrEqual(layout.viewport + 1);
       if (size.width >= 1366) expect(layout.height).toBeLessThanOrEqual(layout.screen + 1);
-      expect(layout.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
+      expect(layout.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v7.png' : 'home-wallpaper-light-v6.png');
       expect(layout.recentBackground).toBe('none');
       if (size.width >= 1366) expect(layout.ringBottom).toBeLessThanOrEqual(size.height - 9);
       await expect(page.locator('[data-module-card]')).toHaveCount(6);

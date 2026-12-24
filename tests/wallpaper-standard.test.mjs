@@ -46,7 +46,7 @@ test('os dois temas usam as imagens enviadas em escala e movimento comuns', () =
   assert.match(css, /--aldeckot-wallpaper-duration:\s*112s/);
   assert.match(css, /background-dark\.png\?v=2\.0\.89/);
   assert.match(css, /background-light-v2\.png\?v=2\.0\.89/);
-  assert.match(css, /@keyframes aldeckot-wallpaper-orbit\s*\{[\s\S]*?25%[\s\S]*?50%[\s\S]*?75%/);
+  assert.match(css, /@keyframes aldeckot-wallpaper-orbit\s*\{[\s\S]*?20%[\s\S]*?40%[\s\S]*?60%[\s\S]*?80%/);
   assert.match(css, /animation:\s*aldeckot-wallpaper-orbit var\(--aldeckot-wallpaper-duration\)/);
   assert.match(css, /animation-delay:\s*var\(--aldeckot-wallpaper-phase\)/);
   assert.match(css, /body\.home-page \.app\s*\{\s*background-image:\s*none !important; animation:\s*none !important;/);

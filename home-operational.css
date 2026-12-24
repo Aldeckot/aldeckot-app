@@ -2,8 +2,8 @@
 body.home-operational {
   --home-bg: #031123; --home-panel: #04183188; --home-line: #0871b9; --home-text: #eff7ff;
   --home-muted: #a8c7e8; --home-accent: #18baff;
-  --aldeckot-wallpaper-dark: url('assets/home-wallpaper-dark-v6.png');
-  --aldeckot-wallpaper-light: url('assets/home-wallpaper-light-v5.png');
+  --aldeckot-wallpaper-dark: url('assets/home-wallpaper-dark-v7.png');
+  --aldeckot-wallpaper-light: url('assets/home-wallpaper-light-v6.png');
   font-size: clamp(12px, .83vw, 15px); background: var(--home-bg);
 }
 
