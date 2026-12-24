@@ -580,18 +580,7 @@ body.home-operational .central-search-heading {
 }
 body.home-operational .central-search.is-open .central-search-heading { opacity: 1; transform: translateY(0); }
 body.home-operational .central-search-ready { width: 5px; height: 5px; border-radius: 50%; background: #27e8ce; box-shadow: 0 0 8px #27e8ce; }
-body.home-operational .central-search-control { position: absolute; top: 18px; left: 0; right: 0; display: block; height: 44px; isolation: isolate; }
-body.home-operational .central-search-control::before {
-  content: ''; position: absolute; top: 7px; left: 14px; width: calc(100% - 33px); height: 30px;
-  border: 1px solid #b9edff36; border-radius: 999px 65% 65% 999px;
-  background: linear-gradient(90deg,#d4faff2e,#66b9f61c 67%,#d5ecff14);
-  box-shadow: 0 0 18px #67c9ff25; opacity: 0; transform: scaleX(.02) scaleY(.55);
-  transform-origin: left center; pointer-events: none;
-  transition: transform .33s cubic-bezier(.2,1.12,.25,1), opacity .22s ease, border-radius .33s ease;
-}
-body.home-operational .central-search.is-open .central-search-control::before {
-  opacity: 1; transform: scaleX(1) scaleY(1); border-radius: 999px;
-}
+body.home-operational .central-search-control { position: absolute; top: 18px; left: 0; right: 0; display: block; height: 44px; }
 body.home-operational .side .sidebar-search {
   position: absolute; top: 0; left: 0; display: block; width: calc(100% - 53px) !important;
   max-width: none !important; height: 44px; min-width: 0; margin: 0 !important;
@@ -633,7 +622,6 @@ body.home-operational.theme-light .central-search-submit { background: radial-gr
 @media(prefers-reduced-motion:reduce) {
   body.home-operational .central-search-heading,
   body.home-operational .side .sidebar-search,
-  body.home-operational .central-search-control::before,
   body.home-operational .central-search-submit { transition-duration: .01ms !important; }
 }
 

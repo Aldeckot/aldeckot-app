@@ -133,6 +133,7 @@ test('busca preserva ambiguidades de TAG e abre registro único por série com i
   await expect(root).toHaveClass(/is-open/);
   await expect(submit).toHaveAttribute('aria-expanded', 'true');
   await expect(input).toBeFocused();
+  expect(await page.locator('.central-search-control').evaluate(element => getComputedStyle(element, '::before').content)).toBe('none');
   const shape = await page.evaluate(() => {
     const input = document.querySelector('[data-central-search-input]');
     const button = document.querySelector('[data-central-search-submit]');
