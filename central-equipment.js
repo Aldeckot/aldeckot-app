@@ -455,7 +455,7 @@
   }
 
   function animateSearchPlaceholder(input) {
-    if (input.dataset.homeSearch) { input.placeholder = 'Buscar...'; return; }
+    if (input.dataset.homeSearch) { input.placeholder = 'Search...'; return; }
     const text = 'Seeking...';
     const staticHint = 'TAG ou série';
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');

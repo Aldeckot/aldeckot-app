@@ -450,7 +450,7 @@
   });
   const search = document.querySelector('[data-central-search-input]');
   if (search) {
-    search.placeholder = 'Buscar...';
+    search.placeholder = 'Search...';
     search.dataset.homeSearch = 'true';
   }
   document.addEventListener('keydown', event => {
