@@ -570,14 +570,40 @@ body.home-operational .home-operations-filters :is(select,input):focus-visible {
 body.home-operational.theme-light .home-operations-actions .home-small-button,
 body.home-operational.theme-light .home-operations-filters :is(select,input) { background: linear-gradient(145deg,#f9fdff,#cfeaff); color: #123e60; border-color: #589cc4; }
 
-/* Busca global em cápsula com acionador circular, no mesmo acabamento dos dois temas. */
-body.home-operational .central-search { width: min(100%,300px); margin: 3px 0 7px; }
-body.home-operational .central-search-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 3px 5px; color: #77d5ff; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+/* A área permanece reservada enquanto o vidro se abre, sem mover os cards. */
+body.home-operational .central-search { width: min(100%,300px); height: 65px; margin: 3px 0 7px; }
+body.home-operational .central-search-heading {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 3px 5px; color: #77d5ff; font-size: 9px; font-weight: 800; letter-spacing: .13em;
+  opacity: 0; transform: translateY(4px); pointer-events: none;
+  transition: opacity .18s ease, transform .3s ease;
+}
+body.home-operational .central-search.is-open .central-search-heading { opacity: 1; transform: translateY(0); }
 body.home-operational .central-search-ready { width: 5px; height: 5px; border-radius: 50%; background: #27e8ce; box-shadow: 0 0 8px #27e8ce; }
-body.home-operational .central-search-control { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 9px; }
-body.home-operational .side .sidebar-search { width: 100% !important; max-width: none !important; height: 44px; min-width: 0; }
+body.home-operational .central-search-control { position: absolute; top: 18px; left: 0; right: 0; display: block; height: 44px; isolation: isolate; }
+body.home-operational .central-search-control::before {
+  content: ''; position: absolute; top: 7px; left: 14px; width: calc(100% - 33px); height: 30px;
+  border: 1px solid #b9edff36; border-radius: 999px 65% 65% 999px;
+  background: linear-gradient(90deg,#d4faff2e,#66b9f61c 67%,#d5ecff14);
+  box-shadow: 0 0 18px #67c9ff25; opacity: 0; transform: scaleX(.02) scaleY(.55);
+  transform-origin: left center; pointer-events: none;
+  transition: transform .33s cubic-bezier(.2,1.12,.25,1), opacity .22s ease, border-radius .33s ease;
+}
+body.home-operational .central-search.is-open .central-search-control::before {
+  opacity: 1; transform: scaleX(1) scaleY(1); border-radius: 999px;
+}
+body.home-operational .side .sidebar-search {
+  position: absolute; top: 0; left: 0; display: block; width: calc(100% - 53px) !important;
+  max-width: none !important; height: 44px; min-width: 0; margin: 0 !important;
+  opacity: 0; clip-path: inset(0 100% 0 0 round 999px); transform: scaleX(.12) scaleY(.74);
+  transform-origin: left center; pointer-events: none;
+  transition: clip-path .33s cubic-bezier(.25,.9,.3,1), transform .33s cubic-bezier(.2,1.12,.25,1), opacity .15s ease;
+}
+body.home-operational .central-search.is-open .sidebar-search {
+  opacity: 1; clip-path: inset(0 0 0 0 round 999px); transform: scaleX(1) scaleY(1); pointer-events: auto;
+}
 body.home-operational .side .sidebar-search .input {
-  height: 44px; padding: 0 17px !important; border: 1px solid #d6e4f45c !important; border-radius: 999px !important;
+  width: 100% !important; min-width: 0; height: 44px; padding: 0 17px !important; border: 1px solid #d6e4f45c !important; border-radius: 999px !important;
   background: linear-gradient(150deg,#eef8ff18 0%,#a1b6d208 48%,#63a1c312 100%) !important;
   box-shadow: inset 0 1px 0 #ffffff70,inset 0 -1px 0 #8ceeff36,0 4px 12px #0013222b !important;
   backdrop-filter: blur(3px) saturate(108%); -webkit-backdrop-filter: blur(3px) saturate(108%);
@@ -586,14 +612,15 @@ body.home-operational .side .sidebar-search .input {
 body.home-operational .side .sidebar-search .input::placeholder { color: #f6faffd9 !important; }
 body.home-operational .side .sidebar-search:focus-within .input { border-color: #b5e7fcaa !important; box-shadow: inset 0 1px 1px #fff8,inset 0 -1px 1px #8ceeff66,0 0 0 2px #7ccff951,0 6px 19px #00132245 !important; }
 body.home-operational .central-search-submit {
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 1px solid #d6e4f473; border-radius: 50%; cursor: pointer;
   background: radial-gradient(circle at 32% 24%,#f5f9ff27 0%,#a5bdd70d 38%,#45698515 100%);
   box-shadow: inset 0 1px 0 #ffffff80,inset 0 -1px 0 #8ceeff4d,0 4px 12px #00132234;
   backdrop-filter: blur(3px) saturate(108%); -webkit-backdrop-filter: blur(3px) saturate(108%);
-  color: #f8fcff; transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  color: #f8fcff; transition: background-color .18s ease, box-shadow .18s ease, left .33s cubic-bezier(.2,1.12,.25,1);
 }
-body.home-operational .central-search-submit:hover { background-color: #2b64866e; transform: translateY(-1px); }
+body.home-operational .central-search.is-open .central-search-submit { left: calc(100% - 44px); }
+body.home-operational .central-search-submit:hover { background-color: #2b64866e; }
 body.home-operational .central-search-submit:focus-visible { outline: 2px solid #a9eaff; outline-offset: 3px; }
 body.home-operational .central-search-submit svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(150deg,#ffffff52,#d9e9f524) !important; border-color: #94b2c7b8 !important; box-shadow: inset 0 1px 0 #fff,inset 0 -1px 0 #a8d9edab,0 4px 12px #38576d24 !important; color: #18354e !important; }
@@ -602,6 +629,12 @@ body.home-operational.theme-light .central-search-submit { background: radial-gr
 @media(max-width:980px) {
   body.home-operational .central-search,
   body.home-operational .central-search:focus-within { width: min(100%,300px) !important; max-width: 300px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.home-operational .central-search-heading,
+  body.home-operational .side .sidebar-search,
+  body.home-operational .central-search-control::before,
+  body.home-operational .central-search-submit { transition-duration: .01ms !important; }
 }
 
 /* Não reservar área para agendamentos quando não houver itens futuros. */

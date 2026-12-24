@@ -124,8 +124,14 @@ test('calendário seleciona data e abre os registros do dia sem quadro lateral',
 test('busca preserva ambiguidades de TAG e abre registro único por série com identificador persistente', async ({ page }) => {
   await page.goto('/index.html');
   const input = page.locator('[data-central-search-input]');
-  const submit = page.getByRole('button', { name: 'Buscar equipamentos' });
+  const root = page.locator('[data-central-search]');
+  const submit = page.locator('[data-central-search-submit]');
+  await expect(root).not.toHaveClass(/is-open/);
+  await expect(submit).toHaveAttribute('aria-expanded', 'false');
+  await expect(input).toHaveAttribute('tabindex', '-1');
   await submit.click();
+  await expect(root).toHaveClass(/is-open/);
+  await expect(submit).toHaveAttribute('aria-expanded', 'true');
   await expect(input).toBeFocused();
   const shape = await page.evaluate(() => {
     const input = document.querySelector('[data-central-search-input]');
@@ -149,6 +155,55 @@ test('busca preserva ambiguidades de TAG e abre registro único por série com i
   await page.evaluate(() => { window.__homeRoute = ''; window.AldeckotRoute.navigate = url => { window.__homeRoute = url; }; });
   await input.press('Enter');
   await expect.poll(() => page.evaluate(() => window.__homeRoute)).toContain('item=inv-2');
+});
+test('busca líquida recolhe por clique externo e Escape sem mover os cards ou fechar resultados', async ({ page }) => {
+  await page.goto('/index.html');
+  const root = page.locator('[data-central-search]');
+  const input = page.locator('[data-central-search-input]');
+  const submit = page.locator('[data-central-search-submit]');
+  const cards = page.locator('[data-module-card]').first();
+  const before = await cards.boundingBox();
+  await submit.click();
+  await expect(input).toBeFocused();
+  await input.fill('REUSED');
+  await expect(page.locator('[data-central-result]')).toHaveCount(2);
+  await page.locator('[data-central-result]').first().hover();
+  await expect(root).toHaveClass(/is-open/);
+  await expect(page.locator('[data-central-result]')).toHaveCount(2);
+  await page.evaluate(() => { window.__homeRoute = ''; window.AldeckotRoute.navigate = url => { window.__homeRoute = url; }; });
+  await page.locator('[data-central-result]').first().click();
+  await expect.poll(() => page.evaluate(() => window.__homeRoute)).toContain('item=');
+  await expect(root).toHaveClass(/is-open/);
+  await page.locator('.home-calendar').click({ position: { x: 5, y: 5 } });
+  await expect(root).not.toHaveClass(/is-open/);
+  await expect(page.locator('[data-central-search-results]')).toBeHidden();
+  await submit.click();
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(root).not.toHaveClass(/is-open/);
+  await expect(submit).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(root).toHaveClass(/is-open/);
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Escape');
+  await submit.click();
+  await page.keyboard.press('Escape');
+  await submit.click();
+  await expect(root).toHaveClass(/is-open/);
+  await expect(input).toBeFocused();
+  const after = await cards.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.evaluate(() => {
+    const field = document.querySelector('[data-central-search-input]').getBoundingClientRect();
+    const root = document.querySelector('[data-central-search]').getBoundingClientRect();
+    return { fieldRight: field.right, rootRight: root.right, horizontalOverflow: document.documentElement.scrollWidth > innerWidth };
+  });
+  expect(mobile.fieldRight).toBeLessThanOrEqual(mobile.rootRight);
+  expect(mobile.horizontalOverflow).toBe(false);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await submit.evaluate(button => parseFloat(getComputedStyle(button).transitionDuration))).toBeLessThan(.01);
 });
 test('atualizar reconsulta dados, preserva wallpaper e falha parcial não exibe zero inventado', async ({ page }) => {
   await page.goto('/index.html');
