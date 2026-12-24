@@ -582,26 +582,28 @@ body.home-operational .central-search-ready { width: 5px; height: 5px; border-ra
 body.home-operational .central-search-control { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 9px; }
 body.home-operational .side .sidebar-search { width: 100% !important; max-width: none !important; height: 44px; min-width: 0; }
 body.home-operational .side .sidebar-search .input {
-  height: 44px; padding: 0 17px !important; border: 1px solid #c6c9e2ad !important; border-radius: 999px !important;
-  background: linear-gradient(140deg,#8895aeaf,#65758ea8 60%,#516c86a8) !important;
-  box-shadow: inset 0 2px 3px #f4ddf76b,inset 0 -3px 3px #8beef277,0 3px 7px #00132288 !important;
-  backdrop-filter: blur(7px) saturate(110%); -webkit-backdrop-filter: blur(7px) saturate(110%);
+  height: 44px; padding: 0 17px !important; border: 1px solid #d6e4f45c !important; border-radius: 999px !important;
+  background: linear-gradient(165deg,#f5f9ff36 0%,#a1b6d222 43%,#45698538 100%),#18344c42 !important;
+  box-shadow: inset 0 1px 1px #fff7,inset 0 -1px 1px #8ceeff45,0 5px 16px #00132238 !important;
+  backdrop-filter: blur(15px) saturate(120%); -webkit-backdrop-filter: blur(15px) saturate(120%);
   color: #fff !important; font-size: 14px;
 }
-body.home-operational .side .sidebar-search .input::placeholder { color: #f7faffdf !important; }
-body.home-operational .side .sidebar-search:focus-within .input { border-color: #c0efff !important; box-shadow: inset 0 2px 3px #f4ddf76b,inset 0 -3px 3px #8beef2a0,0 0 0 2px #80d8f47a !important; }
+body.home-operational .side .sidebar-search .input::placeholder { color: #f6faffd9 !important; }
+body.home-operational .side .sidebar-search:focus-within .input { border-color: #b5e7fcaa !important; box-shadow: inset 0 1px 1px #fff8,inset 0 -1px 1px #8ceeff66,0 0 0 2px #7ccff951,0 6px 19px #00132245 !important; }
 body.home-operational .central-search-submit {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 1px solid #d3d4ebb5; border-radius: 50%; cursor: pointer;
-  background: linear-gradient(145deg,#9aa6bed1,#667990c9 65%,#4e667ec9);
-  box-shadow: inset 0 2px 3px #f2def47a,inset 0 -3px 3px #96f6fa8a,0 3px 7px #00132285;
-  color: #f8fcff; transition: filter .18s ease, transform .18s ease;
+  border: 1px solid #d6e4f473; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 32% 24%,#f5f9ff59 0%,#a5bdd72e 34%,#45698553 100%),#193b564d;
+  box-shadow: inset 0 1px 1px #fff9,inset 0 -1px 1px #8ceeff70,0 5px 16px #00132245;
+  backdrop-filter: blur(15px) saturate(120%); -webkit-backdrop-filter: blur(15px) saturate(120%);
+  color: #f8fcff; transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-body.home-operational .central-search-submit:hover { filter: brightness(1.16); transform: translateY(-1px); }
+body.home-operational .central-search-submit:hover { background-color: #2b64866e; transform: translateY(-1px); }
+body.home-operational .central-search-submit:focus-visible { outline: 2px solid #a9eaff; outline-offset: 3px; }
 body.home-operational .central-search-submit svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.4; }
-body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(140deg,#e7ecf4d9,#b8cad8d4) !important; color: #18354e !important; }
+body.home-operational.theme-light .side .sidebar-search .input { background: linear-gradient(150deg,#fff9,#d9e9f5a8),#e4eff7a6 !important; border-color: #94b2c7b8 !important; box-shadow: inset 0 1px 1px #fff,inset 0 -1px 1px #a8d9edab,0 5px 16px #38576d2e !important; color: #18354e !important; }
 body.home-operational.theme-light .side .sidebar-search .input::placeholder { color: #3a536e !important; }
-body.home-operational.theme-light .central-search-submit { background: linear-gradient(145deg,#ecf1f8,#aabdcf); color: #21445f; }
+body.home-operational.theme-light .central-search-submit { background: radial-gradient(circle at 32% 24%,#fff 0%,#edf6fcc9 40%,#b5cddda1 100%),#e5f1f9b8; border-color: #94b2c7b8; box-shadow: inset 0 1px 1px #fff,inset 0 -1px 1px #a8d9edab,0 5px 16px #38576d2e; color: #21445f; }
 @media(max-width:980px) {
   body.home-operational .central-search,
   body.home-operational .central-search:focus-within { width: min(100%,300px) !important; max-width: 300px; }
