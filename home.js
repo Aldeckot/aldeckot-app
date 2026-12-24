@@ -450,10 +450,8 @@
   });
   const search = document.querySelector('[data-central-search-input]');
   if (search) {
-    search.placeholder = 'Buscar TAG ou série';
+    search.placeholder = 'Buscar...';
     search.dataset.homeSearch = 'true';
-    const key = document.createElement('kbd'); key.textContent = 'Ctrl + K';
-    search.parentElement.append(key);
   }
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

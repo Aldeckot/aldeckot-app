@@ -455,7 +455,7 @@
   }
 
   function animateSearchPlaceholder(input) {
-    if (input.dataset.homeSearch) { input.placeholder = 'Buscar TAG ou série'; return; }
+    if (input.dataset.homeSearch) { input.placeholder = 'Buscar...'; return; }
     const text = 'Seeking...';
     const staticHint = 'TAG ou série';
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -484,6 +484,13 @@
     const input = $('[data-central-search-input]');
     const panel = $('[data-central-search-results]');
     if (!input || !panel) return;
+    $('[data-central-search-submit]')?.addEventListener('click', () => {
+      input.focus();
+      if (input.value.trim()) {
+        window.clearTimeout(searchTimer);
+        void search(input.value);
+      }
+    });
     input.addEventListener('input', () => {
       window.clearTimeout(searchTimer);
       searchTimer = window.setTimeout(() => search(input.value), 230);

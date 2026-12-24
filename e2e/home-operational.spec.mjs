@@ -123,8 +123,22 @@ test('calendário seleciona data e abre os registros do dia sem quadro lateral',
 });
 test('busca preserva ambiguidades de TAG e abre registro único por série com identificador persistente', async ({ page }) => {
   await page.goto('/index.html');
-  await page.keyboard.press('Control+k');
   const input = page.locator('[data-central-search-input]');
+  const submit = page.getByRole('button', { name: 'Buscar equipamentos' });
+  await submit.click();
+  await expect(input).toBeFocused();
+  const shape = await page.evaluate(() => {
+    const input = document.querySelector('[data-central-search-input]');
+    const button = document.querySelector('[data-central-search-submit]');
+    return { pill: getComputedStyle(input).borderRadius,
+      button: button.getBoundingClientRect().width,
+      height: button.getBoundingClientRect().height,
+      radius: getComputedStyle(button).borderRadius };
+  });
+  expect(shape.pill).toBe('999px');
+  expect(shape.button).toBe(shape.height);
+  expect(shape.radius).toBe('50%');
+  await page.keyboard.press('Control+k');
   await expect(input).toBeFocused();
   await input.fill('REUSED');
   await expect(page.locator('[data-central-result]')).toHaveCount(2);
