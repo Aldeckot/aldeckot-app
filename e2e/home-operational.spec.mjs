@@ -261,7 +261,7 @@ test('movimento reduzido desativa as animações decorativas', async ({ page }) 
   expect(animationNames).toEqual(['none', 'none', 'none']);
 });
 
-for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 },
+for (const size of [{ width: 1920, height: 1080 }, { width: 1495, height: 830 }, { width: 1366, height: 768 },
   { width: 1311, height: 773 }, { width: 900, height: 900 }, { width: 390, height: 844 }]) {
   for (const theme of ['dark', 'light']) {
     test('composição ' + size.width + 'x' + size.height + ' ' + theme, async ({ page }) => {
@@ -272,11 +272,15 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 },
       const layout = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth, viewport: innerWidth,
         height: document.documentElement.scrollHeight, screen: innerHeight,
-        wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage
+        wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage,
+        recentBackground: getComputedStyle(document.querySelector('.home-recent-panel')).backgroundImage,
+        ringBottom: document.querySelector('.home-operations-donut').getBoundingClientRect().bottom
       }));
       expect(layout.width).toBeLessThanOrEqual(layout.viewport + 1);
       if (size.width >= 1366) expect(layout.height).toBeLessThanOrEqual(layout.screen + 1);
       expect(layout.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v6.png' : 'home-wallpaper-light-v5.png');
+      expect(layout.recentBackground).toBe('none');
+      if (size.width >= 1366) expect(layout.ringBottom).toBeLessThanOrEqual(size.height - 9);
       await expect(page.locator('[data-module-card]')).toHaveCount(6);
       await expect(page.locator('.home-calendar')).toBeVisible();
       await expect(page.locator('.home-operations-donut')).toBeVisible();
