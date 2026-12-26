@@ -781,3 +781,13 @@ body.home-operational .home-side-space { min-height: 0; pointer-events: none; }
 @media(max-width:720px) {
   body.home-operational .home-side-space { display: none; }
 }
+
+/* A área central agora mostra somente o wallpaper, sem o gráfico de operações. */
+body.home-operational .home-center { display: block; height: 100%; }
+body.home-operational .home-hero { height: 100%; }
+@media(max-width:1150px) {
+  body.home-operational .home-center { height: 320px; flex: 0 0 320px; }
+}
+@media(max-width:720px) {
+  body.home-operational .home-center { height: 250px; flex-basis: 250px; }
+}

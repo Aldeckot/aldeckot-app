@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-const revealOperationsControls = page => page.locator('.home-operations-chart').click({ position: { x: 2, y: 2 } });
-
 function fakeHomeClient() {
   const user = { id: '00000000-0000-4000-8000-000000000001' };
   window.AldeckotSupabase = {
@@ -69,7 +67,7 @@ function fakeHomeData() {
 }
 test('calendário carrega registros de meses anteriores ao período dos indicadores',async ({page})=>{
   await page.goto('/index.html');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await expect(page.locator('.home-calendar')).toBeVisible();
   for(let i=0;i<3;i++) await page.getByRole('button',{name:'Mês anterior',exact:true}).click();
   await page.getByRole('button',{name:/^2026-07-15/}).click();
   await expect(page.getByRole('dialog', { name: 'Criar agendamento' })).toBeVisible();
@@ -129,7 +127,7 @@ test('retorno à Home só revela os painéis depois da primeira leitura', async 
   await expect(page.locator('html')).toHaveClass(/aldeckot-home-booting/);
   await page.evaluate(() => window.__releaseHomeLoad());
   await expect(page.locator('html')).not.toHaveClass(/aldeckot-home-booting/);
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await expect(page.locator('.home-operations-chart')).toHaveCount(0);
 });
 
 test('busca preserva ambiguidades de TAG e abre registro único por série com identificador persistente', async ({ page }) => {
@@ -220,15 +218,13 @@ test('busca líquida recolhe por clique externo e Escape sem mover os cards ou f
 });
 test('atualizar reconsulta dados, preserva wallpaper e falha parcial não exibe zero inventado', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await expect(page.locator('[data-home-recent-list]')).toBeVisible();
   await page.evaluate(() => {
     window.__hero = document.querySelector('.home-hero');
     window.__homeSource.health.control = { unavailable: true, error: 'Falha controlada' };
     delete window.__homeSource.control;
   });
-  await revealOperationsControls(page);
-  await page.locator('[data-home-refresh]').click();
-  await expect(page.locator('.home-operation-note').first()).toContainText('Cobertura parcial');
+  await page.evaluate(() => window.AldeckotHomeDashboard.refresh());
   expect(await page.evaluate(() => window.__hero === document.querySelector('.home-hero'))).toBe(true);
   expect(await page.evaluate(() => window.__homeReads)).toBe(2);
   await expect(page.locator('[data-home-recent-list]')).toContainText('Consulta incompleta');
@@ -241,8 +237,7 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
     for (let i = 2; i <= 5; i++) window.__homeSource.effects.push({ id: 'effect-' + i, eventId: 'event-' + i, module: 'inventory', status: 'applied', processedAt: '2026-10-22T10:0' + i + ':00-03:00' });
     for (let i = 1; i <= 7; i++) window.__homeSource.stock.push({ itemId: 'critical-' + i, variantId: 'v' + i, itemName: 'Componente crítico ' + i, name: 'Lote ' + i, stock: 0, minimum: 2 });
   });
-  await revealOperationsControls(page);
-  await page.locator('[data-home-refresh]').click();
+  await page.evaluate(() => window.AldeckotHomeDashboard.refresh());
   await expect(page.locator('[data-home-recent-list] .home-data-row')).toHaveCount(3);
   await expect(page.locator('.home-activities')).toHaveCount(0);
   await expect(page.locator('.home-recent-panel .home-small-button')).toHaveCount(0);
@@ -254,31 +249,12 @@ test('prévias exibem três recentes e os três alertas mais graves, com acesso 
   await expect(page.getByRole('dialog', { name: 'Alertas críticos' })).toContainText('TAG em identidades distintas');
 });
 
-test('Central de Operações alterna modo e combina filtros no gráfico e no modal', async ({ page }) => {
+test('Home remove o gráfico de operações sem ocultar calendário, alertas e recentes', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('[data-home-operation-filter="mode"]')).toHaveValue('activity');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
-  await revealOperationsControls(page);
-  await page.locator('[data-home-operation-toggle]').click();
-  await page.locator('[data-home-operation-filter="mode"]').selectOption('open');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('3');
-  await page.locator('[data-home-operation-filter="mode"]').selectOption('activity');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
-  await page.locator('[data-home-operation-filter="module"]').selectOption('control');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('1');
-  await page.locator('[data-home-operation-filter="type"]').selectOption('maintenanceDone');
-  await expect(page.locator('[data-home-set="operation:maintenanceDone"] b')).toHaveText('1');
-  await page.locator('[data-home-set="operation:maintenanceDone"]').last().click();
-  const dialog = page.getByRole('dialog', { name: 'Manutenções concluídas' });
-  await expect(dialog.locator('.home-data-row')).toHaveCount(1);
-  await expect(dialog).toContainText('Monitor');
-  await page.keyboard.press('Escape');
-  await page.locator('[data-home-operation-filter="period"]').selectOption('custom');
-  await page.locator('[data-home-operation-filter="from"]').fill('2026-10-16');
-  await page.locator('[data-home-operation-filter="to"]').fill('2026-10-22');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('0');
-  await page.locator('[data-home-operation-clear]').click();
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await expect(page.locator('.home-center-metrics, .home-operations-chart')).toHaveCount(0);
+  await expect(page.locator('.home-calendar')).toBeVisible();
+  await expect(page.locator('.home-alert-panel')).toBeVisible();
+  await expect(page.locator('.home-recent-panel')).toBeVisible();
 });
 
 test('alerta abre as causas e o calendário oferece criação de tarefa e nota', async ({ page }) => {
@@ -314,7 +290,7 @@ test('as cores da marca se deslocam de fato, preservando a tipografia', async ({
 test('notificações cabem no computador e no celular', async ({ page }) => {
   await page.setViewportSize({ width: 1556, height: 887 });
   await page.goto('/index.html');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+  await expect(page.locator('.home-alert-panel')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('aldeckot:operational-alerts', { detail: {
     alerts: [{ id: 'layout-test', title: 'Alerta de teste', description: 'Confira o equipamento.', urgent: true }]
   } })));
@@ -334,13 +310,9 @@ test('notificações cabem no computador e no celular', async ({ page }) => {
 test('movimento reduzido desativa as animações decorativas', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/index.html');
-  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
-  const animationNames = await page.evaluate(() => [
-    getComputedStyle(document.querySelector('.app'), '::before').animationName,
-    getComputedStyle(document.querySelector('.home-operations-donut'), '::before').animationName,
-    getComputedStyle(document.querySelector('.home-operations-donut'), '::after').animationName
-  ]);
-  expect(animationNames).toEqual(['none', 'none', 'none']);
+  await expect(page.locator('.home-operations-donut')).toHaveCount(0);
+  const animationName = await page.evaluate(() => getComputedStyle(document.querySelector('.app'), '::before').animationName);
+  expect(animationName).toBe('none');
 });
 
 for (const size of [{ width: 1920, height: 1080 }, { width: 1495, height: 830 }, { width: 1366, height: 768 },
@@ -350,22 +322,20 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1495, height: 830 },
       await page.setViewportSize(size);
       await page.addInitScript(value => localStorage.setItem('aldeckot-theme-preference', value), theme);
       await page.goto('/index.html');
-      await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+      await expect(page.locator('.home-recent-panel')).toBeVisible();
       const layout = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth, viewport: innerWidth,
         height: document.documentElement.scrollHeight, screen: innerHeight,
         wallpaper: getComputedStyle(document.querySelector('.app'), '::before').backgroundImage,
-        recentBackground: getComputedStyle(document.querySelector('.home-recent-panel')).backgroundImage,
-        ringBottom: document.querySelector('.home-operations-donut').getBoundingClientRect().bottom
+        recentBackground: getComputedStyle(document.querySelector('.home-recent-panel')).backgroundImage
       }));
       expect(layout.width).toBeLessThanOrEqual(layout.viewport + 1);
       if (size.width >= 1366) expect(layout.height).toBeLessThanOrEqual(layout.screen + 1);
       expect(layout.wallpaper).toContain(theme === 'dark' ? 'home-wallpaper-dark-v7.png' : 'home-wallpaper-light-v6.png');
       expect(layout.recentBackground).toBe('none');
-      if (size.width >= 1366) expect(layout.ringBottom).toBeLessThanOrEqual(size.height - 9);
       await expect(page.locator('[data-module-card]')).toHaveCount(6);
       await expect(page.locator('.home-calendar')).toBeVisible();
-      await expect(page.locator('.home-operations-donut')).toBeVisible();
+      await expect(page.locator('.home-operations-donut')).toHaveCount(0);
       await expect(page.locator('.home-global')).toHaveCount(0);
     });
   }

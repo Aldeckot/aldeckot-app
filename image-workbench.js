@@ -13,7 +13,7 @@
 
   function processor() {
     if (!worker) {
-      worker = new Worker('image-workbench-worker.js?v=2.2.76');
+      worker = new Worker('image-workbench-worker.js?v=2.2.77');
       worker.onmessage = ({ data }) => {
         const request = pending.get(data.id);
         if (!request) return;

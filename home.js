@@ -68,12 +68,7 @@
   document.body.classList.add('home-operational');
   const heading = (title, icon, action, text = 'Ver todos') => '<header class="home-panel-head"><h2>' + icons[icon] + title + '</h2>'
     + (action ? '<button class="home-small-button" type="button" data-home-set="' + action + '">' + text + '</button>' : '') + '</header>';
-  root.innerHTML = '<div class="home-center"><div class="home-hero" aria-hidden="true"></div>'
-    + '<div class="home-center-metrics"><section class="home-operations home-panel is-collapsed" aria-label="Central de Operações"><header class="home-panel-head"><h2>' + icons.operations + 'Central de Operações</h2>'
-    + '<div class="home-operations-actions"><button class="home-small-button home-operations-toggle" data-home-operation-toggle type="button" aria-label="Mostrar filtros da Central de Operações" aria-expanded="false" title="Mostrar filtros da Central de Operações"><span aria-hidden="true">⌄</span></button><button class="home-small-button" data-home-operation-clear type="button"><span aria-hidden="true">◇</span> Limpar</button>'
-    + '<button class="home-small-button home-refresh" data-home-refresh type="button" aria-label="Atualizar indicadores"><span aria-hidden="true">⟳</span> Atualizar</button></div></header>'
-    + '<div data-home-operations class="home-operations-analytic"><p class="home-state aldeckot-inline-loading" role="status">Carregando operações…</p></div></section></div>'
-    + '</div>'
+  root.innerHTML = '<div class="home-center"><div class="home-hero" aria-hidden="true"></div></div>'
     + '<aside class="home-side"><section class="home-calendar home-panel" aria-label="Calendário"></section>'
     + '<div class="home-side-space" aria-hidden="true"></div>'
     + '<section class="agenda-upcoming-panel home-panel" aria-label="Próximos agendamentos" hidden></section>'
@@ -149,7 +144,7 @@
       + '<small>' + escape(model.dateKey(stamp) || '') + '</small></span><span class="home-label status-' + statusClass(tag) + '">' + escape(tag) + '</span><span class="home-row-chevron" aria-hidden="true">›</span></button>';
   };
   function renderOperations() {
-    if (!operationsModel) return;
+    if (!operationsModel || !root.querySelector('[data-home-operations]')) return;
     operations = operationsModel.build(source, operationsFilters);
     const available = Boolean(source.loadedAt);
     const moduleLabels = { inventory: 'Inventário', management: 'Gestão TI', control: 'Controle TI', flux: 'Flux', nfe: 'Fiscal NF-e' };
@@ -205,9 +200,11 @@
   function render() {
     recordMap.clear();
     renderOperations();
-    patch('[data-home-recent-list]', stateNote('recent') + (current.sets.recent.length
+    const initialLoading = !source.loadedAt;
+    const loadingMessage = '<p class="home-state aldeckot-inline-loading" role="status">Carregando dados…</p>';
+    patch('[data-home-recent-list]', initialLoading ? loadingMessage : stateNote('recent') + (current.sets.recent.length
       ? current.sets.recent.slice(0, 3).map(row => listRow(row)).join('') : '<p class="home-state">Nenhum registro atualizado disponível.</p>'));
-    patch('[data-home-alerts]', stateNote('alerts') + (current.sets.alerts.length ? current.sets.alerts.slice(0, 3).map(row => listRow(row, 'alerts')).join('')
+    patch('[data-home-alerts]', initialLoading ? loadingMessage : stateNote('alerts') + (current.sets.alerts.length ? current.sets.alerts.slice(0, 3).map(row => listRow(row, 'alerts')).join('')
       : '<p class="home-state">' + (current.availability.alerts?.available ? 'Nenhum alerta ativo nas fontes consultadas.' : 'Alertas aguardando consulta completa.') + '</p>'));
     patch('[data-home-monthly]', current.metrics.map(metric => {
       const key = 'monthly:' + metric.key;
@@ -326,7 +323,7 @@
     if (loading) { refreshAgain = true; return; }
     loading = true;
     const button = root.querySelector('[data-home-refresh]');
-    button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Atualizando…';
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Atualizando…'; }
     try {
       await (window.AldeckotAuthReady || Promise.resolve());
       if (!window.AldeckotAuth?.session) return;
@@ -335,7 +332,7 @@
       if (hadData) calendarMonths.clear();
       current = model.build(source);
       render();
-      void loadOperationsHistory();
+      if (root.querySelector('[data-home-operations]')) void loadOperationsHistory();
       // Contrato de leitura mantido para os componentes compartilhados da Home.
       const tableSets = module => ({ tables: [...new Set((source[module] || []).map(row => row.tableId))].map(id => ({
         id, name: (source[module] || []).find(row => row.tableId === id)?.tableName || '',
@@ -346,7 +343,8 @@
       finishData(window.AldeckotHomeData);
       window.dispatchEvent(new CustomEvent('aldeckot:home-data', { detail: window.AldeckotHomeData }));
     } finally {
-      loading = false; button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = '↻ Atualizar';
+      loading = false;
+      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = '↻ Atualizar'; }
       releaseHomeRender?.();
       if (refreshAgain) { refreshAgain = false; window.setTimeout(() => refresh(), 200); }
     }
