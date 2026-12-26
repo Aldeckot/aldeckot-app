@@ -42,3 +42,22 @@ test('resultado centralizado preserva proporção e margens em ambas as orienta�
     assert.equal(rect.y, -rect.h / 2);
   }
 });
+
+test('amostra da IA preserva a proporção de imagens horizontais e verticais', () => {
+  assert.deepEqual(workbench.samplePlacement(1600, 800), { x: 0, y: 80, width: 320, height: 160 });
+  assert.deepEqual(workbench.samplePlacement(800, 1600), { x: 80, y: 0, width: 160, height: 320 });
+  assert.deepEqual(workbench.samplePlacement(500, 500), { x: 0, y: 0, width: 320, height: 320 });
+});
+
+test('pincel localiza o mesmo ponto da imagem após enquadramento e rotação', () => {
+  const target = { width: 500, height: 500 };
+  const source = { width: 1000, height: 500 };
+  const bounds = { x: 0, y: 0, width: 1000, height: 500 };
+  const rect = { left: 20, top: 30, width: 500, height: 500 };
+  const center = workbench.framedPoint(target, source, { bounds, margin: 0.12 }, 270, 280, rect);
+  assert.equal(center.x, 500);
+  assert.equal(center.y, 250);
+  const rotated = workbench.framedPoint(target, source, { bounds, margin: 0.12, rotation: 90 }, 270, 180, rect);
+  assert.ok(rotated.x < 500);
+  assert.ok(Math.abs(rotated.y - 250) < 0.001);
+});

@@ -41,7 +41,11 @@ self.onmessage = async event => {
     if (!Number.isFinite(low) || !Number.isFinite(high) || high - low < 1e-6)
       throw new Error('O modelo não conseguiu distinguir o objeto do fundo.');
     const mask = new Uint8ClampedArray(plane);
-    for (let i = 0; i < plane; i++) mask[i] = Math.round(255 * (output[i] - low) / (high - low));
+    // Preserve low-confidence edges and thin equipment details for manual review.
+    for (let i = 0; i < plane; i++) {
+      const confidence = Math.max(0, Math.min(1, (output[i] - low) / (high - low)));
+      mask[i] = Math.round(255 * Math.pow(confidence, 0.7));
+    }
     self.postMessage({ id, mask }, [mask.buffer]);
   } catch (error) {
     self.postMessage({ id, error: error?.message || 'Falha ao processar a imagem.' });
