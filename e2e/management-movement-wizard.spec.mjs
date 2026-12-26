@@ -88,11 +88,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('busca da Gestão TI expande com foco e preserva o filtro', async ({ page }) => {
+  await page.setViewportSize({ width: 1495, height: 830 });
   await page.goto('/management.html');
   const search = page.locator('.management-search.aldeckot-liquid-search');
   const button = search.locator('.aldeckot-liquid-toggle');
   const input = search.locator('[data-management-query]');
   await expect(button).toBeVisible();
+  const field = await search.boundingBox();
+  const toolbar = await page.locator('.management-toolbar').boundingBox();
+  expect(field.x - toolbar.x).toBeLessThan(25);
+  expect(field.width).toBeLessThanOrEqual(446);
   await button.click();
   await expect(input).toBeFocused();
   await input.fill('Caixa');

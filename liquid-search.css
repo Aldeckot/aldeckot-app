@@ -105,6 +105,45 @@
   border-color: #94b2c7b8;
   color: #21445f;
 }
+/* As buscas da visão geral começam logo após o título, sem ocupar o centro da faixa. */
+.module-home-navigation { justify-content: flex-start; }
+.module-home-navigation > .module-home-search.aldeckot-liquid-search {
+  flex: 0 1 345px;
+  width: clamp(235px, 24vw, 345px);
+  margin-left: 0;
+}
+.module-home-navigation-fields { margin-left: auto; }
+body[data-module="flux"] .module-home-navigation > .module-home-search.aldeckot-liquid-search { flex-basis: 300px; width: clamp(220px, 22vw, 300px); }
+
+/* A busca da Gestão TI mantém a largura marcada no cabeçalho de filtros. */
+body.management-open .management-toolbar .management-search.aldeckot-liquid-search {
+  flex: 0 1 445px;
+  width: min(100%, 445px);
+  max-width: 445px;
+}
+
+/* A busca Fiscal fica junto ao título da tabela, com os comandos à direita. */
+body.nfe-open .nfe-table-head {
+  grid-template-columns: minmax(180px, 220px) minmax(180px, 1fr) max-content;
+}
+body.nfe-open .nfe-table-head > .nfe-table-search.aldeckot-liquid-search {
+  width: min(100%, 306px);
+  max-width: 306px;
+  justify-self: start;
+  height: 38px;
+}
+
+@media (max-width: 1150px) {
+  body.nfe-open .nfe-table-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title actions' 'search search'; }
+}
+@media (max-width: 700px) {
+  .module-home-navigation > .module-home-search.aldeckot-liquid-search,
+  body[data-module="flux"] .module-home-navigation > .module-home-search.aldeckot-liquid-search {
+    flex: 0 0 100%; width: 100%; order: 2;
+  }
+  .module-home-navigation-fields { margin-left: 0; }
+  body.management-open .management-toolbar .management-search.aldeckot-liquid-search { flex: 0 0 100%; width: 100%; max-width: none; }
+}
 /* Buscas de escolha dentro de formulários continuam visíveis o tempo todo. */
 :is(.inv-dialog,.management-modal-dialog,.nfe-dialog,.sp-dialog,.sp-variant-search,.home-browser-search) input[type="search"]:not(.aldeckot-liquid-search > input) {
   border-radius: 12px;

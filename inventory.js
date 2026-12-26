@@ -1010,7 +1010,7 @@
       ? tables.map(table => `<option value="${escape(table.id)}">${escape(table.name)}</option>`).join('')
       : tableControls.periodOptions(tables, '');
     const yearSelect = fluxMode ? `<label class="module-home-select module-home-year">Ano<select data-flux-home-year aria-label="Escolher ano">${yearChoices.map(year => `<option value="${year}"${year === fluxHomeYear ? ' selected' : ''}>${year}</option>`).join('')}</select></label>` : '';
-    const searchField = fluxMode ? '' : `<label class="module-home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" ${byCategory ? 'data-inv-global-search' : 'data-inv-module-search'} value="${escape(globalState.query)}" placeholder="Buscar equipamento, TAG ou série..." aria-label="Buscar em todo o ${escape(moduleConfig.name)}" autocomplete="off"></label>`;
+    const searchField = `<label class="module-home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" ${byCategory ? 'data-inv-global-search' : 'data-inv-module-search'} value="${escape(globalState.query)}" placeholder="${fluxMode ? 'Buscar equipamento, TAG, série ou mês...' : 'Buscar equipamento, TAG ou série...'}" aria-label="Buscar em todo o ${escape(moduleConfig.name)}" autocomplete="off"></label>`;
     return `<nav class="module-home-navigation" aria-label="Início do ${moduleConfig.name}">
       <button type="button" class="module-home-heading" ${byCategory ? 'data-inv-global-home' : 'data-inv-module-home'} aria-label="Atualizar visão geral do ${escape(moduleConfig.name)}" title="Atualizar visão geral"><span class="module-home-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9m-9 11v-6h4v6"/></svg></span><span class="module-home-heading-copy"><small>INÍCIO DO MÓDULO</small><b>Visão geral</b><em>${escape(moduleConfig.name)} · ${byCategory ? 'categorias' : 'períodos'}</em></span></button>
       ${searchField}<div class="module-home-navigation-fields">${yearSelect}<label class="module-home-select">Abrir ${byCategory ? 'categoria' : 'mês'}<select data-module-home-table-select aria-label="Abrir ${byCategory ? 'categoria' : 'mês'}" ${tables.length ? '' : 'disabled'}><option value="">${fluxMode && !tables.length ? `Nenhum mês em ${fluxHomeYear}` : `Selecione ${byCategory ? 'uma categoria' : 'um mês'}`}</option>${options}</select></label></div>
@@ -1324,9 +1324,7 @@
       ${all ? `<nav aria-label="Páginas da consulta"><button type="button" data-inv-module-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Página anterior">‹</button><span>Página ${page} de ${pages}</span><button type="button" data-inv-module-page="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Próxima página">›</button></nav>` : `<button type="button" class="flux-home-show-all" data-inv-module-all>Ver todos</button>`}`;
   }
   function fluxHomeMarkup() {
-    return `<section class="module-table-filters flux-home-filters" aria-label="Buscar movimentações do Flux">
-      <label class="module-table-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" data-inv-module-search aria-label="Buscar em todo o Flux" placeholder="Buscar equipamento, TAG, série ou mês..." value="${escape(globalState.query)}"></label>
-    </section><section class="flux-card-list flux-home-list" aria-label="Movimentações recentes">${fluxHomeCardsMarkup()}</section>
+    return `<section class="flux-card-list flux-home-list" aria-label="Movimentações recentes">${fluxHomeCardsMarkup()}</section>
     <footer class="inventory-panel inventory-pagination inventory-module-pagination flux-home-pagination">${fluxHomePaginationMarkup()}</footer>`;
   }
 

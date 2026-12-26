@@ -153,11 +153,19 @@ test.beforeEach(async ({ page }) => {
 
 for (const module of ['inventory', 'control', 'flux']) {
   test(`${module} usa a busca líquida sem alterar filtros nem deslocar a navegação`, async ({ page }) => {
+    await page.setViewportSize({ width: 1495, height: 830 });
     await page.goto(`/${module}.html`);
-    const search = page.locator('.aldeckot-liquid-search').first();
+    const search = page.locator('.module-home-navigation .aldeckot-liquid-search');
     const button = search.locator('.aldeckot-liquid-toggle');
     const input = search.locator('input');
     await expect(button).toBeVisible();
+    await expect(page.locator('.module-home-navigation [data-inv-module-search], .module-home-navigation [data-inv-global-search]')).toHaveCount(1);
+    const heading = await page.locator('.module-home-heading').boundingBox();
+    const field = await search.boundingBox();
+    const selectors = await page.locator('.module-home-navigation-fields').boundingBox();
+    expect(field.x - (heading.x + heading.width)).toBeGreaterThanOrEqual(0);
+    expect(field.x - (heading.x + heading.width)).toBeLessThan(45);
+    expect(field.x + field.width).toBeLessThanOrEqual(selectors.x + 1);
     await expect(search).not.toHaveClass(/is-open/);
     await expect(input).toHaveAttribute('tabindex', '-1');
     const before = await page.locator('.module-home-navigation').boundingBox();
@@ -209,11 +217,19 @@ for (const [module, selector] of [
   ['settings', '.settings-search.aldeckot-liquid-search']
 ]) {
   test(`${module} apresenta busca reutilizável com foco e recolhimento`, async ({ page }) => {
+    await page.setViewportSize({ width: 1495, height: 830 });
     await page.goto(`/${module}.html`);
     const search = page.locator(selector);
     const button = search.locator('.aldeckot-liquid-toggle');
     const input = search.locator('input');
     await expect(button).toBeVisible();
+    if (module === 'nfe') {
+      const title = await page.locator('.nfe-table-title').boundingBox();
+      const field = await search.boundingBox();
+      expect(field.x - title.x).toBeGreaterThan(150);
+      expect(field.x - title.x).toBeLessThan(250);
+      expect(field.width).toBeLessThanOrEqual(307);
+    }
     await button.click();
     await expect(input).toBeFocused();
     await input.fill('teste');
