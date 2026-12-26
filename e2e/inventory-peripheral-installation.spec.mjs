@@ -85,11 +85,12 @@ test('Inventário muda de categoria na barra de filtros sem levar a ramificaçã
   await expect(page.getByRole('combobox', { name: 'Categoria' })).toHaveValue('00000000-0000-4000-8000-000000000010');
   await page.getByRole('button', { name: 'Caixas', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Caixas', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.locator('.module-table-search .aldeckot-liquid-toggle').click();
   await page.getByRole('searchbox', { name: 'Buscar equipamento' }).fill('Impressora');
   await page.getByRole('combobox', { name: 'Filtrar por status' }).selectOption('Ativo');
   await page.getByRole('button', { name: 'Próxima categoria' }).click();
   await expect(page.getByRole('combobox', { name: 'Categoria' })).toHaveValue('monitores');
-  await expect(page.getByRole('searchbox', { name: 'Buscar equipamento' })).toHaveValue('Impressora');
+  await expect(page.locator('[data-inv-search]')).toHaveValue('Impressora');
   await expect(page.getByRole('button', { name: 'Caixas', exact: true })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.__categoryCalls.at(-1))).toMatchObject({
     category: 'monitores', branchId: null, page: 1, query: 'Impressora', status: 'Ativo'

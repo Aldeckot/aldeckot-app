@@ -2,7 +2,7 @@
   const HOME_URL = 'index.html';
   const TRANSITION_KEY = 'aldeckot-home-transition';
   const DURATION = 430;
-  const HOME_RENDER_MAX_WAIT = 600;
+  const HOME_RENDER_MAX_WAIT = 1400;
   const APP_ROUTE_FILES = new Set(['index.html', 'inventory.html', 'management.html', 'control.html', 'flux.html', 'nfe.html', 'supplies.html', 'settings.html']);
   const homeTasks = new Set();
   let isNavigating = false;
@@ -18,16 +18,24 @@
   let homeWaitExpired = false;
   let navigationTimer = 0;
 
-  // No retorno de um módulo, a estrutura da Home já existe no HTML. Ela não
-  // precisa aguardar uma nova consulta ao banco para começar a transição.
-  // Agenda e itens recentes continuam a ser atualizados em segundo plano.
-  const hasPendingHomeTransition = () => {
-    try {
-      return new URLSearchParams(window.location.search).get('aldeckotTransition') === 'home'
-        || sessionStorage.getItem(TRANSITION_KEY) === '1';
-    } catch { return false; }
-  };
-  const homeTransitionReturn = hasPendingHomeTransition();
+  // A primeira renderização dos painéis também precisa terminar no retorno.
+  // Antes, esse caminho dispensava todas as tarefas e revelava placeholders.
+  let wallpaperReady;
+
+  function waitForHomeWallpaper() {
+    if (!wallpaperReady) wallpaperReady = new Promise(resolve => {
+      const style = getComputedStyle(document.body);
+      const light = document.body.classList.contains('theme-light') || document.querySelector('.theme-switch')?.checked;
+      const raw = style.getPropertyValue(light ? '--aldeckot-wallpaper-light' : '--aldeckot-wallpaper-dark');
+      const path = raw.match(/url\(["']?([^"')]+)["']?\)/)?.[1];
+      if (!path) { resolve(); return; }
+      const picture = new Image();
+      picture.onload = () => { if (picture.decode) picture.decode().catch(() => {}).finally(resolve); else resolve(); };
+      picture.onerror = resolve;
+      picture.src = new URL(path, document.baseURI).href;
+    });
+    return wallpaperReady;
+  }
 
   const nextFrame = () => new Promise(resolve => window.requestAnimationFrame(resolve));
   const isHome = () => document.body?.classList.contains('home-page');
@@ -68,8 +76,8 @@
     homeRevealQueued = true;
     try {
       await Promise.race([
-        (document.fonts?.ready || Promise.resolve()).catch(() => {}),
-        new Promise(resolve => window.setTimeout(resolve, 300))
+        Promise.all([(document.fonts?.ready || Promise.resolve()).catch(() => {}), waitForHomeWallpaper()]),
+        new Promise(resolve => window.setTimeout(resolve, 1400))
       ]);
       await nextFrame();
       await nextFrame();
@@ -124,7 +132,6 @@
 
   function holdHomeRender(name = 'pending') {
     if (!isHome()) return () => {};
-    if (homeTransitionReturn) return () => {};
     const token = `${name}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
     homeTasks.add(token);
     let released = false;
@@ -140,6 +147,7 @@
     if (!isHome()) return;
     consumeHomeEntrance();
     cleanHomeRouteMarker();
+    void waitForHomeWallpaper();
     revealHomeWhenStable();
   }
 

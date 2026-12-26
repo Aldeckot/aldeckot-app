@@ -152,6 +152,38 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const module of ['inventory', 'control', 'flux']) {
+  test(`${module} usa a busca líquida sem alterar filtros nem deslocar a navegação`, async ({ page }) => {
+    await page.goto(`/${module}.html`);
+    const search = page.locator('.aldeckot-liquid-search').first();
+    const button = search.locator('.aldeckot-liquid-toggle');
+    const input = search.locator('input');
+    await expect(button).toBeVisible();
+    await expect(search).not.toHaveClass(/is-open/);
+    await expect(input).toHaveAttribute('tabindex', '-1');
+    const before = await page.locator('.module-home-navigation').boundingBox();
+    await button.click();
+    await expect(input).toBeFocused();
+    const afterOpen = await page.locator('.module-home-navigation').boundingBox();
+    expect(Math.abs(afterOpen.y - before.y)).toBeLessThan(1);
+    await input.fill('PP001');
+    await expect(input).toHaveValue('PP001');
+    await page.locator('.inventory-header').click({ position: { x: 5, y: 5 } });
+    await expect(search).not.toHaveClass(/is-open/);
+    await button.click();
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    await expect(search).not.toHaveClass(/is-open/);
+    await expect(button).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button.click();
+    const edge = await search.evaluate(element => ({
+      field: element.querySelector('input').getBoundingClientRect().right,
+      button: element.querySelector('button').getBoundingClientRect().right,
+      viewport: innerWidth
+    }));
+    expect(edge.field).toBeLessThanOrEqual(edge.viewport + 1);
+    expect(edge.button).toBeLessThanOrEqual(edge.viewport + 1);
+  });
   test(`${module} deixa o estado inicial de conexão`, async ({ page }) => {
     await page.goto(`/${module}.html`);
     await expect(page.locator('html')).toHaveClass(/auth-ready/);
@@ -168,6 +200,35 @@ for (const module of ['inventory', 'control', 'flux']) {
     await page.getByRole('button', { name: 'Backup', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Backup em rede indisponível' })).toBeVisible();
     await expect(page.getByRole('switch').first()).toBeDisabled();
+  });
+}
+
+for (const [module, selector] of [
+  ['supplies', '.sp-search-wrap.aldeckot-liquid-search'],
+  ['nfe', '.nfe-global-search.aldeckot-liquid-search'],
+  ['settings', '.settings-search.aldeckot-liquid-search']
+]) {
+  test(`${module} apresenta busca reutilizável com foco e recolhimento`, async ({ page }) => {
+    await page.goto(`/${module}.html`);
+    const search = page.locator(selector);
+    const button = search.locator('.aldeckot-liquid-toggle');
+    const input = search.locator('input');
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(input).toBeFocused();
+    await input.fill('teste');
+    await expect(input).toHaveValue('teste');
+    await input.press('Escape');
+    await expect(search).not.toHaveClass(/is-open/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button.click();
+    const edge = await search.evaluate(element => ({
+      field: element.querySelector('input').getBoundingClientRect().right,
+      button: element.querySelector('button').getBoundingClientRect().right,
+      viewport: innerWidth
+    }));
+    expect(edge.field).toBeLessThanOrEqual(edge.viewport + 1);
+    expect(edge.button).toBeLessThanOrEqual(edge.viewport + 1);
   });
 }
 

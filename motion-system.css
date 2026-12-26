@@ -1,0 +1,43 @@
+/* Escala única de movimento para interações. As regras específicas dos módulos
+   continuam responsáveis por layout e estados operacionais. */
+:root {
+  --aldeckot-motion-quick: 160ms;
+  --aldeckot-motion-medium: 250ms;
+  --aldeckot-search-duration: 330ms;
+  --aldeckot-motion-modal: 360ms;
+  --aldeckot-motion-route: 430ms;
+  --aldeckot-motion-page: 560ms;
+  --aldeckot-ease-fluid: cubic-bezier(.25,.9,.3,1);
+  --aldeckot-ease-spring: cubic-bezier(.2,1.12,.25,1);
+  --aldeckot-ease-settle: cubic-bezier(.22,1,.36,1);
+  --aldeckot-motion: var(--aldeckot-ease-settle);
+}
+/* O feedback afeta somente controles de ação; não move gráficos ou dados. */
+:is(.inv-primary,.inv-ghost,.management-modal-action,.nfe-action-button,
+  .sp-toolbar button,.sp-quick-actions button,.settings-topbar button,
+  .module-table-home,.module-table-picker button,.module-table-filters button) {
+  transition-timing-function: var(--aldeckot-ease-settle) !important;
+}
+:is(.inv-primary,.inv-ghost,.management-modal-action,.nfe-action-button,
+  .sp-toolbar button,.sp-quick-actions button,.settings-topbar button,
+  .module-table-home,.module-table-picker button,.module-table-filters button):active:not(:disabled) {
+  scale: .985;
+}
+:is(.inv-fields,.management-modal-dialog,.nfe-dialog,.sp-dialog,.settings-workspace) :is(input,select,textarea):focus-visible {
+  transition: border-color var(--aldeckot-motion-quick) ease,
+    box-shadow var(--aldeckot-motion-medium) var(--aldeckot-ease-settle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.inv-dialog,.management-modal-dialog,.nfe-dialog,.aldeckot-confirm-dialog,
+    .module-notification-panel.is-open,.aldeckot-message) {
+    animation-timing-function: var(--aldeckot-ease-settle) !important;
+  }
+  :is(.supplies-toast,.nfe-toast,.module-table-choice,.sp-product-card,.home-data-row,.overview-card) {
+    transition-timing-function: var(--aldeckot-ease-settle) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.inv-primary,.inv-ghost,.management-modal-action,.nfe-action-button,
+    .sp-toolbar button,.sp-quick-actions button,.settings-topbar button,
+    .module-table-home,.module-table-picker button,.module-table-filters button):active:not(:disabled) { scale: 1; }
+}

@@ -63,6 +63,7 @@ function fakeHomeData() {
     };
   }, load: async () => {
     window.__homeReads++;
+    if (window.__holdHomeLoad) await new Promise(resolve => { window.__releaseHomeLoad = resolve; });
     return JSON.parse(JSON.stringify(window.__homeSource));
   } };
 }
@@ -121,6 +122,16 @@ test('calendário seleciona data e abre os registros do dia sem quadro lateral',
   await page.locator('[data-agenda-all]').click();
   await expect(page.getByRole('dialog', { name: 'Agenda completa' })).toContainText('Conferência programada');
 });
+test('retorno à Home só revela os painéis depois da primeira leitura', async ({ page }) => {
+  await page.addInitScript(() => { window.__holdHomeLoad = true; });
+  await page.goto('/index.html?aldeckotTransition=home');
+  await expect.poll(() => page.evaluate(() => typeof window.__releaseHomeLoad)).toBe('function');
+  await expect(page.locator('html')).toHaveClass(/aldeckot-home-booting/);
+  await page.evaluate(() => window.__releaseHomeLoad());
+  await expect(page.locator('html')).not.toHaveClass(/aldeckot-home-booting/);
+  await expect(page.locator('.home-operations-donut strong')).toHaveText('5');
+});
+
 test('busca preserva ambiguidades de TAG e abre registro único por série com identificador persistente', async ({ page }) => {
   await page.goto('/index.html');
   const input = page.locator('[data-central-search-input]');
@@ -159,6 +170,7 @@ test('busca preserva ambiguidades de TAG e abre registro único por série com i
 });
 test('busca líquida recolhe por clique externo e Escape sem mover os cards ou fechar resultados', async ({ page }) => {
   await page.goto('/index.html');
+  await expect(page.locator('html')).not.toHaveClass(/aldeckot-home-booting/);
   const root = page.locator('[data-central-search]');
   const input = page.locator('[data-central-search-input]');
   const submit = page.locator('[data-central-search-submit]');
@@ -166,6 +178,9 @@ test('busca líquida recolhe por clique externo e Escape sem mover os cards ou f
   const before = await cards.boundingBox();
   await submit.click();
   await expect(input).toBeFocused();
+  const afterOpen = await cards.boundingBox();
+  expect(Math.abs(afterOpen.y - before.y)).toBeLessThan(1);
+  expect(Math.abs(afterOpen.x - before.x)).toBeLessThan(1);
   await input.fill('REUSED');
   await expect(page.locator('[data-central-result]')).toHaveCount(2);
   await page.locator('[data-central-result]').first().hover();
@@ -192,9 +207,6 @@ test('busca líquida recolhe por clique externo e Escape sem mover os cards ou f
   await submit.click();
   await expect(root).toHaveClass(/is-open/);
   await expect(input).toBeFocused();
-  const after = await cards.boundingBox();
-  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
-  expect(Math.abs(after.x - before.x)).toBeLessThan(1);
   await page.setViewportSize({ width: 390, height: 844 });
   const mobile = await page.evaluate(() => {
     const field = document.querySelector('[data-central-search-input]').getBoundingClientRect();

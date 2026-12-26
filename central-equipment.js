@@ -484,60 +484,27 @@
     const root = $('[data-central-search]');
     const input = $('[data-central-search-input]');
     const panel = $('[data-central-search-results]');
-    const submit = $('[data-central-search-submit]');
     if (!root || !input || !panel) return;
-    const morph = document.body.classList.contains('home-operational');
-    const setExpanded = expanded => {
-      if (!morph) return;
-      root.classList.toggle('is-open', expanded);
-      submit?.setAttribute('aria-expanded', String(expanded));
-      submit?.setAttribute('aria-label', expanded ? 'Buscar equipamentos' : 'Abrir busca global');
-      input.closest('label')?.setAttribute('aria-hidden', String(!expanded));
-      input.tabIndex = expanded ? 0 : -1;
-      if (!expanded) {
+    window.AldeckotLiquidSearch?.mountHome({
+      onClose: () => {
         window.clearTimeout(searchTimer);
         searchVersion++;
         hideResults();
-        if (document.activeElement === input) input.blur();
-      }
-    };
-    setExpanded(false);
-    input.addEventListener('focus', () => setExpanded(true));
-    submit?.addEventListener('click', () => {
-      if (morph && !root.classList.contains('is-open')) {
-        setExpanded(true);
-        input.focus();
-        return;
-      }
-      input.focus();
-      if (input.value.trim()) {
-        window.clearTimeout(searchTimer);
-        void search(input.value);
+      },
+      onSubmit: () => {
+        if (input.value.trim()) {
+          window.clearTimeout(searchTimer);
+          void search(input.value);
+        }
       }
     });
     input.addEventListener('input', () => {
       window.clearTimeout(searchTimer);
       searchTimer = window.setTimeout(() => search(input.value), 230);
     });
-    root.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        hideResults();
-        if (morph) {
-          setExpanded(false);
-          submit?.focus();
-        }
-        return;
-      }
-    });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter' && results.length === 1) {
         event.preventDefault(); openSearchResult(results[0]);
-      }
-    });
-    document.addEventListener('click', event => {
-      if (!event.target.closest('[data-central-search]')) {
-        hideResults();
-        setExpanded(false);
       }
     });
     animateSearchPlaceholder(input);

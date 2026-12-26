@@ -87,6 +87,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('busca da Gestão TI expande com foco e preserva o filtro', async ({ page }) => {
+  await page.goto('/management.html');
+  const search = page.locator('.management-search.aldeckot-liquid-search');
+  const button = search.locator('.aldeckot-liquid-toggle');
+  const input = search.locator('[data-management-query]');
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(input).toBeFocused();
+  await input.fill('Caixa');
+  await expect(input).toHaveValue('Caixa');
+  await input.press('Escape');
+  await expect(search).not.toHaveClass(/is-open/);
+});
+
 test('distribuições usam barras e legendas mais vivas nos dois temas', async ({ page }) => {
   await page.goto('/management.html');
   const charts = page.locator('.management-charts .module-home-panel:not(.module-home-actions)');

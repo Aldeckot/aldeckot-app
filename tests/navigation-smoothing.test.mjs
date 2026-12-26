@@ -7,12 +7,13 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = name => readFileSync(resolve(root, name), 'utf8');
 
-test('a Home revela a estrutura sem esperar indefinidamente por dados ou fontes', () => {
+test('a Home aguarda a primeira renderização e o wallpaper com limite de espera', () => {
   const route = source('page-transition.js');
-  assert.match(route, /HOME_RENDER_MAX_WAIT = 600/);
+  assert.match(route, /HOME_RENDER_MAX_WAIT = 1400/);
   assert.match(route, /homeWaitExpired = true;\s*revealHomeWhenStable\(\)/);
   assert.match(route, /Promise\.race\(\[/);
-  assert.match(route, /if \(homeTransitionReturn\) return \(\) => \{\};/);
+  assert.match(route, /waitForHomeWallpaper\(\)/);
+  assert.doesNotMatch(route, /if \(homeTransitionReturn\) return \(\) => \{\};/);
 });
 
 test('navegação e restauração do cache limpam cortina e carregador anteriores', () => {
