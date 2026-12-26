@@ -1,0 +1,184 @@
+/* Final light-theme layer: readable text over illustrated and glass surfaces. */
+body.theme-light {
+  --light-ink: #173b55;
+  --light-muted-ink: #3c5d73;
+  --light-line: #8faec1;
+  color-scheme: light;
+}
+
+body.theme-light :is(.inventory-header,.module-home-navigation,.management-header,.management-toolbar,.nfe-header,.sp-header) {
+  border-color: var(--light-line) !important;
+}
+body.theme-light :is(.inventory-heading p,.management-heading p,.sp-heading p,.nfe-heading p,.module-header-summary-description,.module-home-heading-copy em) {
+  color: var(--light-muted-ink) !important;
+  text-shadow: none !important;
+}
+body.theme-light :is(.inventory-panel,.management-distribution,.nfe-side-panel,.sp-chart-panel,.settings-panel-card) {
+  border-color: var(--light-line) !important;
+}
+
+/* Equipment details are shared by Inventário, Controle TI and Flux. */
+body.theme-light .inv-dialog.eqd-dialog {
+  background: #e8f5fc !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .eqd-card {
+  background: #e4f3fb !important;
+  border-color: #74a9c5 !important;
+}
+body.theme-light .eqd-card-body {
+  background: #f8fcff !important;
+  border-color: #9bbfd3 !important;
+}
+body.theme-light .eqd-field span,
+body.theme-light .eqd-history-filters label,
+body.theme-light .eqd-history-entry :is(time,small,dt),
+body.theme-light .eqd-summary-row :is(time,small),
+body.theme-light .eqd-view-head p,
+body.theme-light .eqd-empty,
+body.theme-light .eqd-legacy-details,
+body.theme-light .eqd-footer,
+body.theme-light .eqd-maintenance-row span {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .eqd-field b,
+body.theme-light .eqd-notes,
+body.theme-light .eqd-history-entry :is(strong,dd),
+body.theme-light .eqd-summary-row,
+body.theme-light .eqd-card-link b {
+  color: var(--light-ink) !important;
+}
+body.theme-light .eqd-status-value b,
+body.theme-light .eqd-card-link {
+  color: #086947 !important;
+}
+body.theme-light .eqd-hero {
+  background: linear-gradient(115deg,#d5eefb,#bfe1f4) !important;
+  border-color: #7aaac6 !important;
+}
+body.theme-light .eqd-hero-copy p,
+body.theme-light .eqd-identity,
+body.theme-light .eqd-identity b {
+  color: #24516d !important;
+}
+body.theme-light .eqd-hero-copy h2 { color: #123a57 !important; }
+body.theme-light .eqd-close { color: #214a65 !important; }
+body.theme-light .eqd-hero-actions :is(button,.inv-item-action-trigger) {
+  background: #eaf7fd !important;
+  border-color: #6ea8c6 !important;
+  color: #184763 !important;
+}
+body.theme-light .eqd-history-entry,
+body.theme-light .eqd-maintenance-row {
+  background: #f5fbff !important;
+  border-color: #98bbd0 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .eqd-history-entry summary { color: #075c88 !important; }
+body.theme-light .eqd-history-filters :is(select,input),
+body.theme-light .eqd-view-head button {
+  background: #f8fcff !important;
+  border-color: #7da9c2 !important;
+  color: var(--light-ink) !important;
+  color-scheme: light;
+}
+
+/* Forms, plain dialogs and their secondary copy. */
+body.theme-light .inv-dialog:not(.eqd-dialog),
+body.theme-light .management-modal-dialog,
+body.theme-light .nfe-dialog,
+body.theme-light .sp-dialog {
+  background: #edf7fc !important;
+  border-color: #83abc3 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .inv-fields label,
+body.theme-light .inv-choice-field,
+body.theme-light .management-field,
+body.theme-light .management-checkbox,
+body.theme-light .management-modal-identity p,
+body.theme-light .management-operational-card i,
+body.theme-light .management-history-item time,
+body.theme-light .nfe-dialog label,
+body.theme-light .sp-dialog label {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .management-operational-card b,
+body.theme-light .management-modal-identity h2,
+body.theme-light .management-form-section h3,
+body.theme-light .management-history-item p,
+body.theme-light .inv-detail b,
+body.theme-light .inv-backup-info b,
+body.theme-light .inv-choice-card b {
+  color: var(--light-ink) !important;
+}
+body.theme-light .inv-detail,
+body.theme-light .inv-backup-info,
+body.theme-light .inv-choice-card,
+body.theme-light .management-detail,
+body.theme-light .management-operational-card,
+body.theme-light .management-form-section {
+  background: #f8fcff !important;
+  border-color: #a0bfd0 !important;
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .inv-choice-card span,
+body.theme-light .management-detail span { color: var(--light-muted-ink) !important; }
+body.theme-light .management-detail b { color: var(--light-ink) !important; }
+body.theme-light .management-asset-link {
+  color: #075e91 !important;
+  text-decoration-color: #075e91;
+}
+body.theme-light .inv-fields :is(input,select,textarea),
+body.theme-light .management-field :is(input,select,textarea),
+body.theme-light .nfe-dialog :is(input,select,textarea),
+body.theme-light .sp-dialog :is(input,select,textarea) {
+  background: #fff !important;
+  border-color: #789eb6 !important;
+  color: var(--light-ink) !important;
+  color-scheme: light;
+}
+body.theme-light :is(.inv-dialog,.management-modal-dialog,.nfe-dialog,.sp-dialog) :is(input,select,textarea)::placeholder {
+  color: #506d81 !important;
+  opacity: 1;
+}
+
+/* The bright status palette used in the dark theme fades on white cards. */
+body.theme-light :is(.inventory-status.ativo,.inventory-status.entregue,.inventory-status.manutenção-concluída,.inventory-status.recebido,.inventory-situation.normal,.inventory-situation.completa,.inventory-situation.aquisição,.sp-badge.normal,.sp-badge.installed) { color: #006b4d !important; }
+body.theme-light :is(.inventory-status.reserva,.inventory-status.pendente,.inventory-status.aguardando-avaliação,.inventory-situation.atenção,.inventory-situation.regular,.sp-badge.reserve,.sp-badge.low) { color: #805900 !important; }
+body.theme-light :is(.inventory-status.manutenção,.inventory-status.em-manutenção,.inventory-situation.manutenção,.inventory-situation.não-realizada,.sp-badge.maintenance,.sp-badge.none) { color: #a32a48 !important; }
+body.theme-light :is(.inventory-status.defeito,.inventory-situation.substituição,.inventory-movement.envio,.inventory-shipping.caminhão,.sp-badge.defect) { color: #92501a !important; }
+body.theme-light :is(.inventory-status.em-trânsito,.inventory-status.em-uso,.inventory-situation.substituído,.inventory-situation.transferência,.inventory-situation.preventiva,.sp-badge.installed) { color: #075e96 !important; }
+body.theme-light :is(.inventory-status.atenção,.inventory-status.troca,.inventory-situation.verificando,.inventory-situation.troca,.sp-badge.attention) { color: #69459a !important; }
+body.theme-light :is(.inventory-status.inativo,.inventory-status.descartado,.inventory-status.cancelado,.sp-badge.inactive) { color: #405568 !important; }
+
+/* Solid stock labels must keep light text in both themes. */
+body.theme-light .sp-availability { background: #07543f !important; color: #fff !important; }
+body.theme-light .sp-availability.below { background: #674500 !important; color: #fff !important; }
+body.theme-light .sp-availability.none { background: #72253b !important; color: #fff !important; }
+
+body.theme-light.nfe-open .nfe-reason {
+  color: var(--light-ink) !important;
+  background: #f2f8fc !important;
+}
+body.theme-light.nfe-open .nfe-reason.sasii { color: #a32743 !important; background: #fff1f3 !important; }
+body.theme-light.nfe-open .nfe-reason.pin-pad { color: #765500 !important; background: #fff8e8 !important; }
+body.theme-light.nfe-open .nfe-reason.travamento { color: #614196 !important; background: #f5efff !important; }
+body.theme-light.nfe-open .nfe-reason.cartao { color: #075e91 !important; background: #eef8ff !important; }
+body.theme-light.nfe-open .nfe-dialog :is(.nfe-dialog-eyebrow,.nfe-dialog-head p,.nfe-detail small,.nfe-preview-head span,.nfe-log small) {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light.nfe-open .nfe-preview-head {
+  background: #e5f2f9 !important;
+  border-color: #8daec1 !important;
+}
+body.theme-light.nfe-open .nfe-file-chip,
+body.theme-light.nfe-open .nfe-row-actions {
+  color: #155475 !important;
+}
+body.theme-light.settings-page .settings-search,
+body.theme-light.nfe-open .nfe-global-search {
+  background: #f7fbff !important;
+  border-color: #8daec1 !important;
+  color: var(--light-ink) !important;
+}
