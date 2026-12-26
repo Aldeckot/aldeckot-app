@@ -182,3 +182,36 @@ body.theme-light.nfe-open .nfe-global-search {
   border-color: #8daec1 !important;
   color: var(--light-ink) !important;
 }
+
+/* Controle TI's selected-month sidebar uses its own panel components. */
+body.theme-light.inventory-open[data-module="control"] .control-board-panel {
+  background: linear-gradient(145deg,rgba(248,252,255,.96),rgba(226,242,250,.94)) !important;
+  border-color: #83abc3 !important;
+  box-shadow: 0 6px 18px rgba(26,67,95,.15) !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-panel h3,
+body.theme-light.inventory-open[data-module="control"] .control-board-legend :is(span,b),
+body.theme-light.inventory-open[data-module="control"] .control-board-donut > div {
+  color: var(--light-ink) !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-donut > div {
+  background: #f8fcff !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-actions button {
+  background: linear-gradient(145deg,#fff,#e7f3fa) !important;
+  border-color: #8aafc5 !important;
+  box-shadow: inset 0 1px #fff,0 3px 9px rgba(31,73,96,.13) !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-actions button:is(:hover,:focus-visible) {
+  background: #fff !important;
+  border-color: #1689c2 !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-actions svg {
+  color: #007451 !important;
+  filter: none !important;
+}
+body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(2) svg { color: #805900 !important; }
+body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(3) svg { color: #075e91 !important; }
+body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(4) svg { color: #69459a !important; }
