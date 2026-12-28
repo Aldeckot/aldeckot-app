@@ -201,9 +201,6 @@ body.home-operational .module-control .module-card-art { background-image: url('
 body.home-operational .module-flux .module-card-art { background-image: url('assets/home-module-flux-v2.png'); }
 body.home-operational .module-nfe .module-card-art { background-image: url('assets/home-module-nfe-v2.png'); }
 body.home-operational .module-supplies .module-card-art { background-image: url('assets/home-module-supplies.webp'); }
-body.home-operational .module-card-arrow { display: grid !important; position: absolute; inset: 50% 9px auto auto; transform: translateY(-50%); place-items: center; color: #b8e1ff; width: 18px; height: 30px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 30px; line-height: 1; }
-body.home-operational .module-nav-card:hover .module-card-arrow { transform: translate(2px,-50%); background: transparent; }
-body.home-operational.theme-light .module-card-arrow { color: #075e96; background: transparent; }
 body.home-operational .online { margin-top: 0 !important; padding: 5px !important; border: 0 !important; font-size: 10px !important; color: var(--home-muted) !important; }
 body.home-operational .auth-home-account { width: 100%; min-height: 64px; margin: 0; background: transparent; border: 0; box-shadow: none; }
 body.home-operational.theme-light .auth-home-account { background: transparent; }
@@ -501,7 +498,7 @@ body.home-operational .home-label.status-em-transito { --tone: #6ed7ff; }
 
 /* Contraste do tema claro e legibilidade nas larguras menores. */
 body.home-operational .brand b::after { content: none !important; }
-body.home-operational.theme-light .side .brand b { background-image: linear-gradient(110deg,#083e77 4%,#0077b8 30%,#7240b9 54%,#0b497a 79%,#008fbb 100%) !important; }
+body.home-operational.theme-light .side .brand b { background-image: linear-gradient(100deg,#173b78 0%,#6338d4 18%,#0073c9 35%,#0a3a73 50%,#6338d4 68%,#0073c9 84%,#173b78 100%) !important; }
 @media(prefers-reduced-motion:reduce) { body.home-operational .side .brand b { animation: none !important; } }
 body.home-operational.theme-light .status-ativo { --tone: #00775a; }
 body.home-operational.theme-light .status-reserva { --tone: #8f5900; }

@@ -60,7 +60,7 @@
   if (nav) {
     nav.innerHTML = moduleCards.map(card => '<button class="module-nav-card module-' + card.id + '" type="button" data-module-card="' + card.id + '">'
       + '<span class="module-card-copy"><b>' + card.title + '</b><small>' + card.description + '</small></span>'
-      + '<span class="module-card-art" aria-hidden="true"></span><span class="module-card-arrow" aria-hidden="true">›</span></button>').join('');
+      + '<span class="module-card-art" aria-hidden="true"></span></button>').join('');
     nav.addEventListener('click', event => { const card = event.target.closest('[data-module-card]'); if (card) window.go(card.dataset.moduleCard); });
   }
   const root = document.querySelector('.home-reference');
