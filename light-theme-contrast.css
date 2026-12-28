@@ -1,8 +1,10 @@
 /* Final light-theme layer: readable text over illustrated and glass surfaces. */
 body.theme-light {
-  --light-ink: #173b55;
-  --light-muted-ink: #3c5d73;
-  --light-line: #8faec1;
+  --light-ink: #081f38;
+  --light-muted-ink: #294a63;
+  --light-line: #598dae;
+  --light-text: #081f38;
+  --light-muted: #294a63;
   color-scheme: light;
 }
 
@@ -357,3 +359,149 @@ body.theme-light .ai-image-dialog [data-ai-save],
 body.theme-light .ai-image-dialog [data-ai-action="remove"] { color: #fff !important; }
 body.theme-light .ai-image-status.error,
 body.theme-light .supply-linked-dialog [data-supply-error] { color: #a32743 !important; }
+
+/* Stronger light palette: opaque blue glass, dark ink and vivid state colors. */
+body.theme-light :is(.inventory-heading h1,.management-heading h1,.nfe-heading h1,.sp-heading h1,.settings-heading h1),
+body.theme-light :is(.inventory-panel,.management-area,.management-chart,.nfe-table-panel,.nfe-side-panel,.sp-chart-panel,.settings-panel-card) :is(h2,h3) {
+  color: var(--light-ink) !important;
+  text-shadow: none !important;
+}
+body.theme-light :is(.inventory-heading p,.management-heading p,.nfe-heading p,.sp-heading p,.module-home-heading-copy em,.nfe-table-title small,.sp-product-card>span:not(.sp-product-image)),
+body.theme-light :is(.inventory-charts,.management-distribution,.nfe-side-panel,.sp-home-sidebar,.settings-main) small {
+  color: var(--light-muted-ink) !important;
+  text-shadow: none !important;
+}
+body.theme-light.inventory-open .inventory-header,
+body.theme-light.management-open .management-header,
+body.theme-light.nfe-open .nfe-header,
+body.theme-light.supplies-open .sp-header {
+  background: linear-gradient(115deg,rgba(232,247,255,.96),rgba(177,218,242,.91)) !important;
+  border-color: #4d8eb6 !important;
+  box-shadow: 0 7px 22px rgba(21,72,112,.19) !important;
+}
+body.theme-light .module-header-summary-tags span,
+body.theme-light .nfe-heading-tags span {
+  background: #d6efff !important;
+  border-color: #5b9fc6 !important;
+  color: #083757 !important;
+}
+
+body.theme-light.home-operational .side .brand .home-brand-subtitle {
+  color: #183d5c !important;
+  text-shadow: 0 1px 1px rgba(255,255,255,.8) !important;
+}
+body.theme-light.home-operational .side .module-nav-card {
+  background: linear-gradient(105deg,rgba(244,251,255,.98),rgba(var(--module-rgb),.3)) !important;
+  border-color: rgba(var(--module-rgb),.95) !important;
+  box-shadow: inset 4px 0 rgba(var(--module-rgb),.85),0 7px 17px rgba(16,58,95,.18) !important;
+}
+body.theme-light.home-operational .module-nav-card :is(b,strong,h3) { color: #071d34 !important; }
+body.theme-light.home-operational .module-nav-card :is(small,p,span:not(.module-nav-icon)) { color: #294862 !important; }
+body.theme-light.home-operational .home-alert-row {
+  background: rgba(255,239,244,.96) !important;
+  border-color: #d57590 !important;
+  color: #541b2c !important;
+}
+body.theme-light.home-operational .home-recent-panel .home-data-row {
+  background: rgba(222,242,254,.96) !important;
+  border-color: #7aafd1 !important;
+  color: #0a3151 !important;
+}
+body.theme-light.home-operational :is(.home-alert-row,.home-recent-panel .home-data-row) :is(b,strong) { color: #091e37 !important; }
+body.theme-light.home-operational :is(.home-alert-row,.home-recent-panel .home-data-row) :is(small,time) { color: #30516c !important; }
+body.theme-light.home-operational .home-calendar { color: #09243d !important; }
+
+body.theme-light.inventory-open .module-home-navigation,
+body.theme-light.inventory-open .module-table-filters,
+body.theme-light.supplies-open .sp-toolbar {
+  background: linear-gradient(110deg,rgba(232,247,255,.97),rgba(189,225,244,.94)) !important;
+  border-color: #6c9fc0 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.management-open .management-toolbar.management-toolbar {
+  background: linear-gradient(110deg,rgba(232,247,255,.97),rgba(189,225,244,.94)) !important;
+  border-color: #6c9fc0 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.inventory-open .inventory-charts .inventory-panel,
+body.theme-light.management-open :is(.management-area,.management-chart,.management-distribution),
+body.theme-light.nfe-open :is(.nfe-operation-panel,.nfe-overview-panel,.nfe-table-panel,.nfe-side-panel),
+body.theme-light.supplies-open :is(.sp-product-card,.sp-chart-panel),
+body.theme-light.settings-page :is(.settings-panel-card,.overview-card,.settings-detail) {
+  background: linear-gradient(145deg,#f2faff,#d3ebfa) !important;
+  border-color: #6499ba !important;
+  box-shadow: 0 7px 19px rgba(22,70,107,.16) !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.inventory-open .inventory-data-wrap,
+body.theme-light.nfe-open .nfe-table-panel {
+  background: #e5f4fc !important;
+  border-color: #5d91b1 !important;
+}
+body.theme-light.inventory-open .inventory-data :is(th,td),
+body.theme-light.nfe-open .nfe-table :is(th,td) { text-shadow: none !important; }
+body.theme-light.inventory-open .inventory-layout .inventory-data-wrap .inventory-data th,
+body.theme-light.nfe-open .nfe-table th {
+  background: #badcf0 !important;
+  border-color: #83aac3 !important;
+  color: #0b3555 !important;
+  font-weight: 800 !important;
+}
+body.theme-light.inventory-open .inventory-layout .inventory-data-wrap .inventory-data td,
+body.theme-light.nfe-open .nfe-table td {
+  background: #f2faff !important;
+  border-color: #a6c8dc !important;
+  color: #102c45 !important;
+}
+body.theme-light.inventory-open .inventory-layout .inventory-data-wrap .inventory-data tbody tr:nth-child(even) td,
+body.theme-light.nfe-open .nfe-table tbody tr:nth-child(even) td { background: #dfedf8 !important; }
+body.theme-light.inventory-open .inventory-layout .inventory-data-wrap .inventory-data tbody tr:hover td,
+body.theme-light.nfe-open .nfe-table tbody tr:hover td { background: #c5e5f8 !important; }
+body.theme-light.inventory-open .inventory-data tbody td:first-child,
+body.theme-light.nfe-open .nfe-table tbody td:first-child { font-weight: 700 !important; }
+
+body.theme-light :is(.inventory-status,.inventory-situation,.cleaning-pill) {
+  background: color-mix(in srgb,currentColor 29%,white) !important;
+  border-color: currentColor !important;
+  font-weight: 700 !important;
+}
+body.theme-light :is(.inventory-status,.inventory-situation,.cleaning-pill).ativo,
+body.theme-light :is(.inventory-status,.inventory-situation,.cleaning-pill).normal { color: #006747 !important; }
+body.theme-light .nfe-reason,
+body.theme-light .sp-catalog-heading small {
+  font-weight: 800 !important;
+  border-color: currentColor !important;
+}
+body.theme-light :is(.nfe-filter-chip,.nfe-action-button,.sp-action-grid button,.management-area-add,.settings-nav-item.active) {
+  border-color: #4d90b7 !important;
+  color: #083757 !important;
+}
+body.theme-light.nfe-open .nfe-filter-chip.sasii { background: #f9d6e0 !important; color: #8e183c !important; }
+body.theme-light.nfe-open .nfe-filter-chip.pin-pad { background: #ffe7b8 !important; color: #765000 !important; }
+body.theme-light.nfe-open .nfe-filter-chip.travamento { background: #eadcff !important; color: #56318f !important; }
+body.theme-light.nfe-open .nfe-filter-chip.cartao { background: #ccecff !important; color: #075987 !important; }
+body.theme-light.nfe-open .nfe-filter-chip.is-active { background: #075f9d !important; border-color: #064c7d !important; color: #fff !important; }
+body.theme-light :is(.nfe-action-button.primary,.management-form-save,.postit-save,.agenda-save) { color: #fff !important; }
+body.theme-light.nfe-open .nfe-upload {
+  background: #dceefa !important;
+  border-color: #6d9fbe !important;
+  color: #173d58 !important;
+}
+body.theme-light.nfe-open .nfe-upload :is(b,span,i) { color: #173d58 !important; }
+body.theme-light.nfe-open .nfe-upload .nfe-upload-icon {
+  background: #b9dff3 !important;
+  color: #075f92 !important;
+}
+
+body.theme-light.supplies-open .sp-heading .module-header-summary-art.supplies {
+  mix-blend-mode: multiply !important;
+  opacity: 1 !important;
+  filter: contrast(1.12) saturate(1.2) !important;
+  mask-image: radial-gradient(ellipse 75% 85% at center,#000 54%,transparent 100%) !important;
+}
+
+body.theme-light :is(.inv-fields,.management-field,.nfe-dialog,.sp-form,.settings-form,.postit-dialog,.agenda-dialog) :is(input,select,textarea) {
+  border-color: #77a6c2 !important;
+  color: #081f38 !important;
+}
+body.theme-light :is(input,textarea)::placeholder { color: #375b75 !important; opacity: 1; }
