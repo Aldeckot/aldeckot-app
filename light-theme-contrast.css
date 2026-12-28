@@ -215,3 +215,145 @@ body.theme-light.inventory-open[data-module="control"] .control-board-actions sv
 body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(2) svg { color: #805900 !important; }
 body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(3) svg { color: #075e91 !important; }
 body.theme-light.inventory-open[data-module="control"] .control-board-actions button:nth-child(4) svg { color: #69459a !important; }
+
+/* Equipment cleaning details share this dialog across Inventário, Controle TI and Flux. */
+body.theme-light .eqd-cleaning-history {
+  border-color: #9bbfd3 !important;
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .eqd-cleaning-history h4,
+body.theme-light .eqd-cleaning-history article b {
+  color: var(--light-ink) !important;
+}
+body.theme-light .eqd-cleaning-history article {
+  border-color: #c4d9e5 !important;
+}
+body.theme-light .eqd-cleaning-history article time {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .eqd-linked-record {
+  background: #e5f4fc !important;
+  border-color: #77abc6 !important;
+  color: #075e91 !important;
+}
+body.theme-light .eqd-linked-record:is(:hover,:focus-visible) {
+  background: #d5edf9 !important;
+  color: #064b74 !important;
+}
+
+/* Helper text and primary actions in form dialogs. */
+body.theme-light.nfe-open .nfe-dialog small.nfe-field,
+body.theme-light.management-open .management-last-sync {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light.management-open .management-form-save {
+  background: linear-gradient(135deg,#07577d,#08688d) !important;
+  border-color: #064d70 !important;
+  color: #fff !important;
+}
+
+/* Settings forms and the user editor otherwise inherit pale dark-theme labels. */
+body.theme-light.settings-page :is(.settings-form label,.user-editor label) {
+  color: var(--light-ink) !important;
+}
+body.theme-light.settings-page :is(.settings-form label>span,.user-editor label>span,.user-editor p,.settings-audit-item span) {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light.settings-page .option-arrow,
+body.theme-light.settings-page .settings-footer .system-version {
+  color: #075e91 !important;
+}
+body.theme-light.settings-page .settings-footer,
+body.theme-light.settings-page .settings-footer span:not(.system-version) {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light.settings-page .editor-actions button {
+  background: #edf7fc !important;
+  border-color: #8daec1 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light.settings-page .editor-actions button.primary {
+  background: #075e87 !important;
+  border-color: #064f73 !important;
+  color: #fff !important;
+}
+body.theme-light.settings-page .editor-actions button.danger {
+  background: #fff1f3 !important;
+  border-color: #b66b79 !important;
+  color: #922f46 !important;
+}
+
+/* The liquid-search shell stays invisible until its inner glass field expands. */
+body.theme-light .aldeckot-liquid-search.aldeckot-liquid-search.aldeckot-liquid-search {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* The supplied logo has a dark matte; use its brightness as an alpha mask on light walls. */
+body.theme-light.home-operational .home-brand-mark .official-logo-image {
+  filter: contrast(1.35) saturate(1.65) !important;
+  mask-image: url('assets/aldeckot-symbol.png'),url('assets/aldeckot-symbol.png'),url('assets/aldeckot-symbol.png');
+  mask-mode: luminance,luminance,luminance;
+  mask-composite: add,add;
+  mask-size: 100% 100%;
+}
+
+/* Calendar and note dialogs appear over the light Home wallpaper. */
+body.theme-light .agenda-dialog,
+body.theme-light .postit-dialog {
+  background: linear-gradient(145deg,#f7fbff,#e1f1fa) !important;
+  border-color: #82acc4 !important;
+  color: var(--light-ink) !important;
+  box-shadow: 0 18px 48px rgba(18,56,83,.24) !important;
+}
+body.theme-light .agenda-dialog :is(label,.agenda-details span,.agenda-list small) {
+  color: var(--light-muted-ink) !important;
+}
+body.theme-light .agenda-dialog :is(input,select,textarea,.agenda-list button,.agenda-cancel,.agenda-close),
+body.theme-light .agenda-choice-dialog button:not(.agenda-save) {
+  background: #f7fbff !important;
+  border-color: #9bbbd0 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .agenda-dialog :is(input,select,textarea)::placeholder { color: #58738a !important; }
+body.theme-light .agenda-dialog :is(.agenda-save,.agenda-add) { background: #075e87 !important; color: #fff !important; }
+body.theme-light .agenda-dialog .agenda-delete { background: #fff1f3 !important; color: #922f46 !important; }
+body.theme-light .postit-dialog :is(.postit-dialog-head small,.postit-dialog-head>button) { color: #075e91 !important; }
+body.theme-light .postit-dialog :is(label,.postit-choice-list b,.postit-archive-open) { color: var(--light-ink) !important; }
+body.theme-light .postit-dialog :is(label small,.postit-choice-list small,.postit-archive-open small,.postit-archive-dialog>p,.postit-delete-dialog>p) { color: var(--light-muted-ink) !important; }
+body.theme-light .postit-dialog :is(input,select,textarea,.postit-choice-list button,.postit-archive-dialog li,.postit-dialog-actions button:not(.postit-save):not(.postit-delete),.postit-archive-row-actions button) {
+  background: #f7fbff !important;
+  border-color: #9bbbd0 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .postit-dialog .postit-choice-list button:hover { background: #e3f3fc !important; }
+body.theme-light .postit-dialog .postit-save { background: #075e87 !important; color: #fff !important; }
+body.theme-light .postit-dialog .postit-delete { background: #fff1f3 !important; color: #922f46 !important; }
+
+/* Shared image and supply editors previously retained their dark-only surfaces. */
+body.theme-light .ai-image-layer { color: var(--light-ink) !important; }
+body.theme-light .ai-image-dialog,
+body.theme-light .supply-linked-dialog,
+body.theme-light .supply-linked-panel {
+  background: linear-gradient(145deg,#f7fbff,#e4f3fb) !important;
+  border-color: #83abc3 !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .ai-image-stage>div { background: #e8f4fb !important; border-color: #93bad0 !important; }
+body.theme-light .ai-image-dialog :is(header span,.ai-image-stage small,.ai-image-brush,.ai-image-brush output,.ai-image-sliders label,.ai-image-sliders output,.ai-image-status),
+body.theme-light .supply-linked-panel :is(h3,p,small),
+body.theme-light .supply-linked-dialog label { color: var(--light-muted-ink) !important; }
+body.theme-light .ai-image-dialog button:not([data-ai-save]):not([data-ai-action="remove"]),
+body.theme-light .supply-linked-dialog :is(input,select,textarea),
+body.theme-light .supply-linked-panel button,
+body.theme-light .supply-linked-dialog button {
+  background: #f7fbff !important;
+  border-color: #91b5ca !important;
+  color: var(--light-ink) !important;
+}
+body.theme-light .ai-image-dialog [data-ai-save],
+body.theme-light .ai-image-dialog [data-ai-action="remove"] { color: #fff !important; }
+body.theme-light .ai-image-status.error,
+body.theme-light .supply-linked-dialog [data-supply-error] { color: #a32743 !important; }
