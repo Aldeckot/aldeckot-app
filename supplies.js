@@ -587,11 +587,23 @@
         if (!Number.isInteger(minimum) || minimum < 0) throw new Error('Informe um mínimo inteiro não negativo.');
         const image = form.querySelector('[name=image]')?.files?.[0];
         const remove = new FormData(form).get('remove_image') === '1';
-        if (minimum !== variant.minimum_stock && (image || remove))
-          throw new Error('Salve o mínimo e a imagem em operações separadas para evitar uma alteração parcial.');
-        if (minimum !== variant.minimum_stock) await api.setInventoryVariantMinimum(variant.id, minimum);
-        else if (!await saveEditedImage(form, 'variant', variant.id, variant.image_path))
+        if (image && remove) throw new Error('Escolha entre substituir ou remover a imagem.');
+        if (minimum === variant.minimum_stock && !image && !remove)
           throw new Error('Altere o mínimo ou escolha uma imagem.');
+        let staged;
+        try {
+          if (image) staged = await api.uploadImage('variant', variant.id, image,
+            variant.image_path, { deferDb: true });
+          await api.saveInventoryVariantPresentation({
+            p_variant_id: variant.id, p_minimum_stock: minimum,
+            p_image_path: image ? staged.path : remove ? null : variant.image_path,
+            p_expected_updated_at: variant.updated_at, p_request_id: crypto.randomUUID()
+          });
+        } catch (error) {
+          await api.discardStagedImage(staged);
+          throw error;
+        }
+        state.images.delete(variant.image_path);
         notify('Variação atualizada.');
       });
       hydrateImages(dialogLayer);

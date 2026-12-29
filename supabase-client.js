@@ -427,6 +427,16 @@
       await init();
       return check(await client.rpc('inventory_branch_rename', { p_branch_id: id, p_name: name }));
     },
+    async previewSectorRetirement(id) {
+      await init();
+      return check(await client.rpc('preview_inventory_sector_retirement', { p_branch_id: id }));
+    },
+    async retireSector(id, token, operationId) {
+      await init();
+      return check(await client.rpc('retire_inventory_sector', {
+        p_branch_id: id, p_preview_token: token, p_operation_id: operationId
+      }));
+    },
     async deleteBranch(id) {
       await init();
       return check(await client.rpc('inventory_branch_delete', { p_branch_id: id }));
@@ -510,57 +520,22 @@
       if (!existingId || hasOwn(values, 'serial')) payload.serial = values.serial || '';
       if (!existingId || hasOwn(values, 'tag')) payload.tag = values.tag || '';
       if (inventoryBranchSchema && hasOwn(values, 'branchId')) payload.branch_id = values.branchId || null;
-      let movementRecorded = false;
-      let atomicAlreadyApplied = false;
-      let result;
-      const peripheralTag = String(values.tag || movementContext?.previousTag || '').trim().toUpperCase();
-      const peripheralMovement = existingId && movementContext
-        && managementPeripheralRules.some(rule => rule.pattern.test(peripheralTag))
-        && (isPdvLocation(movementContext.previousLocation) || isPdvLocation(payload.location));
-      if (peripheralMovement) {
-        result = await client.rpc('inventory_save_pdv_peripheral', {
-          p_item_id: existingId, p_values: payload,
-          p_expected_updated_at: movementContext.expectedUpdatedAt,
-          p_reason: movementContext.reason,
-          p_operation_id: movementContext.operationId
-        });
-        if (result.error?.code === 'PGRST202') {
-          fail('A movimentação de periférico em PDV exige a operação transacional do banco. Nenhuma alteração foi salva. Verifique a migração 090 e tente novamente.');
-        }
-        movementRecorded = !result.error;
-      } else {
-        const response = await client.rpc('save_inventory_item_atomic', {
-          p_table_id: tableId, p_item_id: existingId || null,
-          p_values: payload,
-          p_expected_updated_at: values.expectedUpdatedAt || null,
-          p_log_message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Inventário.'),
-          p_cleaning: values.pendingCleaning || null,
-          p_request_id: values.saveRequestId
-        });
-        if (response.error?.code === 'PGRST202') {
-          fail('A edição transacional requer a migração 150. Nenhuma alteração foi salva.');
-        }
-        const atomic = check(response);
-        result = { data: atomic.item, error: null };
-        movementRecorded = true;
-        atomicAlreadyApplied = Boolean(atomic.alreadyApplied);
+      const response = await client.rpc('save_inventory_edit_unified', {
+        p_table_id: tableId, p_item_id: existingId || null,
+        p_values: payload,
+        p_expected_updated_at: values.expectedUpdatedAt || movementContext?.expectedUpdatedAt || null,
+        p_log_message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Inventário.'),
+        p_cleaning: values.pendingCleaning || null,
+        p_movement_reason: movementContext?.reason || null,
+        p_verification_reason: values.verificationReason || null,
+        p_request_id: values.saveRequestId || movementContext?.operationId || crypto.randomUUID()
+      });
+      if (response.error?.code === 'PGRST202') {
+        fail('A edição unificada requer a migração 153. Nenhuma alteração foi salva.');
       }
-      const saved = check(result);
-      if (!movementRecorded) {
-        check(await client.from('inventory_item_logs').insert({
-          inventory_item_id: saved.id,
-          action: existingId ? 'update' : 'create',
-          message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao inventário.')
-        }));
-      }
+      const saved = check(response).item;
       try { await this.moveTableToTop(tableId); }
       catch (error) { console.warn('Equipamento salvo; não foi possível reordenar a categoria.', error); }
-      if (!atomicAlreadyApplied) await recordItemActivity({
-        module: 'inventory',
-        itemId: saved.id,
-        operation: existingId ? 'update' : 'create',
-        description: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Inventário.')
-      });
       return saved;
     },
 
@@ -1039,22 +1014,16 @@
       if (hasOwn(values, 'operationalSituation')) payload.operational_situation = values.operationalSituation || null;
       if (!existingId || hasOwn(values, 'serial')) payload.serial = values.serial || '';
       if (!existingId || hasOwn(values, 'tag')) payload.tag = values.tag || '';
-      const result = existingId
-        ? await client.from('control_items').update(payload).eq('id', existingId).select().single()
-        : await client.from('control_items').insert(payload).select().single();
-      const saved = check(result);
-      check(await client.from('control_item_logs').insert({
-        control_item_id: saved.id,
-        action: existingId ? 'update' : 'create',
-        message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Controle TI.')
-      }));
-      await this.moveTableToTop(tableId);
-      await recordItemActivity({
-        module: 'control',
-        itemId: saved.id,
-        operation: existingId ? 'update' : 'create',
-        description: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Controle TI.')
+      const result = await client.rpc('save_control_item_atomic', {
+        p_table_id: tableId, p_item_id: existingId || null,
+        p_values: payload, p_expected_updated_at: values.expectedUpdatedAt || null,
+        p_log_message: logMessage || (existingId ? 'Equipamento atualizado.' : 'Equipamento adicionado ao Controle TI.'),
+        p_request_id: values.saveRequestId || crypto.randomUUID()
       });
+      if (result.error?.code === 'PGRST202') fail('A edição do Controle TI requer a migração 154. Nenhuma alteração foi salva.');
+      const saved = check(result).item;
+      try { await this.moveTableToTop(tableId); }
+      catch (error) { console.warn('Registro salvo; não foi possível reordenar a tabela.', error); }
       return saved;
     },
 
@@ -2808,5 +2777,12 @@
     }
   };
 
-  window.AldeckotSupabase = { configured, init, auth, realtime, inventory, management, cleaning, control, flux, nfe, agenda, backups, managementBackups, controlBackups, fluxBackups, events, auditReports, notificationAcknowledgements, operations, central };
+  const sectors = {
+    async activeNames() {
+      await init();
+      return check(await client.from('organizational_sectors')
+        .select('name').eq('active', true).order('position')).map(row => row.name);
+    }
+  };
+  window.AldeckotSupabase = { configured, init, auth, realtime, inventory, management, cleaning, control, flux, nfe, agenda, backups, managementBackups, controlBackups, fluxBackups, events, auditReports, notificationAcknowledgements, operations, central, sectors };
 })();

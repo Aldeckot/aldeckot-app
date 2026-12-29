@@ -1361,7 +1361,7 @@
 
   function inventoryRowMarkup(table, item) {
     const changedAt = branchModel.lastChangedAt(item);
-    return `<tr data-inv-item="${escape(item.id)}"><td><b>${escape(item.equipment)}</b></td><td>${escape(item.tag)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.sector || '—')}</td><td>${escape(item.location || '—')}</td><td><span class="inventory-status ${className(item.status)}">${escape(item.status)}</span></td><td><span class="inventory-situation ${className(item.situation)}">${escape(item.situation)}</span></td><td>${cleaningPill(item.cleaning || 'Não realizada')}</td><td>${dateTimeValue(changedAt)}</td></tr>`;
+    return `<tr data-inv-item="${escape(item.id)}"><td><b>${escape(item.equipment)}</b></td><td>${escape(item.tag)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.sector || 'Sem setor')}</td><td>${escape(item.location || '—')}</td><td><span class="inventory-status ${className(item.status)}">${escape(item.status)}</span></td><td><span class="inventory-situation ${className(item.situation)}">${escape(item.situation)}</span></td><td>${cleaningPill(item.cleaning || 'Não realizada')}</td><td>${dateTimeValue(changedAt)}</td></tr>`;
   }
 
   function inventoryTableMarkup(table, visible) {
@@ -3828,13 +3828,6 @@
         window.AldeckotMessage.show('Cadastre o equipamento primeiro; depois inicie a verificação com um motivo.');
         return;
       }
-      const unrelatedChanges = ['equipment','model','brand','serial','tag','sector','location',
-        'status','priority','cleaning','notes','branchId'].filter(field =>
-        String(old[field] ?? '').trim() !== String(values[field] ?? '').trim());
-      if (unrelatedChanges.length) {
-        window.AldeckotMessage.show('Salve as outras alterações primeiro. A verificação preserva status, local e demais dados do equipamento.');
-        return;
-      }
       if (String(values.verificationReason || '').trim().length < 3) {
         window.AldeckotMessage.show('Descreva o motivo da verificação antes de continuar.');
         form.querySelector('[name="verificationReason"]')?.focus();
@@ -3845,10 +3838,6 @@
     const pdvMovement = !controlMode && !fluxMode && old
       && String(old.location || '').trim() !== String(item.location || '').trim()
       && (usesPdv(old.location) || usesPdv(item.location));
-    if ((pdvMovement || verificationStart) && form.__pendingCleaning) {
-      window.AldeckotMessage.show('A movimentação ou verificação usa uma conferência própria. Conclua essa operação antes de registrar a limpeza. Os campos continuam preenchidos.');
-      return;
-    }
     const movementReason = String(values.movementReason || '').trim();
     if (pdvMovement && movementReason.length < 5) {
       window.AldeckotMessage.show('Explique o motivo da mudança de Local antes de salvar.');
@@ -3864,7 +3853,7 @@
       }
     }
     const valuesToSave = { ...item };
-    if (!controlMode && !fluxMode) {
+    if (!fluxMode) {
       const draftSignature = JSON.stringify({ ...values, pendingCleaning: form.__pendingCleaning || null });
       if (form.dataset.saveSignature !== draftSignature) {
         form.dataset.saveSignature = draftSignature;
@@ -3872,7 +3861,7 @@
       }
       valuesToSave.saveRequestId = form.dataset.saveRequestId;
       valuesToSave.expectedUpdatedAt = old?.updatedAt || null;
-      valuesToSave.pendingCleaning = form.__pendingCleaning || null;
+      if (!controlMode) valuesToSave.pendingCleaning = form.__pendingCleaning || null;
     }
     if (fluxMode) {
       valuesToSave.sourceModule = modalNode.dataset.sourceModule || null;
@@ -3885,29 +3874,6 @@
         const after = String(item[field] || '').trim().toLocaleLowerCase('pt-BR');
         if (before === after) delete valuesToSave[field];
       });
-    }
-    if (pdvMovement && window.AldeckotLocalRegularization?.peripheralTag(old?.tag)) {
-      const unrelatedChanges = ['equipment', 'model', 'brand', 'serial', 'tag',
-        'situation', 'cleaning', 'notes', 'priority', 'branchId'].filter(field =>
-        String(old[field] ?? '').trim() !== String(values[field] ?? '').trim());
-      if (unrelatedChanges.length) {
-        window.AldeckotMessage.show('Salve os outros campos primeiro. A conferência de local deve registrar somente local, setor e status.');
-        return;
-      }
-      try {
-        await window.AldeckotLocalRegularization.open({ item: old,
-          location: item.location, sector: item.sector, status: item.status,
-          reason: movementReason,
-          onSaved: async saved => {
-            closeModal();
-            await reloadInventory();
-            renderInventory();
-            const updated = activeTable()?.items.find(entry => entry.id ===
-              (saved.incomingItemId || saved.id));
-            if (updated) details(updated);
-          } });
-      } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
-      return;
     }
     const verificationCompletion = controlMode && old?.followUpKind === 'verification'
       && old.status !== 'Verificação concluída' && item.status === 'Verificação concluída';
@@ -3979,9 +3945,6 @@
       }
       const saved = verificationCompletion
         ? await moduleApi().completeVerification(id, valuesToSave, form.dataset.verificationRequestId)
-        : verificationStart
-        ? await moduleApi().startVerification(id, String(values.verificationReason).trim(),
-          old.updatedAt, form.dataset.verificationStartRequestId ||= crypto.randomUUID())
         : maintenanceStatus
         ? await moduleApi().completeMaintenance(id, valuesToSave, maintenanceStatus, crypto.randomUUID())
         : await moduleApi().saveItem(table.id, valuesToSave, id || null, message.slice(0, 490),
@@ -4371,6 +4334,10 @@
         inventoryIntegrationReady = !result.error && Array.isArray(result.data);
         statuses[3] = inventoryIntegrationReady ? 'Inativo' : 'Troca';
       }
+      if (!controlMode && !fluxMode && !initialized) {
+        try { await window.AldeckotSectors?.refresh?.(); }
+        catch (error) { console.warn('Catálogo de setores indisponível:', error); }
+      }
       const globalVisible = !controlMode && !fluxMode && !state.active
         && Boolean(document.querySelector('.inventory-global-workspace'));
       const categoriesBefore = globalVisible
@@ -4613,15 +4580,36 @@
     if (editBranch && canManage()) { branchForm(activeTable()?.branches.find(row => row.id === editBranch.dataset.invBranchEdit)); return; }
     const deleteBranch = event.target.closest('[data-inv-branch-delete]');
     if (deleteBranch && canManage()) {
-      let table;
-      try { table = await ensureFullActiveTable(); }
-      catch (error) { window.AldeckotMessage.show(backendMessage(error)); return; }
       const id = deleteBranch.dataset.invBranchDelete;
-      const count = table.items.filter(item => branchModel.inBranch(table, item, id)).length;
-      if (count) { window.AldeckotMessage.show(`Realocar os ${count} equipamentos desta ramificação antes de excluí-la.`); return; }
-      if (await window.AldeckotMessage.confirm('Excluir esta ramificação vazia?', { title: 'Excluir ramificação', confirmText: 'Excluir' })) {
-        try { await moduleApi().deleteBranch(id); state.branchId = null; await reloadInventory(); renderInventory(); }
-        catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+      const branch = activeTable()?.branches.find(row => row.id === id);
+      if (!branch) return;
+      if (branch.classificationKey) {
+        let table;
+        try { table = await ensureFullActiveTable(); }
+        catch (error) { window.AldeckotMessage.show(backendMessage(error)); return; }
+        const count = table.items.filter(item => branchModel.inBranch(table, item, id)).length;
+        if (count) { window.AldeckotMessage.show(`Realocar os ${count} equipamentos desta classificação antes de excluí-la.`); return; }
+        if (await window.AldeckotMessage.confirm(`Excluir a classificação “${branch.name}”?`, { title: 'Excluir classificação', confirmText: 'Excluir' })) {
+          try { await moduleApi().deleteBranch(id); state.branchId = null; await reloadInventory(); renderInventory(); }
+          catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+        }
+        return;
+      }
+      try {
+        const preview = await moduleApi().previewSectorRetirement(id);
+        const affectedCount = Number(preview.affectedEquipmentCount || 0);
+        const confirmed = await window.AldeckotMessage.confirm(
+          `Excluir o setor “${preview.name}”? ${affectedCount} equipamento(s) único(s) serão desvinculados e permanecerão disponíveis na visão Global, como “Sem setor”. Nenhum equipamento, vínculo de PDV ou histórico será excluído.`,
+          { title: 'Excluir setor e desvincular equipamentos', confirmText: 'Excluir setor' });
+        if (!confirmed) return;
+        await moduleApi().retireSector(id, preview.token, crypto.randomUUID());
+        await window.AldeckotSectors?.refresh?.();
+        state.branchId = null;
+        await reloadInventory();
+        renderInventory();
+        window.AldeckotMessage.show(`Setor “${preview.name}” excluído. ${affectedCount} equipamento(s) permanecem na visão Global, sem setor.`);
+      } catch (error) {
+        window.AldeckotMessage.show(backendMessage(error));
       }
       return;
     }

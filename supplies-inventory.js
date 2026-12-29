@@ -75,7 +75,7 @@
         return { ...variant, id: row?.id || variant.id, supply_id: metadata?.id || null,
           image_path: row?.image_path || null,
           minimum_stock: Number(row?.minimum_stock || 0), disabled: Boolean(row?.inactive),
-          metadata_id: row?.id || null };
+          metadata_id: row?.id || null, updated_at: row?.updated_at || null };
       });
       const ids = new Map(variants.map((variant, index) => [group.variants[index].id, variant.id]));
       const projectedGroup = { ...group, variants,

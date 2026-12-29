@@ -1417,6 +1417,8 @@
       await (window.AldeckotAuthReady || Promise.resolve());
       if (!window.AldeckotAuth?.session) return;
       await window.AldeckotSupabase.init();
+      try { await window.AldeckotSectors?.refresh?.(); }
+      catch (error) { console.warn('Catálogo de setores indisponível:', error); }
       payload = await window.AldeckotSupabase.management.load();
       await refreshPeripheralStatuses();
       state.syncAt = new Date().toISOString();

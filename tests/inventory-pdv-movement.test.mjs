@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const inventory = readFileSync(resolve(root, 'inventory.js'), 'utf8');
 const client = readFileSync(resolve(root, 'supabase-client.js'), 'utf8');
 const migration = readFileSync(resolve(root, 'supabase/090_inventory_pdv_movement_history.sql'), 'utf8');
+const unified = readFileSync(resolve(root, 'supabase/153_unified_inventory_editor.sql'), 'utf8');
 
 test('Inventário exige motivo apenas ao mudar o Local envolvendo PDV', () => {
   assert.match(inventory, /Motivo da mudança de Local \*/);
@@ -16,10 +17,13 @@ test('Inventário exige motivo apenas ao mudar o Local envolvendo PDV', () => {
   assert.match(inventory, /movementOperationId = crypto\.randomUUID\(\)/);
 });
 
-test('gravação da 090 usa uma operação, sem log adicional no cliente', () => {
-  assert.match(client, /client\.rpc\('inventory_save_pdv_peripheral'/);
-  assert.match(client, /if \(!movementRecorded\) \{[\s\S]*?inventory_item_logs/);
-  assert.match(client, /result\.error\?\.code === 'PGRST202'/);
+test('gravação unificada chama a 090 dentro da transação e evita log parcial no cliente', () => {
+  assert.match(client, /client\.rpc\('save_inventory_edit_unified'/);
+  assert.match(unified, /public\.inventory_save_pdv_peripheral\(p_item_id,working_values/);
+  assert.match(unified, /public\.save_inventory_item_atomic\(p_table_id,p_item_id/);
+  assert.match(unified, /public\.start_inventory_verification\(saved\.id/);
+  assert.match(unified, /public\.record_inventory_cleaning_with_observation\(saved\.id/);
+  assert.doesNotMatch(client.slice(client.indexOf("async saveItem(tableId, values, existingId, logMessage, movementContext"), client.indexOf("async syncManagementPeripheral")), /client\.from\('inventory_item_logs'\)/);
   assert.match(migration, /pg_advisory_xact_lock\(89090/);
   assert.match(migration, /prior\.updated_at is distinct from p_expected_updated_at/);
   assert.match(migration, /Informe o motivo da movimentação física do periférico/);

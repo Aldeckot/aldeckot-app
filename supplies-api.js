@@ -233,7 +233,7 @@
     console.warn('Imagem anterior permaneceu no Storage após duas tentativas de limpeza.');
     return false;
   };
-  const uploadImage = async (target, id, file, previousPath, { preserveOriginal = false } = {}) => {
+  const uploadImage = async (target, id, file, previousPath, { preserveOriginal = false, deferDb = false } = {}) => {
     if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size || file.size > 5242880)
       throw new Error('Selecione PNG, JPG ou WebP de até 5 MB.');
     const db = await client();
@@ -242,10 +242,11 @@
     const digest = await crypto.subtle.digest('SHA-256', await optimized.arrayBuffer());
     const hash = [...new Uint8Array(digest)].slice(0, 16).map(value => value.toString(16).padStart(2, '0')).join('');
     const path = `${id}/${hash.slice(0,8)}-${hash.slice(8,12)}-${hash.slice(12,16)}-${hash.slice(16,20)}-${hash.slice(20)}.${extension}`;
-    if (path === previousPath) return path;
+    if (path === previousPath) return deferDb ? { path, created: false } : path;
     const uploaded = await db.storage.from('supply-images').upload(path, optimized, { upsert: false, contentType: optimized.type });
     const reused = uploaded.error && (uploaded.error.statusCode === '409' || /already exists|duplicate/i.test(uploaded.error.message || ''));
     if (uploaded.error && !reused) throw uploaded.error;
+    if (deferDb) return { path, created: !reused };
     try {
       await rpc('supply_set_image', { p_target: target, p_id: id, p_path: path });
     } catch (error) {
@@ -258,6 +259,9 @@
   const removeImage = async (target, id, previousPath) => {
     await rpc('supply_set_image', { p_target: target, p_id: id, p_path: null });
     // Remoção visual não apaga os bytes da foto histórica.
+  };
+  const discardStagedImage = async staged => {
+    if (staged?.created) await cleanupImage(await client(), staged.path);
   };
   const installedFor = async (source, id) => {
     const db = await client();
@@ -331,7 +335,7 @@
     equipmentStatusReady: () => equipmentStatusAvailable,
     list, detail, monthlyMovementCount, logs, compatibility, inventorySnapshot, inventoryHistory, inventoryGroupHistory, inventoryReplacements, ensureInventoryCatalog,
     inventoryVariantMetadata, ensureInventoryVariants,
-    equipment, availableReplacements, maintenanceAlerts, imageUrl, uploadImage, removeImage, installedFor, relatedFor, maintenanceFor, subscribe, integrationReady,
+    equipment, availableReplacements, maintenanceAlerts, imageUrl, uploadImage, removeImage, discardStagedImage, installedFor, relatedFor, maintenanceFor, subscribe, integrationReady,
     backup,
     saveItem: row => rpc('supply_save_item', row),
     saveItemWithStatus: row => rpc('supply_save_item_with_status', row),
@@ -341,6 +345,7 @@
     saveVariant: row => rpc('supply_save_variant', row),
     saveLocalVariant: row => rpc('supply_save_local_variant', row),
     setInventoryVariantMinimum: (id, minimum) => rpc('supply_set_inventory_variant_minimum', { p_variant_id: id, p_minimum_stock: minimum }),
+    saveInventoryVariantPresentation: row => rpc('supply_save_inventory_variant_presentation', row),
     setVariantActive: row => rpc('supply_set_variant_active', row),
     deleteItem: row => rpc('supply_delete_item', row),
     adjustQuantity: row => rpc('supply_adjust_quantity', row),
