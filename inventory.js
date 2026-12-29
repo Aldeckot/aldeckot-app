@@ -4599,7 +4599,7 @@
         const preview = await moduleApi().previewSectorRetirement(id);
         const affectedCount = Number(preview.affectedEquipmentCount || 0);
         const confirmed = await window.AldeckotMessage.confirm(
-          `Excluir o setor “${preview.name}”? ${affectedCount} equipamento(s) único(s) serão desvinculados e permanecerão disponíveis na visão Global, como “Sem setor”. Nenhum equipamento, vínculo de PDV ou histórico será excluído.`,
+          `Excluir o setor “${preview.name}”? ${affectedCount} equipamento(s) único(s) têm vínculos afetados. O vínculo com este setor será removido; equipamentos cujo setor atual é “${preview.name}” ficarão “Sem setor”, e os demais manterão seu setor atual. Todos permanecerão na visão Global. Nenhum equipamento, vínculo de PDV ou histórico será excluído.`,
           { title: 'Excluir setor e desvincular equipamentos', confirmText: 'Excluir setor' });
         if (!confirmed) return;
         await moduleApi().retireSector(id, preview.token, crypto.randomUUID());
@@ -4607,7 +4607,7 @@
         state.branchId = null;
         await reloadInventory();
         renderInventory();
-        window.AldeckotMessage.show(`Setor “${preview.name}” excluído. ${affectedCount} equipamento(s) permanecem na visão Global, sem setor.`);
+        window.AldeckotMessage.show(`Setor “${preview.name}” excluído. ${affectedCount} equipamento(s) permanecem na visão Global; setores atuais diferentes foram preservados.`);
       } catch (error) {
         window.AldeckotMessage.show(backendMessage(error));
       }

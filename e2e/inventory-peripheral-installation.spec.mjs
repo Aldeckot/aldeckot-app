@@ -15,7 +15,7 @@ const fakeClient = `(() => {
     updatedAt: '2026-10-24T10:00:00Z'
   };
   window.__installedPc = { tag: 'AJPCCX04', name: 'Caixa 04' };
-  window.__verificationCalls = [];
+  window.__unifiedSaveCalls = [];
   window.__categoryCalls = [];
   const query = () => {
     let chain;
@@ -44,9 +44,9 @@ const fakeClient = `(() => {
         window.__categoryCalls.push(filters);
         return { items: filters.category === tableId ? [item] : [], total: filters.category === tableId ? 1 : 0, page: 1 };
       },
-      startVerification: async (id, reason, updatedAt, requestId) => {
-        window.__verificationCalls.push({ id, reason, updatedAt, requestId });
-        item.situation = 'Verificando';
+      saveItem: async (savedTableId, values, id, logMessage) => {
+        window.__unifiedSaveCalls.push({ savedTableId, values, id, logMessage });
+        Object.assign(item, values);
         return item;
       },
       peripheralInstallation: async id => id === itemId
@@ -100,7 +100,7 @@ test('Inventário muda de categoria na barra de filtros sem levar a ramificaçã
   await expect(page.getByRole('combobox', { name: 'Abrir categoria' })).toHaveValue('');
 });
 
-test('Inventário exige motivo e usa a abertura auditada ao marcar Verificando', async ({ page }) => {
+test('Inventário exige motivo e o envia no salvamento unificado ao marcar Verificando', async ({ page }) => {
   await page.goto('/inventory.html');
   await expect(page.locator('html')).toHaveClass(/auth-ready/);
   await page.evaluate(() => window.AldeckotInventoryOpenDetails({
@@ -117,11 +117,15 @@ test('Inventário exige motivo e usa a abertura auditada ao marcar Verificando',
   await expect(reason).toHaveAttribute('required', '');
   await reason.fill('Imagem falhando intermitentemente');
   await form.getByRole('button', { name: 'Salvar' }).click();
-  await expect.poll(() => page.evaluate(() => window.__verificationCalls.length)).toBe(1);
-  expect(await page.evaluate(() => window.__verificationCalls[0])).toMatchObject({
+  await expect.poll(() => page.evaluate(() => window.__unifiedSaveCalls.length)).toBe(1);
+  expect(await page.evaluate(() => window.__unifiedSaveCalls[0])).toMatchObject({
     id: '00000000-0000-4000-8000-000000000020',
-    reason: 'Imagem falhando intermitentemente',
-    updatedAt: '2026-10-24T10:00:00Z'
+    savedTableId: '00000000-0000-4000-8000-000000000010',
+    values: {
+      situation: 'Verificando',
+      verificationReason: 'Imagem falhando intermitentemente',
+      expectedUpdatedAt: '2026-10-24T10:00:00Z'
+    }
   });
 });
 
