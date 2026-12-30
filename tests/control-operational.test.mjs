@@ -35,7 +35,8 @@ test('fila preserva UUID do caso e escapa conteúdo antes da navegação',()=>{
     id:'case-1',controlItemId:'item-1',tableId:'table-1',equipment:'<script>',
     tag:'TAG-1',priority:'Alta',state:'Em manutenção',ageHours:50
   }],activity:[]}});
-  assert.match(html,/control\.html\?table=table-1&amp;item=item-1&amp;case=case-1/);
+  assert.match(html,/control\.html\?item=item-1&amp;case=case-1/);
+  assert.doesNotMatch(html,/control\.html\?table=/);
   assert.match(html,/&lt;script&gt;/);
   assert.doesNotMatch(html,/<script>/);
   assert.match(html,/2 d/);

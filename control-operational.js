@@ -15,8 +15,8 @@
   const age = hours => Number.isFinite(Number(hours))
     ? Number(hours) < 24 ? `${Math.max(0,Number(hours))} h` : `${Math.floor(Number(hours)/24)} d`
     : '—';
-  const target = row => row.tableId && row.controlItemId
-    ? `control.html?table=${encodeURIComponent(row.tableId)}&item=${encodeURIComponent(row.controlItemId)}&case=${encodeURIComponent(row.caseId || row.id)}`
+  const target = row => row.controlItemId
+    ? `control.html?item=${encodeURIComponent(row.controlItemId)}&case=${encodeURIComponent(row.caseId || row.id)}`
     : '';
   const link = (row,label='Abrir chamado') => target(row)
     ? `<a class="control-case-link" href="${escape(target(row))}">${escape(label)}</a>`

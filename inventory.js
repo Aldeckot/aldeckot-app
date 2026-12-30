@@ -439,7 +439,7 @@
         tableActionMenu: false, tableMenu: null, tableMenuPosition: null });
     }
     data = nextData;
-    if ((controlMode || fluxMode) && !initialized && !state.active && state.pendingItemId) {
+    if ((controlMode || fluxMode) && !initialized && state.pendingItemId) {
       const requestedItem = data.tables.find(table => table.items.some(item => item.id === state.pendingItemId));
       if (requestedItem) {
         state.active = requestedItem.id;
