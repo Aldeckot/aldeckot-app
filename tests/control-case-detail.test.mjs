@@ -107,6 +107,40 @@ test('resolução exige conteúdo estruturado e mostra a condição final confir
     /Resolução técnica registrada/);
 });
 
+test('OS originada no Flux usa vínculo real e permite baixa irreparável sem confundir retorno físico',()=>{
+  const detail={...base,
+    case:{...base.case,source_module:'control',followup_kind:'maintenance',
+      ticket_state:'Resolvido',opening_details:{symptom:'Falha dos botões',tests:'Teste de impressão'}},
+    operationalTarget:{inventoryItemId:'inventory-1',location:'Filial',sector:'Atendimento'},
+    operationalPending:[{id:'send-1',destination:'Oficina',reason:'Manutenção'}],
+    tasksAvailable:true,tasks:[],
+    resolutions:[{final_diagnosis:'Placa irrecuperável',solution:'Sem reparo',
+      tests:'Teste de alimentação',final_condition:'Sem possibilidade de reparo'}]};
+  const html=view.markup(detail,'overview',true);
+  assert.match(html,/data-control-case-close/);
+  assert.match(html,/Sem possibilidade de reparo/);
+  assert.match(html,/name="targetLocation"[^>]*><\/label>/);
+  assert.match(html,/Retorno pendente/);
+  assert.match(html,/Dados informados na abertura/);
+  assert.match(html,/Falha dos botões/);
+});
+
+test('regularização legada aparece apenas para administrador com retorno confirmado',()=>{
+  const detail={...base,
+    case:{...base.case,ticket_state:'Concluído',followup_kind:'maintenance'},
+    operationalTarget:{inventoryItemId:'inventory-1',status:'Manutenção',
+      canRegularize:true},
+    operationalPending:[],
+    resolutions:[{final_condition:'Reserva'}]};
+  assert.match(view.markup(detail,'overview',true),/data-control-regularize-legacy/);
+  assert.match(view.markup({...detail,operationalTarget:{...detail.operationalTarget,
+    status:'Reserva'}},'overview',true),/data-control-regularize-legacy/);
+  assert.doesNotMatch(view.markup({...detail,operationalPending:[{id:'send-1'}]},
+    'overview',true),/data-control-regularize-legacy/);
+  assert.doesNotMatch(view.markup({...detail,operationalTarget:{...detail.operationalTarget,
+    canRegularize:false}},'overview',true),/data-control-regularize-legacy/);
+});
+
 test('cinco intervenções do mesmo chamado aparecem em ordem sem exigir autoria técnica',()=>{
   const interventions=Array.from({length:5},(_,index)=>({
     id:`intervention-${index+1}`,case_id:'case-1',

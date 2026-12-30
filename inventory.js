@@ -53,6 +53,18 @@
   const fluxLocalDay = instant => window.AldeckotFluxCycles.localDay(instant);
   let data = { tables: [] };
   let fluxHomeYear = null;
+  let controlHomeYear = new Date().getFullYear();
+  let controlHomeYearExplicit = false;
+  let controlYearSnapshot = null;
+  let activeCaseRows = [];
+  function activeCaseFor(item) {
+    if (!item) return null;
+    return activeCaseRows.find(row => fluxMode
+      ? row.fluxSendIds?.includes(item.id) || row.fluxSendIds?.includes(item.returnOf)
+        || (item.inventoryItemId && row.inventoryItemId === item.inventoryItemId)
+        || (item.managementComputerId && row.managementComputerId === item.managementComputerId)
+      : row.inventoryItemId === item.id) || null;
+  }
   let backupMeta = { availability: 'loading', last: null, lastAt: null, lastSource: null, automatic: false, frequencyDays: 7, history: [] };
   let pendingRestore = null;
   let backupBusy = false;
@@ -364,14 +376,16 @@
     await (window.AldeckotAuthReady || Promise.resolve());
     if (!window.AldeckotAuth?.session) return false;
     await backend().init();
-    const [categories, overview, page] = await Promise.all([
+    const [categories, overview, page, currentCases] = await Promise.all([
       moduleApi().globalCategories(), moduleApi().globalOverview(),
-      globalListingActive() ? moduleApi().globalPage(globalFilters()) : Promise.resolve(null)
+      globalListingActive() ? moduleApi().globalPage(globalFilters()) : Promise.resolve(null),
+      backend().activeCases.list()
     ]);
     if (request !== reloadSequence) return false;
     data = { tables: categories.map(table => ({
       id: table.id, name: table.name, icon: table.icon, items: [], branches: [], itemsLoaded: false
     })) };
+    activeCaseRows = currentCases;
     globalState.overview = overview;
     globalState.result = page || { items: overview.recent || [], total: overview.total || 0, page: 1 };
     void refreshModuleBackupMeta();
@@ -407,6 +421,17 @@
         ? { ...category, items: page.items, pageItems: page.items, total: Number(page.total || 0), branches, itemsLoaded: true }
         : { ...category, items: [], branches: [], itemsLoaded: false }) };
     } else nextData = await moduleApi().load();
+    if (!controlMode) activeCaseRows = await backend().activeCases.list();
+    if (controlMode) {
+      let snapshot = await moduleApi().operationalOverview(null, controlHomeYear);
+      if (!controlHomeYearExplicit && !snapshot.years.includes(controlHomeYear) && snapshot.years.length) {
+        controlHomeYear = snapshot.years[0];
+        snapshot = await moduleApi().operationalOverview(null, controlHomeYear);
+      }
+      if (request !== reloadSequence) return false;
+      controlYearSnapshot = snapshot;
+      controlOperational.dashboard = snapshot;
+    }
     if (request !== reloadSequence) return false;
     if (categorySelection) {
       ++categoryRequestSequence;
@@ -595,7 +620,7 @@
       + panels.donut('Distribuição por Situação', homePanelRows(globalState.overview?.situations, situations, 'situation'))
       + panels.actions([
         { id: 'search', icon: 'search', label: 'Buscar equipamento' },
-        { id: 'category', icon: 'folder', label: 'Abrir categoria' },
+        { id: 'new-category', icon: 'folder', label: 'Nova categoria', disabled: !canManage() },
         { id: 'export-pdf', icon: 'report', label: 'Exportar PDF' },
         { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }
       ], 'data-inv-home-action');
@@ -611,7 +636,7 @@
   }
   function controlHomeSidebar() {
     const panels = window.AldeckotModulePanels;
-    const items = data.tables.flatMap(entry => entry.items || []);
+    const items = controlHomeTables().flatMap(entry => entry.items || []);
     const distribution = controlBoard.distributions(items);
     return panels.bars('Distribuição por Status', distribution.status)
       + panels.donut('Distribuição por Situação', distribution.situation)
@@ -624,6 +649,12 @@
         { id: 'export-pdf', icon: 'report', label: 'Exportar PDF' },
         { id: 'backup', icon: 'backup', label: 'Backup', disabled: !canManage() }
       ], 'data-control-home-action');
+  }
+  function controlHomeTables() {
+    if (!controlMode || !controlYearSnapshot) return data.tables;
+    const ids = new Set(controlYearSnapshot.controlItemIds || []);
+    return data.tables.map(table => ({ ...table, items: (table.items || []).filter(item => ids.has(item.id)) }))
+      .filter(table => table.items.length);
   }
 
   function applyInventoryCleaningColumn(table) {
@@ -787,7 +818,7 @@
     if (!data.tables.length) return '<p class="inventory-no-tables">Nenhuma tabela criada.</p>';
     return data.tables.map(entry => {
       const icon = entry.icon && entry.icon !== '📁' ? ` ${escape(entry.icon)}` : '';
-      return `<div class="inventory-table-choice ${entry.id === state.active ? 'active' : ''}"><button class="inventory-table-select" data-inv-table="${entry.id}" aria-label="Abrir tabela ${escape(entry.name)}${entry.itemsLoaded === false ? '' : `, ${entry.items.length} ${entry.items.length === 1 ? 'item' : 'itens'}`}"><b>${escape(entry.name)}${icon}</b></button></div>`;
+      return `<div class="inventory-table-choice ${entry.id === state.active ? 'active' : ''}"><button class="inventory-table-select" data-inv-table="${entry.id}" aria-label="Abrir tabela ${escape(entry.name)}${entry.itemsLoaded === false ? '' : `, ${entry.items.length} ${entry.items.length === 1 ? 'item' : 'itens'}`}"><b>${escape(entry.name)}${icon}</b></button>${!controlMode && !fluxMode && canManage() ? `<button type="button" class="inventory-table-menu-dots" data-inv-table-menu="${entry.id}" aria-label="Ações da categoria ${escape(entry.name)}" aria-haspopup="menu" aria-expanded="${state.tableMenu === entry.id}">⋮</button>` : ''}</div>`;
     }).join('');
   }
 
@@ -867,8 +898,10 @@
     renderControlOperational();
     try {
       if (controlOperational.tab === 'overview') {
-        controlOperational.dashboard = await moduleApi().operationalOverview();
+        controlOperational.dashboard = await moduleApi().operationalOverview(null, controlHomeYear);
       } else if (controlOperational.tab === 'reports') {
+        controlOperational.reportFilters.periodStart ||= `${controlHomeYear}-01-01`;
+        controlOperational.reportFilters.periodEnd ||= `${controlHomeYear}-12-31`;
         const report = await moduleApi().controlCaseReport(controlOperational.reportFilters);
         if (request !== controlOperationalSequence) return;
         controlOperational.report = report;
@@ -878,7 +911,8 @@
         controlOperational.listing = await moduleApi().operationalCases({
           tab: controlOperational.tab, query: controlOperational.query,
           status: controlOperational.status, priority: controlOperational.priority,
-          page: controlOperational.page, pageSize: controlOperational.pageSize
+          page: controlOperational.page, pageSize: controlOperational.pageSize,
+          year: controlHomeYear
         });
       }
     } catch (error) {
@@ -997,19 +1031,20 @@
 
   function moduleHomeNavigationMarkup() {
     const byCategory = !controlMode && !fluxMode;
-    const availableYears = fluxMode ? tableControls.periodYears(data.tables) : [];
+    const availableYears = fluxMode ? tableControls.periodYears(data.tables)
+      : controlMode ? controlYearSnapshot?.years || [] : [];
     const currentYear = new Date().getFullYear();
-    const yearChoices = fluxMode ? [...new Set([...availableYears, currentYear, currentYear + 1])].sort((a, b) => b - a) : [];
+    const yearChoices = fluxMode || controlMode ? [...new Set([...availableYears, currentYear, currentYear + 1])].sort((a, b) => b - a) : [];
     if (fluxMode && !yearChoices.includes(fluxHomeYear)) {
       fluxHomeYear = availableYears.includes(currentYear) ? currentYear : availableYears[0] ?? currentYear;
     }
     const tables = byCategory ? data.tables : fluxMode
       ? tableControls.periodsForYear(data.tables, fluxHomeYear)
-      : tableControls.periods(data.tables);
+      : tableControls.periods(controlHomeTables());
     const options = byCategory
       ? tables.map(table => `<option value="${escape(table.id)}">${escape(table.name)}</option>`).join('')
       : tableControls.periodOptions(tables, '');
-    const yearSelect = fluxMode ? `<label class="module-home-select module-home-year">Ano<select data-flux-home-year aria-label="Escolher ano">${yearChoices.map(year => `<option value="${year}"${year === fluxHomeYear ? ' selected' : ''}>${year}</option>`).join('')}</select></label>` : '';
+    const yearSelect = fluxMode || controlMode ? `<label class="module-home-select module-home-year">Ano<select ${fluxMode ? 'data-flux-home-year' : 'data-control-home-year'} aria-label="Escolher ano">${yearChoices.map(year => `<option value="${year}"${year === (fluxMode ? fluxHomeYear : controlHomeYear) ? ' selected' : ''}>${year}</option>`).join('')}</select></label>` : '';
     const searchField = `<label class="module-home-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input type="search" ${byCategory ? 'data-inv-global-search' : 'data-inv-module-search'} value="${escape(globalState.query)}" placeholder="${fluxMode ? 'Buscar equipamento, TAG, série ou mês...' : 'Buscar equipamento, TAG ou série...'}" aria-label="Buscar em todo o ${escape(moduleConfig.name)}" autocomplete="off"></label>`;
     return `<nav class="module-home-navigation" aria-label="Início do ${moduleConfig.name}">
       <button type="button" class="module-home-heading" ${byCategory ? 'data-inv-global-home' : 'data-inv-module-home'} aria-label="Atualizar visão geral do ${escape(moduleConfig.name)}" title="Atualizar visão geral"><span class="module-home-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9m-9 11v-6h4v6"/></svg></span><span class="module-home-heading-copy"><small>INÍCIO DO MÓDULO</small><b>Visão geral</b><em>${escape(moduleConfig.name)} · ${byCategory ? 'categorias' : 'períodos'}</em></span></button>
@@ -1021,14 +1056,16 @@
     document.body.classList.remove('home-page');
     document.body.classList.add('inventory-open');
     const table = activeTable();
-    const items = scopedItems(table);
+    const items = controlMode && table && controlYearSnapshot
+      ? scopedItems(table).filter(item => controlYearSnapshot.controlItemIds.includes(item.id))
+      : scopedItems(table);
     const globalHome = !controlMode && !fluxMode && !table;
     const moduleHome = (controlMode || fluxMode) && !table;
     const emptyPresentation = emptyPresentationCache ||= emptyPresentationMarkup();
     $('#app').innerHTML = `<div class="inventory-shell">
       <header class="inventory-header"><div class="inventory-heading"><div class="inventory-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4.5v9L12 20l-8-4.5v-9L12 2Z"/><path d="m4 6.5 8 4.5 8-4.5M12 11v9"/></svg></div><div><h1>INVENTÁRIO</h1><p>Aldeckot — Controle de Equipamentos</p></div></div><div class="inventory-header-actions"><button title="Exportar tabela aberta em PDF" aria-label="Exportar tabela aberta em PDF" class="inventory-header-action" data-inv-action="export-pdf"><img class="pdf-export-icon" src="assets/pdf-export.svg" width="24" height="24" alt=""></button><button title="Sistema de backup" aria-label="Sistema de backup" class="inventory-header-action inventory-backup-action" data-inv-action="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l2 8H2l2-8Zm2-4h12l2 4H4l2-4Zm2 8h8"/></svg></button><button title="Criar nova tabela" aria-label="Criar nova tabela" class="inventory-header-action inventory-new-table-action" data-inv-action="add-table"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v10H4V6Z"/><path d="M15 11v4m-2-2h4"/></svg></button><button title="Voltar para início" aria-label="Voltar para início" class="inventory-header-action inventory-home-action" data-inv-action="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 8-6 8 6v9H4v-9Zm5 9v-5h6v5"/></svg></button></div></header>
       <div class="inventory-layout ${state.sidebarOpen ? 'tables-open' : ''} ${table ? 'table-selected' : globalHome || moduleHome ? 'global-selected' : 'no-table-selected'}"><aside class="inventory-panel inventory-tables inventory-table-sidebar"><div class="inventory-sidebar-head"><button class="inventory-sidebar-toggle" data-inv-action="toggle-tables" title="${state.sidebarOpen ? 'Ocultar tabelas' : 'Mostrar tabelas'}" aria-label="${state.sidebarOpen ? 'Ocultar tabelas' : 'Mostrar tabelas'}" aria-expanded="${state.sidebarOpen}"><svg class="inventory-table-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M2.5 9h19M2.5 14.5h19M9 3.5v17"/><path d="M5.3 6.3h1.2M5.3 11.7h1.2M5.3 17.2h1.2" stroke-width="2.2"/></svg><span>Tabelas</span></button><button class="inventory-table-add" data-inv-action="add-table" title="Criar tabela">+</button></div><div class="inventory-sidebar-content"><div class="inventory-table-list">${tableListMarkup()}</div></div></aside>
-        ${table ? `<main class="inventory-workspace">${tableMarkup(table, items)}</main><aside class="inventory-charts">${chart('Distribuição por Status', items, 'status', statuses)}${chart('Distribuição por Situação', items, 'situation', situations, 'situation-')}${!controlMode && !fluxMode ? inventoryTableActions() : ''}</aside>` : globalHome ? `<main class="inventory-workspace inventory-global-workspace">${globalMarkup()}</main><aside class="inventory-charts inventory-global-charts module-home-sidebar">${inventoryHomeSidebar()}</aside>` : moduleHome ? `<main class="inventory-workspace inventory-global-workspace">${fluxMode ? fluxHomeMarkup() : window.AldeckotModuleHome.markup(data.tables, globalState, moduleConfig.key, moduleConfig.name)}</main><aside class="inventory-charts ${controlMode ? 'module-home-sidebar' : ''}">${controlMode ? controlHomeSidebar() : chart('Distribuição por Status', data.tables.flatMap(entry => entry.items || []), 'status', statuses) + chart('Distribuição por Situação', data.tables.flatMap(entry => entry.items || []), 'situation', situations, 'situation-')}</aside>` : `<main class="inventory-workspace inventory-empty-workspace">${emptyPresentation.emptyState}</main>`}</div></div>`;
+        ${table ? `<main class="inventory-workspace">${tableMarkup(table, items)}</main><aside class="inventory-charts">${chart('Distribuição por Status', items, 'status', statuses)}${chart('Distribuição por Situação', items, 'situation', situations, 'situation-')}${!controlMode && !fluxMode ? inventoryTableActions() : ''}</aside>` : globalHome ? `<main class="inventory-workspace inventory-global-workspace">${globalMarkup()}</main><aside class="inventory-charts inventory-global-charts module-home-sidebar">${inventoryHomeSidebar()}</aside>` : moduleHome ? `<main class="inventory-workspace inventory-global-workspace">${fluxMode ? fluxHomeMarkup() : window.AldeckotModuleHome.markup(controlMode ? controlHomeTables() : data.tables, globalState, moduleConfig.key, moduleConfig.name)}</main><aside class="inventory-charts ${controlMode ? 'module-home-sidebar' : ''}">${controlMode ? controlHomeSidebar() : chart('Distribuição por Status', data.tables.flatMap(entry => entry.items || []), 'status', statuses) + chart('Distribuição por Situação', data.tables.flatMap(entry => entry.items || []), 'situation', situations, 'situation-')}</aside>` : `<main class="inventory-workspace inventory-empty-workspace">${emptyPresentation.emptyState}</main>`}</div></div>`;
     if (!controlMode && table) {
       const layout = document.querySelector('.inventory-layout');
       layout?.classList.add('inventory-no-sidebar');
@@ -1281,9 +1318,10 @@
       : outbound?.deliveredAt ? 'Entrega' : arrivalDate ? 'Data registrada' : 'Entrada';
     const arrivalDisplay = outbound?.deliveredAt && !inbound
       ? dateTimeValue(outbound.deliveredAt) : arrivalDate ? dateValue(arrivalDate) : 'Sem confirmação';
+    const currentCase = activeCaseFor(item);
     return `<div class="flux-card-entry"><article class="flux-card" data-inv-item="${escape(item.id)}" data-inv-table-id="${escape(item.tableId || '')}" tabindex="0" role="button" aria-label="Abrir histórico de ${escape(item.equipment)}">
       <span class="flux-card-directions ${direction}" aria-hidden="true">${outbound ? `<span class="flux-card-direction send">${fluxIcon('direction')}</span>` : ''}${inbound ? `<span class="flux-card-direction ${receiptTone}">${fluxIcon('direction')}</span>` : ''}</span>
-      <div class="flux-card-identity"><b>${escape(item.equipment)}</b><small>${escape([item.brand, item.model].filter(Boolean).join(' · ') || 'Marca não informada')}</small><span>TAG: ${escape(item.tag || 'não informada')}</span></div>
+      <div class="flux-card-identity"><b>${escape(item.equipment)}</b><small>${escape([item.brand, item.model].filter(Boolean).join(' · ') || 'Marca não informada')}</small><span>TAG: ${escape(item.tag || 'não informada')}</span>${currentCase ? `<small class="shared-case-situation">Controle TI: ${escape(currentCase.state)}</small>` : ''}</div>
       <div class="flux-card-route">
         <div class="flux-card-step send"><div class="flux-card-pill">${fluxIcon('send')}<div><b>Saída</b><time>${sent}</time></div></div><small title="${sender}">${sender}</small></div>
         <span class="flux-card-connector" aria-hidden="true">${fluxIcon('connector')}</span>
@@ -1361,7 +1399,8 @@
 
   function inventoryRowMarkup(table, item) {
     const changedAt = branchModel.lastChangedAt(item);
-    return `<tr data-inv-item="${escape(item.id)}"><td><b>${escape(item.equipment)}</b></td><td>${escape(item.tag)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.sector || 'Sem setor')}</td><td>${escape(item.location || '—')}</td><td><span class="inventory-status ${className(item.status)}">${escape(item.status)}</span></td><td><span class="inventory-situation ${className(item.situation)}">${escape(item.situation)}</span></td><td>${cleaningPill(item.cleaning || 'Não realizada')}</td><td>${dateTimeValue(changedAt)}</td></tr>`;
+    const activeCase = activeCaseFor(item);
+    return `<tr data-inv-item="${escape(item.id)}"><td><b>${escape(item.equipment)}</b></td><td>${escape(item.tag)}</td><td>${escape(item.model)}</td><td>${escape(item.brand)}</td><td>${escape(item.sector || 'Sem setor')}</td><td>${escape(item.location || '—')}</td><td><span class="inventory-status ${className(item.status)}">${escape(item.status)}</span></td><td><span class="inventory-situation ${className(item.situation)}">${escape(item.situation)}</span>${activeCase ? `<small class="shared-case-situation">Controle TI: ${escape(activeCase.state)}</small>` : ''}</td><td>${cleaningPill(item.cleaning || 'Não realizada')}</td><td>${dateTimeValue(changedAt)}</td></tr>`;
   }
 
   function inventoryTableMarkup(table, visible) {
@@ -2615,6 +2654,9 @@
     const node = modal(`<div class="inv-dialog-head"><div><small class="inv-equipment-eyebrow">INVENTÁRIO / ${escape(table?.name || '—')}</small><h2>${escape(item.equipment)}</h2><p class="inv-equipment-subtitle">${escape(item.tag || 'TAG não informada')} · ${escape(item.model || 'Modelo não informado')}</p></div><div class="inv-dialog-head-actions">${itemActionMenu(item)}<button class="inv-close" data-inv-close aria-label="Fechar detalhes">×</button></div></div><div class="inv-equipment-top"><div class="inv-equipment-image"><span class="inventory-image-placeholder" aria-hidden="true">◇</span><img data-inv-image-key="${image}" alt="Imagem de ${escape(item.equipment)}" decoding="async" hidden></div><div class="inv-equipment-summary">${section('Identificação', [field('Equipamento', item.equipment), field('TAG', item.tag), field('Nº de série', item.serial), field('Categoria', table?.name), ...(branches.length ? [field('Ramificações', branches.map(entry => entry.name).join(' · '))] : []), field('Marca', item.brand), field('Modelo', item.model, '', replacementAction)])}</div></div>${section('Localização', [field('Setor', item.sector), field('Local de instalação', item.location)])}${section('Estado atual', [field('Status', item.status, `inv-priority-detail priority-${choiceTone('status', item.status)}`), field('Situação', item.situation), field('Tipo de limpeza', item.cleaning, '', '', cleaningPill(item.cleaning)), field('Prioridade', item.priority || 'Estável')])}${section('Informações complementares', [field('Data de cadastro', dateTimeValue(item.createdAt)), field('Última alteração', dateTimeValue(latest)), field('Observações', item.notes)])}<div class="inv-log-head"><h3>Histórico</h3><button class="inv-log-add" data-inv-action="add-log" data-inv-log-item="${item.id}">＋ Adicionar registro</button></div><div class="inv-log-list">${(item.logs || []).map(entry => `<div class="inv-log"><b>${escape(entry.at)}</b><span>${escape(entry.text)}</span>${logActions(entry)}</div>`).join('') || '<div class="inv-log">Nenhum registro no histórico.</div>'}</div><div class="inv-actions"><button class="inv-ghost" data-inv-close>Fechar</button></div>`, 'inv-equipment-detail-dialog');
     node.dataset.itemId = item.id;
     node.dataset.inventoryLocation = item.location || '';
+    const currentCase = activeCaseFor(item);
+    if (currentCase) node.querySelector('.inv-equipment-top')?.insertAdjacentHTML('afterend',
+      `<div class="shared-case-banner"><b>Situação no Controle TI</b><span>${escape(currentCase.state)}</span><small>Chamado ${escape(currentCase.caseId)} aberto. O status do Inventário permanece independente.</small></div>`);
     void refreshInstallationDetail(node);
     if (canManage()) node.querySelector('.inv-actions')?.insertAdjacentHTML('afterbegin', `<button type="button" class="inv-primary" data-inv-transfer-item="${item.id}">Transferência</button>${table?.branches?.length ? `<button type="button" class="inv-ghost" data-inv-manage-shares="${item.id}">Ramificações</button>` : ''}`);
     applyStatusModalGlow(node, item.status);
@@ -2744,6 +2786,21 @@
     node.querySelector('[data-control-case-detail-root]').innerHTML =
       window.AldeckotControlCaseDetail.markup(
         node.__caseDetail, tab, controlMode && canManage(), node.__legacyLogs || []);
+    const closeForm=node.querySelector('[data-control-case-close]');
+    if (closeForm) {
+      const condition=closeForm.elements.finalStatus;
+      const syncDestination=()=>{
+        const irreparable=condition.value==='Sem possibilidade de reparo';
+        for (const name of ['targetLocation','targetSector','destinationReason']) {
+          const field=closeForm.elements[name];
+          if (!field) continue;
+          field.required=!irreparable;
+          field.closest('label').hidden=irreparable;
+        }
+      };
+      condition.addEventListener('change',syncDestination);
+      syncDestination();
+    }
   }
 
   async function showControlCaseDetail(item, caseId, tab = 'overview') {
@@ -3350,6 +3407,9 @@
       : key === 'deliveredAt' || key === 'receivedAt' ? dateTimeValue(value) : (value || '—');
     const logActions = entry => entry.id && !entry.eventId ? `<div class="inv-log-actions"><button class="inv-log-action edit" data-inv-action="edit-log" data-inv-log-item="${item.id}" data-inv-log-id="${entry.id}" title="Editar registro" aria-label="Editar registro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L18.6 8.9l-3.5-3.5L4 16.5Z"/><path d="m13.8 6.7 3.5 3.5"/></svg></button><button class="inv-log-action delete" data-inv-action="delete-log" data-inv-log-item="${item.id}" data-inv-log-id="${entry.id}" title="Excluir registro" aria-label="Excluir registro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 3h4l1 4H9l1-4Zm-3 4 1 13h8l1-13"/><path d="M10 11v5m4-5v5"/></svg></button></div>` : '';
     const node = modal(`<div class="inv-dialog-head"><h2>${escape(item.equipment)}</h2><div class="inv-dialog-head-actions">${itemActionMenu(item)}<button class="inv-close" data-inv-close>×</button></div></div><div class="inv-detail-grid flux-detail-grid">${labels.filter(([key]) => item[key] !== null && item[key] !== undefined && item[key] !== '').map(([key, label]) => `<div class="inv-detail ${key === 'notes' ? 'inv-full' : ''}${key === 'priority' ? ` inv-priority-detail priority-${choiceTone('priority', item[key])}` : ''}">${label}<b>${escape(key === 'priority' ? (item[key] || 'Estável') : display(key, item[key]))}</b></div>`).join('')}</div><div class="inv-log-head"><h3>Histórico</h3><button class="inv-log-add" data-inv-action="add-log" data-inv-log-item="${item.id}">＋ Adicionar registro</button></div><div class="inv-log-list">${(item.logs || []).map(entry => `<div class="inv-log"><b>${escape(entry.at)}</b><span>${escape(entry.text)}</span>${logActions(entry)}</div>`).join('') || '<div class="inv-log">Nenhum registro no histórico.</div>'}</div><div class="inv-actions"><button class="inv-ghost" data-inv-close>Fechar</button></div>`);
+    const currentCase = activeCaseFor(item);
+    if (currentCase) node.querySelector('.flux-detail-grid')?.insertAdjacentHTML('beforebegin',
+      `<div class="shared-case-banner"><b>Situação no Controle TI</b><span>${escape(currentCase.state)}</span><small>Chamado ${escape(currentCase.caseId)} aberto. O estado logístico do Flux permanece independente.</small></div>`);
     const group = fluxGroups(activeTable()).find(candidate => candidate.items.some(entry => entry.id === item.id));
     const sortTrajectory = timeline => {
       const articles = [...timeline.querySelectorAll(':scope > .flux-timeline-event')].map(article => ({
@@ -3895,6 +3955,24 @@
       }
       maintenanceStatus = await chooseMaintenanceResult(old);
       if (!maintenanceStatus) return;
+    }
+    const opensTechnicalCase = !controlMode && (fluxMode
+      ? item.movement === 'Envio' && ['Manutenção', 'Defeito'].includes(item.situation)
+      : ['Manutenção', 'Defeito'].includes(item.status)
+        && !['Manutenção', 'Defeito'].includes(old?.status));
+    if (opensTechnicalCase) {
+      if (!window.AldeckotCaseOpening) {
+        window.AldeckotMessage.show('Formulário de abertura indisponível. Recarregue a página.');
+        return;
+      }
+      const opening = await window.AldeckotCaseOpening.open({
+        equipment: item.equipment, tag: item.tag,
+        origin: fluxMode ? 'Flux' : 'Inventário',
+        previous: form.__caseOpening || null
+      });
+      if (!opening) return;
+      form.__caseOpening = opening;
+      valuesToSave.caseOpening = opening;
     }
     let fluxReview = null;
     if (fluxMode) {
@@ -4473,7 +4551,7 @@
     if (inventoryHomeAction) {
       const type = inventoryHomeAction.dataset.invHomeAction;
       if (type === 'search') document.querySelector('[data-inv-global-search]')?.focus();
-      else if (type === 'category') document.querySelector('[data-module-home-table-select]')?.focus();
+      else if (type === 'new-category' && canManage()) tableForm();
       else if (type === 'export-pdf') void showInventoryPdfSelection().catch(error => window.AldeckotMessage.show(backendMessage(error)));
       else if (type === 'backup') { backupModal(); void refreshModuleBackupMeta(); }
       else document.querySelector(`.inventory-header [data-inv-action="${type}"]`)?.click();
@@ -4650,10 +4728,11 @@
       }
       return;
     }
-    const editTable = event.target.closest('[data-inv-edit-table]'); if (editTable) { event.stopPropagation(); state.tableMenu = null; state.tableMenuPosition = null; document.querySelector('.inventory-table-actions-popover')?.remove(); tableForm(data.tables.find(table => table.id === editTable.dataset.invEditTable)); return; }
+    const editTable = event.target.closest('[data-inv-edit-table]'); if (editTable) { event.stopPropagation(); if (!canManage()) return; state.tableMenu = null; state.tableMenuPosition = null; document.querySelector('.inventory-table-actions-popover')?.remove(); tableForm(data.tables.find(table => table.id === editTable.dataset.invEditTable)); return; }
     const deleteTable = event.target.closest('[data-inv-delete-table]'); if (deleteTable) {
       state.tableMenu = null; state.tableMenuPosition = null; document.querySelector('.inventory-table-actions-popover')?.remove();
-      if (await window.AldeckotMessage.confirm('Excluir esta tabela e todos os seus itens?', { title: 'Excluir tabela', confirmText: 'Excluir' })) {
+      if (!canManage()) return;
+      if (await window.AldeckotMessage.confirm('Excluir esta categoria vazia? Equipamentos vinculados impedem a exclusão.', { title: 'Excluir categoria', confirmText: 'Excluir' })) {
         moduleApi().deleteTable(deleteTable.dataset.invDeleteTable).then(async () => {
           if (state.active === deleteTable.dataset.invDeleteTable) {
             state.active = null;
@@ -4700,7 +4779,7 @@
       if (type === 'delete-active-table') {
         state.tableActionMenu = false;
         const table = activeTable();
-        if (table && await window.AldeckotMessage.confirm(`Excluir a tabela “${table.name}” e todos os seus itens?`, { title: 'Excluir tabela', confirmText: 'Excluir' })) {
+        if (table && await window.AldeckotMessage.confirm(`Excluir a categoria vazia “${table.name}”? Equipamentos vinculados impedem a exclusão.`, { title: 'Excluir categoria', confirmText: 'Excluir' })) {
           moduleApi().deleteTable(table.id).then(async () => {
             state.active = null;
             state.sidebarOpen = true;
@@ -4965,7 +5044,15 @@
       } else applyInventoryFilters();
     }
   });
-  document.addEventListener('change', event => {
+  document.addEventListener('change', async event => {
+    if (event.target.matches('[data-control-case-close] [name="finalStatus"]')) {
+      const form = event.target.form;
+      const needsDestination = event.target.value !== 'Sem possibilidade de reparo';
+      ['targetLocation','targetSector','destinationReason'].forEach(name => {
+        form.elements[name].required = needsDestination;
+      });
+      return;
+    }
     if (event.target.matches('[data-inv-replacement-select]')) {
       updateReplacementPreview(event.target.closest('.inv-modal'),event.target.value);
       return;
@@ -5026,6 +5113,24 @@
       if (navigation) navigation.outerHTML = moduleHomeNavigationMarkup();
       return;
     }
+    if (controlMode && event.target.matches('[data-control-home-year]')) {
+      const selectedYear = Number(event.target.value);
+      if (!Number.isInteger(selectedYear) || selectedYear < 2000 || selectedYear > 2100) return;
+      controlHomeYearExplicit = true;
+      controlHomeYear = selectedYear;
+      controlOperational.page = 1;
+      controlOperational.listing = null;
+      controlOperational.report = null;
+      controlOperational.reportFilters.periodStart = `${selectedYear}-01-01`;
+      controlOperational.reportFilters.periodEnd = `${selectedYear}-12-31`;
+      try {
+        controlYearSnapshot = await moduleApi().operationalOverview(null, selectedYear);
+        controlOperational.dashboard = controlYearSnapshot;
+        renderInventory();
+        if (controlOperationalVisible) void refreshControlOperational();
+      } catch (error) { window.AldeckotMessage.show(backendMessage(error)); }
+      return;
+    }
     if (event.target.matches('[data-inv-status-choice]')) event.target.closest('[data-inv-choice-field]')?.setAttribute('data-tone', choiceTone('status', event.target.value));
     if (event.target.matches('[data-inv-situation-choice]')) event.target.closest('[data-inv-choice-field]')?.setAttribute('data-tone', choiceTone('situation', event.target.value));
     if (event.target.matches('[data-inv-cleaning-choice]')) event.target.closest('[data-inv-choice-field]')?.setAttribute('data-tone', choiceTone('cleaning', event.target.value));
@@ -5050,9 +5155,10 @@
         .map(key=>[key,String(values.get(key)||'').trim()]));
       if (payload.finalDiagnosis.length<3 || payload.solution.length<3 || payload.tests.length<3
         || !window.AldeckotControlCaseDetail?.failureCategories?.includes(payload.failureCategory)
-        || (node.__caseDetail?.case?.source_module==='inventory'
-          && !['Ativo','Reserva'].includes(payload.finalCondition))) {
-        window.AldeckotMessage.show('Preencha diagnóstico, solução, testes, categoria e confirme Ativo ou Reserva para equipamento do Inventário.');
+        || ((node.__caseDetail?.case?.source_module==='inventory'
+          || node.__caseDetail?.operationalTarget?.inventoryItemId)
+          && !['Ativo','Reserva','Sem possibilidade de reparo'].includes(payload.finalCondition))) {
+        window.AldeckotMessage.show('Preencha diagnóstico, solução, testes e categoria. Confirme Ativo, Reserva ou Sem possibilidade de reparo para equipamento do Inventário.');
         return;
       }
       const fingerprint=JSON.stringify(payload);
@@ -5201,6 +5307,28 @@
         .finally(()=>{delete form.dataset.busy;if(submit.isConnected)submit.disabled=false;});
       return;
     }
+    if (event.target.matches('[data-control-regularize-legacy]')) {
+      event.preventDefault();
+      const form=event.target,node=form.closest('.inv-modal');
+      if (!controlMode || !node?.dataset.caseId || form.dataset.busy==='true') return;
+      const reason=String(new FormData(form).get('reason') || '').trim();
+      if (reason.length<5) return window.AldeckotMessage.show('Informe a justificativa da regularização.');
+      if (!window.confirm('Confirmar regularização dos estados vinculados com base na resolução deste chamado?')) return;
+      form.dataset.busy='true';
+      const submit=form.querySelector('[type="submit"]');
+      submit.disabled=true;
+      const requestId=crypto.randomUUID();
+      moduleApi().regularizeClosedInventory(node.dataset.caseId,reason,requestId)
+        .then(()=>moduleApi().caseDetail(node.dataset.caseId)).then(detail=>{
+          if (!node.isConnected) return;
+          node.__caseDetail=detail;
+          renderControlCaseDetail(node,'overview');
+          window.AldeckotMessage.show('Estados vinculados regularizados com histórico auditável.');
+          void refreshControlOperational();
+        }).catch(error=>window.AldeckotMessage.show(backendMessage(error)))
+        .finally(()=>{delete form.dataset.busy;if(submit.isConnected)submit.disabled=false;});
+      return;
+    }
     if (event.target.matches('[data-control-case-close]')) {
       event.preventDefault();
       if (!controlMode || !canManage()) return;
@@ -5213,7 +5341,9 @@
       const reason=String(values.get('reason') || '').trim();
       const keepOpen=Boolean(values.get('keepOpen'));
       const operational=node.__caseDetail?.case?.followup_kind==='maintenance'
-        && ['inventory','management'].includes(node.__caseDetail?.case?.source_module);
+        && (Boolean(node.__caseDetail?.operationalTarget?.inventoryItemId ||
+          node.__caseDetail?.operationalTarget?.managementRecordId) ||
+          ['inventory','management'].includes(node.__caseDetail?.case?.source_module));
       const closureValues={reason,
         finalStatus:String(values.get('finalStatus') || '').trim(),
         targetLocation:String(values.get('targetLocation') || '').trim(),
@@ -5223,9 +5353,10 @@
         window.AldeckotMessage.show('Revise as pendências e confirme sua decisão.');
         return;
       }
-      if (operational && (!['Ativo','Reserva'].includes(closureValues.finalStatus)
-        || !closureValues.targetLocation || !closureValues.targetSector
-        || closureValues.destinationReason.length<5)) {
+      const irreparable=closureValues.finalStatus==='Sem possibilidade de reparo';
+      if (operational && (!['Ativo','Reserva','Sem possibilidade de reparo'].includes(closureValues.finalStatus)
+        || (!irreparable && (!closureValues.targetLocation || !closureValues.targetSector
+          || closureValues.destinationReason.length<5)))) {
         window.AldeckotMessage.show('Informe condição, Local, Setor e motivo do destino.');
         return;
       }
@@ -5240,8 +5371,11 @@
       const submit=form.querySelector('[type="submit"]');
       submit.disabled=true;
       (operational
-        ? moduleApi().closeCaseOperational(node.dataset.caseId,closureValues,
-          form.dataset.requestId,ids,decision)
+        ? (irreparable
+          ? moduleApi().closeCaseIrreparable(node.dataset.caseId,reason,
+            form.dataset.requestId,ids,decision)
+          : moduleApi().closeCaseOperational(node.dataset.caseId,closureValues,
+            form.dataset.requestId,ids,decision))
         : moduleApi().closeCaseWithTasks(node.dataset.caseId,reason,
           form.dataset.requestId,ids,decision))
         .then(()=>moduleApi().caseDetail(node.dataset.caseId))

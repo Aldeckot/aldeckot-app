@@ -82,21 +82,23 @@
             <ul>${(group.references || []).map(ref=>`<li>Chamado ${escape(ref.caseId)} · ${escape(ref.state || 'A revisar')} · ${escape(date(ref.openedAt))}${ref.intervalDays!=null?` · intervalo ${escape(ref.intervalDays)} dia(s)`:''}${ref.diagnosis?` · ${escape(ref.diagnosis)}`:''}<button type="button" class="inv-ghost" data-control-open-case="${escape(ref.caseId)}">Abrir chamado</button></li>`).join('')}</ul></article>`).join('')
             : '<p>Ainda não há categorias estruturadas anteriores para comparar.</p>'}
           <details><summary>Ocorrências recentes e tempos</summary><ul>${(recurrence.recentCases || []).map(entry=>`<li>Chamado ${escape(entry.id)} · ${escape(entry.state || 'A revisar')} · ${escape(date(entry.opened_at))}${entry.category?` · ${escape(entry.category)}`:''}${entry.maintenanceMinutes!=null?` · ${escape(elapsed(entry.maintenanceMinutes))} em manutenção`:''}${(entry.replacedParts || []).length?` · Peças substituídas: ${escape(entry.replacedParts.map(part=>part.name).join(', '))}`:''}<button type="button" class="inv-ghost" data-control-open-case="${escape(entry.id)}">Abrir chamado</button></li>`).join('')}</ul></details></section>`;
-    const inventoryCase=c.source_module==='inventory';
-    const conditionOptions=(inventoryCase?['Ativo','Reserva']:['Não se aplica','Ativo','Reserva'])
+    const inventoryCase=c.source_module==='inventory' || Boolean(data.operationalTarget?.inventoryItemId);
+    const conditionOptions=(inventoryCase?['Ativo','Reserva','Sem possibilidade de reparo']:
+      ['Não se aplica','Ativo','Reserva','Sem possibilidade de reparo'])
       .map(value=>`<option${value===(inventoryCase?'Ativo':'Não se aplica')?' selected':''}>${value}</option>`).join('');
     const resolutionForm=canEdit && !['Resolvido','Concluído','Cancelado'].includes(c.ticket_state)
       ? `<form data-control-case-resolution class="control-case-resolution-form"><h3>Registrar resolução</h3>
         <p>O registro não altera o status do Inventário nem realiza movimentação física. Para equipamentos do Inventário, confirme a condição final. A categoria é estruturada para permitir comparações; semelhança de texto não confirma reincidência.</p>
         <div class="control-case-form-grid"><label><span>Diagnóstico final *</span><textarea name="finalDiagnosis" minlength="3" maxlength="2000" required></textarea></label>
-        <label><span>Solução aplicada *</span><textarea name="solution" minlength="3" maxlength="2000" required></textarea></label>
+        <label><span>Solução aplicada *</span><textarea name="solution" minlength="3" maxlength="2000" required></textarea><small>Se não houver reparo possível, descreva o motivo.</small></label>
         <label><span>Testes realizados *</span><textarea name="tests" minlength="3" maxlength="2000" required></textarea></label>
         <label><span>Categoria técnica *</span><select name="failureCategory" required>${failureCategories.map(value=>`<option${value==='Outro'?' selected':''}>${escape(value)}</option>`).join('')}</select></label>
         <label><span>Condição final confirmada${inventoryCase?' *':''}</span><select name="finalCondition" required>${conditionOptions}</select></label>
         <label class="wide"><span>Observações</span><textarea name="observations" maxlength="2000"></textarea></label></div>
         <button type="submit" class="inv-primary">Salvar resolução</button></form>` : '';
     const operationalClosure=c.followup_kind==='maintenance' &&
-      ['inventory','management'].includes(c.source_module);
+      (Boolean(data.operationalTarget?.inventoryItemId || data.operationalTarget?.managementRecordId) ||
+        ['inventory','management'].includes(c.source_module));
     const pendingFlux=(data.operationalPending || []).map(move =>
       `<p class="control-case-warning">Retorno pendente: envio em ${escape(move.sentAt || 'data não informada')}
       para ${escape(move.destination || 'destino não informado')}. Motivo: ${escape(move.reason || 'não informado')}.
@@ -105,15 +107,31 @@
     const closure=canEdit && data.tasksAvailable && c.ticket_state==='Resolvido'
       ? `<form data-control-case-close class="control-case-closure"><h3>Concluir chamado</h3>
         ${pendingFlux}
-        ${operationalClosure ? `<p>O encerramento atualizará o equipamento e será bloqueado se houver retorno pendente no Flux.</p>
-        <div class="control-case-form-grid"><label><span>Condição operacional final *</span><select name="finalStatus" required><option value="">Selecione</option><option value="Ativo"${resolution?.final_condition==='Ativo'?' selected':''}>Ativo</option><option value="Reserva"${resolution?.final_condition==='Reserva'?' selected':''}>Reserva</option></select></label>
-        <label><span>Local final *</span><input name="targetLocation" value="${escape(data.location || i.location || '')}" maxlength="160" required></label>
-        <label><span>Setor final *</span><input name="targetSector" value="${escape(i.sector || c.sector || '')}" maxlength="160" required></label>
-        <label class="wide"><span>Motivo da definição operacional *</span><textarea name="destinationReason" minlength="5" maxlength="500" required></textarea></label></div>` : ''}
+        ${operationalClosure ? `<p>Ativo e Reserva exigem retorno físico confirmado no Flux. A baixa irreparável preserva o retorno pendente e desvincula o uso operacional.</p>
+        <div class="control-case-form-grid"><label><span>Condição operacional final *</span><select name="finalStatus" required><option value="">Selecione</option><option value="Ativo"${resolution?.final_condition==='Ativo'?' selected':''}>Ativo</option><option value="Reserva"${resolution?.final_condition==='Reserva'?' selected':''}>Reserva</option><option value="Sem possibilidade de reparo"${resolution?.final_condition==='Sem possibilidade de reparo'?' selected':''}>Sem possibilidade de reparo</option></select></label>
+        <label><span>Local final</span><input name="targetLocation" value="${escape(data.operationalTarget?.location || data.location || i.location || '')}" maxlength="160"${resolution?.final_condition==='Sem possibilidade de reparo'?'':' required'}></label>
+        <label><span>Setor final</span><input name="targetSector" value="${escape(data.operationalTarget?.sector || i.sector || c.sector || '')}" maxlength="160"${resolution?.final_condition==='Sem possibilidade de reparo'?'':' required'}></label>
+        <label class="wide"><span>Motivo da definição operacional</span><textarea name="destinationReason" minlength="5" maxlength="500"${resolution?.final_condition==='Sem possibilidade de reparo'?'':' required'}></textarea></label></div>` : ''}
         ${openTasks(data).length ? `<p>Há ${openTasks(data).length} pendência(s) aberta(s). Revise antes de concluir:</p><ul>${openTasks(data).map(t=>`<li>${escape(t.description)} · ${escape(t.task_state)}${t.due_at ? ' · Prazo '+escape(date(t.due_at)) : ''}</li>`).join('')}</ul><label class="control-case-consent"><input type="checkbox" name="keepOpen" required> Manter estas pendências abertas após concluir o chamado; nenhuma será marcada como concluída.</label>`
           : '<p>Não há pendências abertas neste chamado.</p>'}
         <label><span>Justificativa de encerramento *</span><textarea name="reason" minlength="3" maxlength="2000" required></textarea></label>
         <button type="submit" class="inv-primary">Fechar chamado</button></form>` : '';
+    const opening=c.opening_details;
+    const legacyRegularization=canEdit && data.operationalTarget?.canRegularize &&
+      data.operationalTarget?.inventoryItemId &&
+      ['Manutenção',resolution?.final_condition].includes(data.operationalTarget?.status) &&
+      ['Em manutenção','Manutenção concluída'].includes(i.status) &&
+      (data.operationalTarget?.status==='Manutenção' || i.status==='Em manutenção') &&
+      c.ticket_state==='Concluído' && ['Ativo','Reserva'].includes(resolution?.final_condition) &&
+      !(data.operationalPending || []).length
+      ? `<form data-control-regularize-legacy class="control-case-closure"><h3>Regularizar conclusão legada</h3>
+        <p>O chamado foi concluído, mas o Inventário ou o Controle TI ainda indica manutenção. Confirme a condição ${escape(resolution.final_condition)} após verificar o retorno físico.</p>
+        <label><span>Justificativa da regularização *</span><textarea name="reason" minlength="5" maxlength="500" required></textarea></label>
+        <button type="submit" class="inv-primary">Regularizar estados vinculados</button></form>` : '';
+    const openingRecord=opening ? `<section class="control-case-resolution-record"><h3>Dados informados na abertura · ${escape(c.opening_origin || c.source_module)}</h3><div class="control-case-fields">
+      ${field('Sintomas',opening.symptom)}${field('Testes realizados',opening.tests)}
+      ${field('Resultados',opening.results)}${field('Tentativas anteriores',opening.attemptedFixes)}
+      ${field('Observações',opening.observations)}${opening.fluxMovementId ? field('Movimentação no Flux',opening.fluxMovementId) : ''}</div></section>` : '';
     return `<div class="control-case-fields">
       ${field('ID do chamado',c.id)}${field('Equipamento',i.equipment || c.equipment)}
       ${field('TAG',i.tag || c.tag)}${field('Número de série',i.serial || c.serial)}
@@ -122,7 +140,7 @@
       ${field('Módulo de origem',c.source_module)}${field('Status no Controle TI',i.status)}
       ${field('Estado do chamado',c.ticket_state || 'A revisar')}${field('Prioridade',duration.priorityLevel || c.priority)}
       ${field('Abertura',date(c.opened_at))}${field('Resolução',date(c.resolved_at))}
-      ${field('Conclusão',date(c.closed_at))}${field('Tempo total',elapsed(duration.totalMinutes ?? (hours == null ? null : hours*60)))}
+      ${field('Conclusão',date(c.closed_at))}${c.closure_outcome ? field('Desfecho',c.closure_outcome) : ''}${field('Tempo total',elapsed(duration.totalMinutes ?? (hours == null ? null : hours*60)))}
       ${field('Tempo até resolução',elapsed(duration.resolutionMinutes))}
       ${field('Tempo em verificação',elapsed(duration.verificationMinutes))}
       ${field('Tempo em manutenção',elapsed(duration.maintenanceMinutes))}
@@ -132,7 +150,7 @@
         ? next ? next.description+(next.due_at ? ' · prazo '+date(next.due_at) : '') : 'Nenhuma pendência aberta'
         : 'Indisponível até a migração 100')}
       <div class="control-case-field wide"><span>Descrição</span><b>${escape(description(i.notes) || 'Não registrada')}</b></div>
-    </div>${resolutionRecord}${recurrencePanel}${resolutionForm}${priorityForm}${reopenForm}${c.requires_review ? '<p class="control-case-warning">Vínculo de origem legado requer revisão humana.</p>' : ''}${closure}`;
+    </div>${openingRecord}${resolutionRecord}${recurrencePanel}${resolutionForm}${priorityForm}${reopenForm}${c.requires_review ? '<p class="control-case-warning">Vínculo de origem legado requer revisão humana.</p>' : ''}${closure}${legacyRegularization}`;
   }
   function diagnosis(data,canEdit) {
     const c=data.case || {}, versions=data.diagnostics || [], latest=versions[0] || {};

@@ -520,7 +520,7 @@
       if (!existingId || hasOwn(values, 'serial')) payload.serial = values.serial || '';
       if (!existingId || hasOwn(values, 'tag')) payload.tag = values.tag || '';
       if (inventoryBranchSchema && hasOwn(values, 'branchId')) payload.branch_id = values.branchId || null;
-      const response = await client.rpc('save_inventory_edit_unified', {
+      const saveParams = {
         p_table_id: tableId, p_item_id: existingId || null,
         p_values: payload,
         p_expected_updated_at: values.expectedUpdatedAt || movementContext?.expectedUpdatedAt || null,
@@ -529,7 +529,12 @@
         p_movement_reason: movementContext?.reason || null,
         p_verification_reason: values.verificationReason || null,
         p_request_id: values.saveRequestId || movementContext?.operationId || crypto.randomUUID()
-      });
+      };
+      const response = values.caseOpening
+        ? await client.rpc('save_inventory_edit_with_case', {
+          ...saveParams, p_opening: values.caseOpening
+        })
+        : await client.rpc('save_inventory_edit_unified', saveParams);
       if (response.error?.code === 'PGRST202') {
         fail('A edição unificada requer a migração 153. Nenhuma alteração foi salva.');
       }
@@ -645,13 +650,15 @@
           && !/control_case_resolutions.*(?:does not exist|schema cache)/i.test(error?.message || '')) throw error;
         enriched = { ...enriched, resolutions: [], resolutionsAvailable: false };
       }
-      if (enriched.case?.followup_kind === 'maintenance'
-        && ['inventory','management'].includes(enriched.case?.source_module)) {
+      if (enriched.case?.followup_kind === 'maintenance') {
         try {
+          const target = check(await client.rpc('control_case_operational_target', {
+            p_case_id: caseId
+          }));
           const pending = check(await client.rpc('control_case_operational_pending', {
             p_case_id: caseId
           }));
-          enriched = { ...enriched, operationalPending: pending };
+          enriched = { ...enriched, operationalTarget: target, operationalPending: pending };
         } catch (error) {
           if (!/42883|PGRST202/.test(String(error?.code || ''))) throw error;
           enriched = { ...enriched, operationalPending: [] };
@@ -798,8 +805,24 @@
       }));
     },
 
-    async operationalOverview(periodStart = null) {
+    async closeCaseIrreparable(caseId, reason, requestId, openTaskIds, decision) {
       await init();
+      return check(await client.rpc('close_control_case_irreparable', {
+        p_case_id: caseId, p_reason: reason, p_request_id: requestId,
+        p_open_task_ids: openTaskIds, p_decision: decision
+      }));
+    },
+
+    async regularizeClosedInventory(caseId, reason, requestId) {
+      await init();
+      return check(await client.rpc('regularize_closed_control_inventory', {
+        p_case_id: caseId, p_reason: reason, p_request_id: requestId
+      }));
+    },
+
+    async operationalOverview(periodStart = null, year = null) {
+      await init();
+      if (year != null) return check(await client.rpc('control_year_snapshot', { p_year: year }));
       const overview = check(await client.rpc('control_operational_overview', {
         p_period_start: periodStart
       }));
@@ -825,7 +848,8 @@
 
     async operationalCases(filters = {}) {
       await init();
-      return check(await client.rpc('list_control_cases', {
+      return check(await client.rpc(filters.year == null ? 'list_control_cases' : 'list_control_cases_for_year', {
+        ...(filters.year == null ? {} : { p_year: filters.year }),
         p_tab: filters.tab || 'all',
         p_query: filters.query || '',
         p_state: filters.status || '',
@@ -1248,11 +1272,24 @@
 
     async load() {
       const table = await this.ensureTable();
-      const rows = check(await client.from('module_records').select('*').eq('table_id', table.id).order('position', { ascending: true }).order('updated_at', { ascending: false }));
+      const [records, cases] = await Promise.all([
+        client.from('module_records').select('*').eq('table_id', table.id).order('position', { ascending: true }).order('updated_at', { ascending: false }),
+        client.rpc('active_equipment_case_situations')
+      ]);
+      const rows = check(records);
+      const active = check(cases);
       return {
         table,
         items: withoutDuplicateItems(
-          rows.map(managementItemFromRow),
+          rows.map(row => {
+            const item = managementItemFromRow(row);
+            item.activeCase = active.find(entry => entry.managementRecordId === item.id
+              || (item.computerId && entry.managementComputerId === item.computerId)) || null;
+            item.activePeripheralCases = active.filter(entry => entry.inventoryItemId &&
+              item.peripherals.some(peripheral => peripheral.sourceModule === 'inventory'
+                && peripheral.sourceItemId === entry.inventoryItemId));
+            return item;
+          }),
           ['terminal', 'equipment', 'model', 'brand', 'ip', 'hostname', 'area', 'sector', 'status', 'situation', 'cleaning', 'notes']
         )
       };
@@ -1271,11 +1308,20 @@
       return [...new Map(rows.map(row => [row.id, row])).values()];
     },
 
-    async save(item, existingId, activityDescription) {
+    async save(item, existingId, activityDescription, caseOpening = null) {
       const table = await this.ensureTable();
       const payload = managementRecordPayload(item, activityDescription);
       let result;
-      if (existingId) {
+      if (caseOpening) {
+        const rows = existingId ? [] : check(await client.from('module_records').select('position')
+          .eq('table_id', table.id).order('position', { ascending: false }).limit(1));
+        result = await client.rpc('save_management_with_case', {
+          p_table_id: table.id, p_existing_id: existingId || null,
+          p_payload: payload, p_position: Number(rows[0]?.position || 0) + 1,
+          p_expected_updated_at: existingId ? item.updatedAt : null,
+          p_opening: caseOpening, p_request_id: crypto.randomUUID()
+        });
+      } else if (existingId) {
         // Um terminal fixo nunca muda de posição ao receber manutenção ou uma edição.
         result = await client.from('module_records').update({ payload }).eq('id', existingId).select('*').single();
       } else {
@@ -1703,6 +1749,12 @@
       }
       if (existingId && !hasOwn(values, 'serial')) delete payload.serial;
       if (existingId && !hasOwn(values, 'tag')) delete payload.tag;
+      if (review && values.caseOpening) return check(await client.rpc('flux_confirm_movement_with_case', {
+        p_table_id: tableId, p_existing_id: existingId || null,
+        p_payload: payload, p_review_token: review.token,
+        p_request_id: review.requestId, p_log_message: logMessage || null,
+        p_opening: values.caseOpening
+      }));
       if (review) return check(await client.rpc('flux_confirm_movement', {
         p_table_id: tableId, p_existing_id: existingId || null,
         p_payload: payload, p_review_token: review.token,
@@ -2784,5 +2836,11 @@
         .select('name').eq('active', true).order('position')).map(row => row.name);
     }
   };
-  window.AldeckotSupabase = { configured, init, auth, realtime, inventory, management, cleaning, control, flux, nfe, agenda, backups, managementBackups, controlBackups, fluxBackups, events, auditReports, notificationAcknowledgements, operations, central, sectors };
+  const activeCases = {
+    async list() {
+      await init();
+      return check(await client.rpc('active_equipment_case_situations'));
+    }
+  };
+  window.AldeckotSupabase = { configured, init, auth, realtime, inventory, management, cleaning, control, flux, nfe, agenda, backups, managementBackups, controlBackups, fluxBackups, events, auditReports, notificationAcknowledgements, operations, central, sectors, activeCases };
 })();

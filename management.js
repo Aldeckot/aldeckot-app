@@ -387,11 +387,13 @@
       const identifier = inventoryItem?.tag || entry.tag || (!condition ? rawStatus : '');
       const cleaning = inventoryItem?.cleaning_type;
       const situation = inventoryItem?.situation;
+      const activeCase = (item.activePeripheralCases || []).find(current =>
+        current.inventoryItemId === inventoryItem?.id) || null;
       const overdue = inventoryItem && overduePeripherals.has(inventoryItem.id);
       const model = [entry.brand, entry.model].filter(hasDetailValue).join(' ');
       const normalizedCondition = normalize(condition);
       const tone = ['ativo', 'funcionando', 'operacional'].includes(normalizedCondition) ? 'ok' : ['defeito', 'manutencao', 'inativo', 'desativado', 'offline'].includes(normalizedCondition) ? 'fault' : normalizedCondition === 'reserva' ? 'warn' : 'unverified';
-      return `<article class="management-asset-peripheral"><span class="management-asset-data-icon icon-${peripheralIcon(type)}">${svg(peripheralIcon(type), 24)}</span><div><strong>${escape(type)}</strong>${model ? `<span>${escape(model)}</span>` : ''}${identifier && normalize(identifier) !== 'nao informado' ? `<small>TAG ${escape(identifier)}</small>` : ''}<em class="${tone}">${escape(condition || (inventoryLinked ? 'Status indisponível no Inventário' : 'Estado não informado'))}</em>${situation ? '<small>Situação: ' + escape(situation) + '</small>' : ''}${cleaning ? '<small>Limpeza: <span class="cleaning-pill" data-cleaning="' + escape(cleaning) + '">' + escape(cleaning) + '</span></small>' : ''}${overdue ? '<small class="management-cleaning-overdue">Limpeza vencida</small>' : ''}</div></article>`;
+      return `<article class="management-asset-peripheral"><span class="management-asset-data-icon icon-${peripheralIcon(type)}">${svg(peripheralIcon(type), 24)}</span><div><strong>${escape(type)}</strong>${model ? `<span>${escape(model)}</span>` : ''}${identifier && normalize(identifier) !== 'nao informado' ? `<small>TAG ${escape(identifier)}</small>` : ''}<em class="${tone}">${escape(condition || (inventoryLinked ? 'Status indisponível no Inventário' : 'Estado não informado'))}</em>${activeCase ? '<small class="aldeckot-shared-case-state">Controle TI: ' + escape(activeCase.state) + '</small>' : ''}${situation ? '<small>Situação: ' + escape(situation) + '</small>' : ''}${cleaning ? '<small>Limpeza: <span class="cleaning-pill" data-cleaning="' + escape(cleaning) + '">' + escape(cleaning) + '</span></small>' : ''}${overdue ? '<small class="management-cleaning-overdue">Limpeza vencida</small>' : ''}</div></article>`;
     }).join('')}</div>`;
   }
   function networkRows(item) {
@@ -965,6 +967,13 @@
       else modalNode.innerHTML = detailsModal(item);
     }
     applyStatusModalGlow();
+    if (state.modal?.type === 'details' && activeItem()?.activeCase) {
+      const current = activeItem().activeCase;
+      const banner = document.createElement('div');
+      banner.className = 'shared-case-banner';
+      banner.innerHTML = `<b>Situação no Controle TI</b><span>${escape(current.state)}</span><small>Chamado ${escape(current.caseId)} aberto. O status da Gestão TI permanece independente.</small>`;
+      modalNode.querySelector('.management-asset-section')?.before(banner);
+    }
     if (state.modal?.type === 'edit' || state.modal?.type === 'add') mountClassificationFields();
     if (state.modal?.type === 'details') mountComputerPhoto(activeItem());
     if (state.modal?.type === 'edit') mountComputerImageEditor(activeItem());
@@ -1050,13 +1059,25 @@
     const previous = activeItem();
     const next = makeItem(form);
     if (!next.terminal) { notify('Informe o nome do terminal.'); return; }
+    const requiresCase = ['Manutenção', 'Defeito'].includes(next.status)
+      || next.situation === 'Em Manutenção';
+    const hadCase = previous && (['Manutenção', 'Defeito'].includes(previous.status)
+      || previous.situation === 'Em Manutenção');
+    let opening = null;
+    if (requiresCase && !hadCase) {
+      if (!window.AldeckotCaseOpening) { notify('Formulário de abertura indisponível. Recarregue a página.'); return; }
+      opening = await window.AldeckotCaseOpening.open({ equipment: next.equipment,
+        tag: next.tag, origin: 'Gestão TI', previous: form.__caseOpening || null });
+      if (!opening) return;
+      form.__caseOpening = opening;
+    }
     const description = logDescription(previous, next);
     next.logs = [uniqueLog(description), ...(next.logs || [])];
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true; submit.textContent = 'Salvando…';
     const finishSave = window.AldeckotLoading?.beginSave?.(previous ? 'Salvando alterações…' : 'Adicionando terminal…');
     try {
-      const saved = await window.AldeckotSupabase.management.save(next, previous?.id, description);
+      const saved = await window.AldeckotSupabase.management.save(next, previous?.id, description, opening);
       const index = payload.items.findIndex(item => item.id === saved.id);
       if (index >= 0) payload.items.splice(index, 1);
       payload.items.unshift(saved);
