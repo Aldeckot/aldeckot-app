@@ -114,7 +114,7 @@
         <label class="wide"><span>Motivo da definição operacional</span><textarea name="destinationReason" minlength="5" maxlength="500"${resolution?.final_condition==='Sem possibilidade de reparo'?'':' required'}></textarea></label></div>` : ''}
         ${openTasks(data).length ? `<p>Há ${openTasks(data).length} pendência(s) aberta(s). Revise antes de concluir:</p><ul>${openTasks(data).map(t=>`<li>${escape(t.description)} · ${escape(t.task_state)}${t.due_at ? ' · Prazo '+escape(date(t.due_at)) : ''}</li>`).join('')}</ul><label class="control-case-consent"><input type="checkbox" name="keepOpen" required> Manter estas pendências abertas após concluir o chamado; nenhuma será marcada como concluída.</label>`
           : '<p>Não há pendências abertas neste chamado.</p>'}
-        <label><span>Justificativa de encerramento *</span><textarea name="reason" minlength="3" maxlength="2000" required></textarea></label>
+        <label><span>Justificativa de encerramento *</span><textarea name="reason" minlength="${resolution?.final_condition==='Sem possibilidade de reparo'?5:3}" maxlength="2000" required></textarea></label>
         <button type="submit" class="inv-primary">Fechar chamado</button></form>` : '';
     const opening=c.opening_details;
     const legacyRegularization=canEdit && data.operationalTarget?.canRegularize &&

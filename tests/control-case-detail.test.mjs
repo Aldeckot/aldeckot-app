@@ -120,6 +120,7 @@ test('OS originada no Flux usa vínculo real e permite baixa irreparável sem co
   assert.match(html,/data-control-case-close/);
   assert.match(html,/Sem possibilidade de reparo/);
   assert.match(html,/name="targetLocation"[^>]*><\/label>/);
+  assert.match(html,/name="reason" minlength="5"/);
   assert.match(html,/Retorno pendente/);
   assert.match(html,/Dados informados na abertura/);
   assert.match(html,/Falha dos botões/);

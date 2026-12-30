@@ -5051,6 +5051,7 @@
       ['targetLocation','targetSector','destinationReason'].forEach(name => {
         form.elements[name].required = needsDestination;
       });
+      form.elements.reason.minLength = needsDestination ? 3 : 5;
       return;
     }
     if (event.target.matches('[data-inv-replacement-select]')) {
@@ -5349,11 +5350,11 @@
         targetLocation:String(values.get('targetLocation') || '').trim(),
         targetSector:String(values.get('targetSector') || '').trim(),
         destinationReason:String(values.get('destinationReason') || '').trim()};
-      if (reason.length<3 || (open.length && !keepOpen)) {
+      const irreparable=closureValues.finalStatus==='Sem possibilidade de reparo';
+      if (reason.length<(irreparable?5:3) || (open.length && !keepOpen)) {
         window.AldeckotMessage.show('Revise as pendências e confirme sua decisão.');
         return;
       }
-      const irreparable=closureValues.finalStatus==='Sem possibilidade de reparo';
       if (operational && (!['Ativo','Reserva','Sem possibilidade de reparo'].includes(closureValues.finalStatus)
         || (!irreparable && (!closureValues.targetLocation || !closureValues.targetSector
           || closureValues.destinationReason.length<5)))) {
