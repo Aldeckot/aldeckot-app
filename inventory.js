@@ -2787,7 +2787,7 @@
       window.AldeckotControlCaseDetail.markup(
         node.__caseDetail, tab, controlMode && canManage(), node.__legacyLogs || []);
     const closeForm=node.querySelector('[data-control-case-close]');
-    if (closeForm) {
+    if (closeForm?.elements.finalStatus) {
       const condition=closeForm.elements.finalStatus;
       const syncDestination=()=>{
         const irreparable=condition.value==='Sem possibilidade de reparo';

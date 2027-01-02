@@ -96,7 +96,13 @@ const sdk = `(() => {
     },
     from: query,
     rpc: async (name, args) => ({
-      data: name === 'get_control_case_detail' && window.__testInventoryCase
+      data: name === 'active_equipment_case_situations' ? []
+        : name === 'control_year_snapshot'
+        ? { year: args.p_year, years: [new Date().getFullYear(), 2026],
+          caseIds: window.__testControlRows ? ['case-control-home'] : [],
+          controlItemIds: window.__testControlRows ? ['control-1'] : [],
+          metrics: {}, queue: [], activity: [], interventions: [], overdueTasks: [] }
+        : name === 'get_control_case_detail' && window.__testInventoryCase
         ? { case: { id: 'case-linked', control_item_id: 'control-linked', equipment: 'Impressora Térmica',
           ticket_state: 'Em diagnóstico' }, item: { equipment: 'Impressora Térmica' },
           tasks: [], interventions: [], components: [], movements: [], history: [] }

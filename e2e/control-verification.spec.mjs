@@ -20,6 +20,8 @@ function fakeControlClient() {
     realtime:{subscribe:async()=>()=>{}},
     control:{
       load:async()=>({tables:[table]}),
+      operationalOverview:async()=>({years:[new Date().getFullYear(),2026],controlItemIds:[item.id],
+        caseIds:[item.id,'older-case'],metrics:{},queue:[],activity:[],interventions:[],overdueTasks:[]}),
       caseDetail:window.__caseDetailEnabled ? async id=>{
         if(window.__caseDetailMissing)throw Object.assign(
           new Error('Could not find public.get_control_case_detail in the schema cache'),
