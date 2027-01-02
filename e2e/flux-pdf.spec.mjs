@@ -38,7 +38,8 @@ const sdk = `(() => {
   window.supabase = { createClient: () => ({
     auth: { getSession: async () => ({ data: { session: { user, access_token: 'test-only' } }, error: null }), getUser: async () => ({ data: { user }, error: null }) },
     from: query,
-    rpc: async () => ({ data: { items: [], total: 0 }, error: null }),
+    rpc: async name => ({ data: name === 'active_equipment_case_situations'
+      ? [] : { items: [], total: 0 }, error: null }),
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
     removeChannel: async () => {},
     storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: null }) }) }

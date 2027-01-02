@@ -35,6 +35,7 @@ const fakeClient = `(() => {
     auth: { state: async () => ({ session: { user }, user,
       profile: { id: user.id, full_name: 'Teste Local', role: 'admin',
         status: 'active', module_permissions: {} }, isAdmin: true }) },
+    activeCases: { list: async () => [] },
     inventory: {
       globalCategories: async () => window.__inventoryCategoryNavigation ? [table, monitorTable] : [table],
       globalOverview: async () => ({ recent: [], total: 1, statuses: [], situations: [] }),
